@@ -1543,6 +1543,17 @@ $handlerScript = {
                     Send-JsonRaw $response $qrT
                 }
             }
+            # 2.52: the question window says what it did (shown, picked, closed), for the Helper's log. Same rule as /api/question/result.
+            "/api/question/note" {
+                $qnO = $request.Headers['Origin']
+                if ($qnO -and $qnO -ne 'null' -and ($AmitSiteOrigins -notcontains $qnO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $qnR = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                    $qnB = $qnR.ReadToEnd(); $qnR.Dispose()
+                    if ($qnB.Length -gt 600) { Send-JsonRaw $response '{"error":"bad"}' 400 }
+                    else { Send-JsonRaw $response ([AmitWhisper]::QuestionNote($qnB)) }
+                }
+            }
             # What the Amit Preview page decided about a send (page v2.17 on): it checks that the preview came with its details and reports here, stamped with the
             # send's stamp. The page writes it (POST: Origin "null" or the Amit site); only a local script reads it back (GET, no Origin), so show_preview.ps1 can tell the sender.
             "/api/preview/status" {

@@ -97,6 +97,12 @@ if (!CONFIG) {
   };
 }
 
+// a line for the Helper's log: what this window did and when (milliseconds since it opened)
+const OPENED_AT = Date.now();
+function note(what) {
+  try { fetch('http://localhost:8710/api/question/note', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: '+' + (Date.now() - OPENED_AT) + 'ms ' + what }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+let how = 'click';
 let answeredCount = 0;
 const resultLines = [];
 
@@ -155,6 +161,8 @@ function choose(block, n) {
   const otherNum = item.options.length + 1;
   const blockEl = document.querySelector('.block[data-block="' + block + '"]');
   if (blockEl.classList.contains('answered')) return;
+  note('picked row ' + n + (n === otherNum ? ' (Other)' : '') + ' by ' + how);
+  how = 'click';
   blockEl.querySelectorAll('.q-row').forEach(r => r.classList.remove('armed'));
   blockEl.querySelector('.q-row[data-n="' + n + '"]').classList.add('armed');
   if (n === otherNum) {
@@ -168,7 +176,9 @@ function choose(block, n) {
 
 function sendOther(block) {
   const val = document.getElementById('otherInput' + block).value.trim();
-  if (!val) return;
+  if (!val) { note('send with an empty answer box, nothing sent (by ' + how + ')'); how = 'click'; return; }
+  note('typed or dictated answer sent by ' + how);
+  how = 'click';
   finishBlock(block, val);
 }
 
@@ -207,7 +217,7 @@ document.addEventListener('keydown', (e) => {
   if (openBlock) {
     const block = parseInt(openBlock.getAttribute('data-block'));
     const row = openBlock.querySelector('.q-row[data-n="' + e.key + '"]');
-    if (row) choose(block, parseInt(e.key));
+    if (row) { how = 'number key'; choose(block, parseInt(e.key)); }
   }
 });
 
@@ -241,8 +251,9 @@ function saidSoundAlike(text) {
   return n !== null && words.every(w => SOUNDS_LIKE[w] === n) ? n : null;
 }
 function firstOpenBlock() { return [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered')); }
-function pickRow(openBlock, n) {
-  if (!openBlock.querySelector('.q-row[data-n="' + n + '"]')) return false;
+function pickRow(openBlock, n, by) {
+  if (!openBlock.querySelector('.q-row[data-n="' + n + '"]')) { note('heard ' + n + ' but there is no row ' + n); return false; }
+  how = by || 'voice (finished words)';
   choose(parseInt(openBlock.getAttribute('data-block')), n);
   return true;
 }
@@ -264,7 +275,7 @@ function handleInterim(text) {
     const now = firstOpenBlock();
     if (!now || micMuted) return;
     taken = n;                       // set first: the finished words of this same phrase must not be used a second time
-    if (!pickRow(now, n)) taken = null;
+    if (!pickRow(now, n, 'voice (early, before the finished words)')) taken = null;
   }, EARLY_MS);
 }
 
@@ -293,7 +304,7 @@ function handleSpokenText(text) {
   // Other is open for this block: everything said is dictated INTO the text box, never a number selection.
   // The one exception: "send" said by itself (or "send it") sends what is in the box.
   if (openOther) {
-    if (/^send( it)?$/.test(text.trim().toLowerCase().replace(/[.,!?]/g, ''))) sendOther(parseInt(openBlock.getAttribute('data-block')));
+    if (/^send( it)?$/.test(text.trim().toLowerCase().replace(/[.,!?]/g, ''))) how = 'voice "send"', sendOther(parseInt(openBlock.getAttribute('data-block')));
     else typeInto(openBlock, text);
     return;
   }
@@ -315,6 +326,7 @@ function showHeard(text) {
 
 function toggleMic() {
   micMuted = !micMuted;
+  note(micMuted ? 'microphone muted' : 'microphone unmuted');
   if (micMuted) showHeard('');
   const dot = document.getElementById('micDot');
   const label = document.getElementById('micLabel');
@@ -339,6 +351,7 @@ async function voicePoll() {
       }
       if (!micMuted) document.getElementById('micDot').classList.add('live');
     } catch (e) {
+      note('asking for words failed: ' + (e && e.message));
       if (!micMuted) document.getElementById('micDot').classList.remove('live');
       await new Promise(r => setTimeout(r, 1500));
     }
@@ -349,6 +362,7 @@ async function startVoice() {
   try {
     const res = await fetch(BRIDGE + '/api/question/mic-on');
     const data = await res.json();
+    note(data.ok ? 'microphone ready' : 'microphone refused by the Helper');
     if (!data.ok) {
       document.getElementById('micLabel').textContent = 'Voice could not start (the Helper said no)';
       return;
@@ -356,6 +370,7 @@ async function startVoice() {
     document.getElementById('micDot').classList.add('live');
     voicePoll();
   } catch (e) {
+    note('microphone could not be reached');
     document.getElementById('micLabel').textContent = 'Voice is not available (the Amit Helper bridge could not be reached)';
   }
 }
@@ -368,6 +383,7 @@ function stopVoice() {
 window.addEventListener('beforeunload', stopVoice);
 // closed without answering: say so, so whoever asked is not left waiting
 window.addEventListener('pagehide', () => {
+  if (!finished) note('closed without an answer (its X button, or another program closing it); rows answered: ' + answeredCount);
   if (!finished && CONFIG.id) navigator.sendBeacon(BRIDGE + '/api/question/result', JSON.stringify({ id: CONFIG.id, dismissed: true }));
 });
 
@@ -388,6 +404,7 @@ function fitWindowToContent() {
 }
 
 render();
+note('shown with ' + CONFIG.items.map(i => i.options.length + 1).join(' and ') + ' rows (' + CONFIG.kind + ')');
 fitWindowToContent();
 [150, 500, 1100].forEach(ms => setTimeout(fitWindowToContent, ms));   // again as the window settles
 startVoice();

@@ -5,5 +5,5 @@ using System.Reflection;
 [assembly: AssemblyProduct("Amit Installer")]
 [assembly: AssemblyCompany("Amit")]
 [assembly: AssemblyCopyright("Amit")]
-[assembly: AssemblyVersion("5.58.0.0")]
-[assembly: AssemblyFileVersion("5.58.0.0")]
+[assembly: AssemblyVersion("5.59.0.0")]
+[assembly: AssemblyFileVersion("5.59.0.0")]
