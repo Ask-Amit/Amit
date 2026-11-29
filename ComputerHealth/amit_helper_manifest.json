@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.47",
+    "helperVersion":  "2.48",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T17:16:15Z",
-    "notes":  "2.47: the Amit Question popup resizes to fit its own content instead of opening at a fixed half-page size; the mic-ownership fix between the popup and Amit Coder.",
+    "generated":  "2026-11-29T17:23:59Z",
+    "notes":  "2.48: every Amit Coder question and approval opens in the Amit Question window, with a sound; closing the window no longer switches off the Coder microphone; spoken numbers only answer when said by themselves.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "7a9d50dd467292a92f3f3fc7e1609c831607a821fd5cc06378b6a682359d1b18",
-                      "bytes":  775923
+                      "sha256":  "c2c7aed67daadc236aa27a7962ec7168af9085d404709ad7874053c33661f963",
+                      "bytes":  776822
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "f0db51f19a164d4b64772232c3361b5cb23a9a1b48e663ded4f1d1912c47b6f3",
-                      "bytes":  13421
+                      "sha256":  "606a632682fe20ecb65a56d5d2b6f4e2757796cdebb835f15756aa37dd45674c",
+                      "bytes":  14768
                   },
                   {
                       "name":  "amit_update.ps1",
@@ -157,8 +157,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "28fbefb9db8779fc1bd1ebee366fe3e3cae4377b85b093c3546206c1bb9c9b81",
-                      "bytes":  54202
+                      "sha256":  "f497b9cf83df24e7009d83e274156885c2c9c61521033f177c29183062253856",
+                      "bytes":  62533
                   },
                   {
                       "name":  "amit_coder_sessions.js",

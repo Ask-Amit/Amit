@@ -1,15 +1,30 @@
-/* amit_coder_permissions_page.js v0.01 (2026-11-28): the Permissions page and the "this session" permission control on the Coding page.
+/* amit_coder_permissions_page.js v0.02 (2026-11-29: plain button names and one line explaining the selected choice) Was v0.01: the Permissions page and the "this session" permission control on the Coding page.
    Plain look on purpose: Ryan will redesign it. Saving is in amit_coder_permissions.js; the rules are enforced by the engine on the person's computer.
    The engine is the truth for the running session: this page only loads a session's saved set when the engine says it has none yet. */
 (function () {
   'use strict';
   if (window.AmitCoderPermsUI) return;
   var P = function () { return window.AmitCoderPermissions; };
-  var ITEMS = [['1', 'Deleting', 'Our rule: Amit’s own unchanged throwaway files do not ask.'], ['2', 'Publishing', 'Our rule: asks.'], ['3', 'Installing', 'Our rule: asks.'], ['4', 'Sending', 'Your information, messages, online records.'],
-    ['6', 'Computer and program changes', 'Our rule: asks before disruption or changes.'], ['7', 'Commands that can hide what they do', 'Our rule: the same unchanged one asks once a session.'], ['8', 'Protected places', 'Rules, settings and key files.'],
-    ['9', 'Extra tools', 'Tools Amit does not recognize.'], ['10', 'Reading files', ''], ['11', 'Searching files', ''], ['12', 'Starting agents', ''], ['13', 'Web search and pages', 'Our rule: asks if private information may be sent.'],
-    ['14', 'Explained commands', 'Commands no other item covers.'], ['15', 'Changing files', 'Our rule: asks only if no undo copy can be kept.']];
-  var WORD = { ask: 'Ask me', rule: 'Our rule', allow: 'Don’t ask' }, RANK = { ask: 0, rule: 1, allow: 2 };
+  /* each item: [number, name, what "Ask me" does, what "Don't ask" does, middle button label, what the middle choice does]
+     A middle button appears only where the engine really behaves differently from "Ask me". */
+  var ITEMS = [
+    ['1', 'Deleting', 'Amit asks before it deletes anything.', 'Amit deletes without asking. Deleted files may not be recoverable.', 'Skip Amit\u2019s own temp files', 'Amit deletes a temporary file it made this session without asking, if the file has not changed and the command names only that file. Other deleting asks.'],
+    ['2', 'Publishing', 'Amit asks before it publishes or shares.', 'Amit publishes or shares without asking.'],
+    ['3', 'Installing', 'Amit asks before it installs, updates or removes software.', 'Amit installs, updates or removes software without asking.'],
+    ['4', 'Sending', 'Amit asks before it sends or changes something online.', 'Amit sends or changes things online without asking.'],
+    ['6', 'Computer and program changes', 'Amit asks before it starts, closes or restarts programs, or changes how your computer is set up.', 'Amit does those without asking. Unsaved work in a closed program can be lost.'],
+    ['7', 'Commands that can hide what they do', 'Amit asks every time it runs a script or short typed code.', 'Amit runs scripts and typed code without asking, including scrambled code and code it just downloaded.', 'Ask once per script', 'Amit asks the first time. It does not ask again this session for the same command and unchanged script. Scrambled code, or code downloaded and run at once, asks every time.'],
+    ['8', 'Protected places', 'Amit asks before it changes rules or settings, or opens password and key files.', 'Amit does those without asking. Changes to its own permissions still ask.'],
+    ['9', 'Extra tools', 'Amit asks before it uses a tool it does not recognize, including connected services.', 'Amit uses those tools without asking.'],
+    ['10', 'Reading files', 'Amit asks before it reads any file.', 'Amit reads files without asking, anywhere on your computer.'],
+    ['11', 'Searching files', 'Amit asks before it searches your files.', 'Amit searches without asking, anywhere on your computer.'],
+    ['12', 'Starting agents', 'Amit asks before it starts a helper agent.', 'Amit starts helper agents without asking. What they do still follows this list.'],
+    ['13', 'Web search and pages', 'Amit asks before every web search and page.', 'Amit searches and opens pages without asking. Detected passwords and keys stay blocked.', 'Ask only if risky', 'Amit asks if it spots possible private information, or a link that might do something, such as unsubscribe. It can miss some.'],
+    ['14', 'Explained commands', 'Amit asks before commands that no other item here covers.', 'Amit runs those without asking.'],
+    ['15', 'Changing files', 'Amit asks before it creates or changes any file.', 'Amit changes files without asking. An undo copy is saved when possible.', 'Ask only if no undo', 'Amit goes ahead when it can save what is needed to undo the change. If it cannot promise that, it asks.']];
+  var WORD = { ask: 'Ask me', allow: 'Don\u2019t ask' }, RANK = { ask: 0, rule: 1, allow: 2 };
+  // an older saved "rule" on an item without a middle button behaves like Ask me (or, on reading, searching, agents and plain commands, like Don't ask)
+  function shown(i, v) { return v !== 'rule' || i[4] ? v : P().NO_RULE[i[0]] ? 'allow' : 'ask'; }
   var CSS = '.cp{width:100%;font-size:14px;line-height:1.45}.cp button,.cp select,.cp input{font:inherit;background:transparent;color:inherit;border:1px solid rgba(201,168,76,.45);border-radius:7px;padding:5px 10px;cursor:pointer}.cp select option{background:#171e2e;color:#e8e4d8}.cp input{cursor:text}.cp button.on{background:#c9a84c;color:#09141f;font-weight:700}.cp button:disabled{opacity:.4;cursor:default}.cp .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}.cp .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid rgba(201,168,76,.22);border-radius:8px;padding:7px 10px;margin:5px 0}.cp .row .t{flex:1;min-width:170px}.cp .row .t span{display:block;opacity:.7;font-size:12.5px}.cp .row.changed{border-color:#c98cff}.cp .row.changed b{color:#dcb4ff}.cp .box{border:2px solid #c9a84c;border-radius:9px;padding:9px 12px;margin:7px 0}.cp .note{border:1px solid #8a3a3a;border-radius:8px;padding:7px 10px;font-size:12.5px;margin-top:9px}.cp .bad{color:#ff9d9d}.cp .dim{opacity:.7;font-size:12.5px}';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
   function btn(x, fn, on, off) { var b = el('button', on ? 'on' : '', x); b.type = 'button'; b.disabled = !!off; b.onclick = fn; return b; }
@@ -31,9 +46,9 @@
   function rows(choices, onSet, base) {
     var box = el('div');
     ITEMS.forEach(function (i) {
-      var k = i[0], r = el('div', 'row' + (base && base[k] !== choices[k] ? ' changed' : '')), t = el('div', 't'), ch = el('div', 'bar');
-      t.append(el('b', '', i[1]), el('span', '', i[2]));
-      (P().NO_RULE[k] ? ['ask', 'allow'] : ['ask', 'rule', 'allow']).forEach(function (v) { ch.appendChild(btn(WORD[v], function () { if (choices[k] !== v) onSet(k, v); }, choices[k] === v)); });
+      var k = i[0], now = shown(i, choices[k]), r = el('div', 'row' + (base && shown(i, base[k]) !== now ? ' changed' : '')), t = el('div', 't'), ch = el('div', 'bar');
+      t.append(el('b', '', i[1]), el('span', '', now === 'ask' ? i[2] : now === 'allow' ? i[3] : i[5]));
+      (i[4] ? ['ask', 'rule', 'allow'] : ['ask', 'allow']).forEach(function (v) { ch.appendChild(btn(v === 'rule' ? i[4] : WORD[v], function () { if (now !== v) onSet(k, v); }, now === v)); });
       r.append(t, ch); box.appendChild(r);
     });
     return box;

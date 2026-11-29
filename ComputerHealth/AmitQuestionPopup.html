@@ -14,7 +14,10 @@
   .block h3 { margin: 0 0 6px 0; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; }
   .type-question .block h3 { color: #e8a93a; }
   .type-request .block h3 { color: #5aa9e6; }
-  .block .q-text { margin: 0 0 12px 0; color: #ddd; font-size: 15px; }
+  .block .q-text { margin: 0 0 12px 0; color: #ddd; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+  .q-label small { display: block; color: #9a9ab5; font-size: 12px; margin-top: 2px; }
+  .details { margin: 0 0 10px 0; font-size: 12px; color: #9a9ab5; }
+  .details pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; background: #0f0f20; padding: 8px; border-radius: 6px; }
   .q-row { display: flex; align-items: center; gap: 12px; background: #2a2a4e; border: 1px solid #3a3a5e; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; }
   .q-row:hover { background: #33335e; }
   .q-row.armed { background: #33335e; }
@@ -79,7 +82,7 @@
 const params = new URLSearchParams(window.location.search);
 let CONFIG;
 try {
-  CONFIG = JSON.parse(decodeURIComponent(params.get('data') || ''));
+  CONFIG = JSON.parse(params.get('data') || '');   // already decoded by get(); decoding twice broke any text with a percent sign
 } catch (e) {
   CONFIG = null;
 }
@@ -105,6 +108,7 @@ function render() {
     html += '<div class="block" data-block="' + n + '">' +
       '<h3>' + title + ' ' + n + ' <span class="q-done-mark">✓</span></h3>' +
       '<p class="q-text">' + escapeHtml(item.text) + '</p>' +
+      (item.details ? '<details class="details" ontoggle="fitWindowToContent()"><summary>Show details</summary><pre>' + escapeHtml(item.details) + '</pre></details>' : '') +
       '<div id="rows' + n + '"></div>' +
       '<div class="other-box" id="other' + n + '">' +
       '<textarea id="otherInput' + n + '" rows="1" placeholder="Type or dictate your own answer..." oninput="growBox(this)"></textarea>' +
@@ -124,7 +128,7 @@ function render() {
       const num = i + 1;
       rowsEl.insertAdjacentHTML('beforeend',
         '<div class="q-row" data-block="' + n + '" data-n="' + num + '" onclick="choose(' + n + ',' + num + ')">' +
-        '<div class="q-num">' + num + '</div><div class="q-label">' + escapeHtml(opt) + '</div></div>');
+        '<div class="q-num">' + num + '</div><div class="q-label">' + escapeHtml(opt) + (item.notes && item.notes[i] ? '<small>' + escapeHtml(item.notes[i]) + '</small>' : '') + '</div></div>');
     });
     const otherNum = item.options.length + 1;
     rowsEl.insertAdjacentHTML('beforeend',
@@ -176,9 +180,11 @@ function finishBlock(block, answerText) {
   }
 }
 
+let finished = false;
 function finishAll() {
+  finished = true;
   stopVoice();
-  const result = { kind: CONFIG.kind, items: CONFIG.items.map(i => i.text), answers: resultLines };
+  const result = { id: CONFIG.id, kind: CONFIG.kind, items: CONFIG.items.map(i => i.text), answers: resultLines };
   fetch('http://localhost:8710/api/question/result', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -193,6 +199,7 @@ function finishAll() {
 
 document.addEventListener('keydown', (e) => {
   if (!/^[0-9]$/.test(e.key)) return;
+  if (/^(TEXTAREA|INPUT)$/.test((e.target && e.target.tagName) || '')) return;   // a digit typed into an answer is text, not a choice
   const openBlock = [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered'));
   if (openBlock) {
     const block = parseInt(openBlock.getAttribute('data-block'));
@@ -231,13 +238,12 @@ function handleSpokenText(text) {
     growBox(box);
     return;
   }
-  const words = text.split(/\s+/);
-  for (const w of words) {
-    const n = wordToNum(w);
-    if (n === null) continue;
-    const row = openBlock.querySelector('.q-row[data-n="' + n + '"]');
-    if (row) choose(block, n);
-  }
+  // only a number said by itself ("two", "number 2") picks a row: a number inside a sentence never answers anything
+  const words = text.trim().toLowerCase().replace(/[.,!?]/g, '').split(/\s+/).filter(w => !/^(number|option|choice)$/.test(w));
+  if (words.length !== 1) return;
+  const n = wordToNum(words[0]);
+  if (n === null) return;
+  if (openBlock.querySelector('.q-row[data-n="' + n + '"]')) choose(block, n);
 }
 
 function toggleMic() {
@@ -287,10 +293,14 @@ async function startVoice() {
 
 function stopVoice() {
   voiceDone = true;
-  fetch(BRIDGE + '/api/question/mic-off').catch(() => {});
+  fetch(BRIDGE + '/api/question/mic-off', { keepalive: true }).catch(() => {});
 }
 
 window.addEventListener('beforeunload', stopVoice);
+// closed without answering: say so, so whoever asked is not left waiting
+window.addEventListener('pagehide', () => {
+  if (!finished && CONFIG.id) navigator.sendBeacon(BRIDGE + '/api/question/result', JSON.stringify({ id: CONFIG.id, dismissed: true }));
+});
 
 function fitWindowToContent() {
   try {

@@ -1,4 +1,6 @@
-// amit_coder_engine.js v0.12 (2026-11-28): permission sets chosen per session (command 'permissions'); changing Amit's own permissions asks in every set.
+// amit_coder_engine.js v0.13 (2026-11-29): every question and every approval goes to the Amit Question window. Claude Code's AskUserQuestion tool is shown
+//   there and the answer returns as that tool's result; a reply that ends by asking in typed text is sent back to ask properly (--stop).
+// Was v0.12 (2026-11-28): permission sets chosen per session (command 'permissions'); changing Amit's own permissions asks in every set.
 // Was v0.11 (2026-11-28): the permission rules Ryan agreed, for "Ask me very little", with undo copies. Record: AmitCoder/Sessions_Design.md, APPROVALS AND THE APPROVAL LIST.
 // Was v0.10: the Coder closes ONLY a program running the same chat it is using; every other chat stays open (Ryan, 2026-11-28).
 // Was v0.09: a command with no explanation is sent back to be rewritten instead of asking the person.
@@ -32,6 +34,26 @@ if (process.argv[2] === '--gate') {
   if (setAsks || keyed || !UNGATED.test(name)) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: unexplained ? 'deny' : 'ask', permissionDecisionReason: unexplained ? 'Not run, because it has no explanation. Send the same command again with its description in this form: one everyday-language sentence saying everything the command will do | why: the reason in everyday words.' : 'Amit Coder permission level' } }));
   process.exit(0);
 }
+// THE ASK-IN-THE-WINDOW CHECK. Claude Code runs "node amit_coder_engine.js --stop" when it is about to end its reply. A reply that asks the person
+// something in typed text is sent back once, to ask with AskUserQuestion (which this engine shows in the Amit Question window).
+//ASKS-START
+function asksInText(text) {
+  const t = String(text || '').replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]*`/g, ' ').replace(/"[^"\n]*"|“[^”\n]*”/g, ' ').replace(/^\s*>.*$/gm, ' ').replace(/https?:\/\/\S+/g, ' ').trim().slice(-900);
+  return /\?(?=[\s*_)\]]*(\n|$)|[*_)\]]*\s+[A-Z0-9*])/.test(t) || /^[\s>*_-]*1[*_]*\s*[-–—.):]+\s*yes\b/im.test(t);
+}
+//ASKS-END
+if (process.argv[2] === '--stop') {
+  try {
+    const j = JSON.parse(fs.readFileSync(0, 'utf8'));
+    let last = j.last_assistant_message;
+    if (typeof last !== 'string') {
+      const lines = fs.readFileSync(j.transcript_path, 'utf8').trim().split('\n').slice(-60).reverse();
+      for (const l of lines) { let m; try { m = JSON.parse(l); } catch (e) { continue; } if (m.type !== 'assistant' || m.isSidechain) continue; const tx = (m.message.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n'); if (tx) { last = tx; break; } }
+    }
+    if (!j.stop_hook_active && asksInText(last)) process.stdout.write(JSON.stringify({ decision: 'block', reason: 'Your reply asks the person something in typed text. In Amit Coder every question and every request for their yes goes in the Amit Question window. Ask it now with the AskUserQuestion tool (put what they need to know inside the question itself). Do not repeat your reply.' }));
+  } catch (e) {}
+  process.exit(0);
+}
 const { spawn, execFile } = require('child_process');
 const [STATE, ROOT, CLAUDE] = process.argv.slice(2);
 if (!STATE || !ROOT || !CLAUDE) process.exit(2);
@@ -59,9 +81,10 @@ function lightSettings() {
     if (kept.length) hooks[ev] = kept;
   }
   hooks.PreToolUse = (hooks.PreToolUse || []).concat([gateHook()]);
+  hooks.Stop = (hooks.Stop || []).concat([stopHook()]);
   const f = path.join(STATE, 'light_settings.json'); fs.writeFileSync(f, JSON.stringify({ hooks })); return f;
 }
-function fullSettings() { const f = path.join(STATE, 'gate_settings.json'); fs.writeFileSync(f, JSON.stringify({ hooks: { PreToolUse: [gateHook()] } })); return f; }
+function fullSettings() { const f = path.join(STATE, 'gate_settings.json'); fs.writeFileSync(f, JSON.stringify({ hooks: { PreToolUse: [gateHook()], Stop: [stopHook()] } })); return f; }
 // A button gets its rule text from the hook script that already holds it, so there is only one copy of each rule.
 function ruleText(script, words) {
   try {
@@ -294,7 +317,7 @@ const RANK = { ask: 0, rule: 1, allow: 2 };
 const cleanChoices = (c) => c && typeof c === 'object' && ITEMS.every((k) => Object.prototype.hasOwnProperty.call(RANK, c[k])) && Object.keys(c).every((k) => ITEMS.includes(k)) ? ITEMS.reduce((o, k) => { o[k] = c[k]; return o; }, {}) : null;
 const looser = (was, next) => ITEMS.some((k) => RANK[next[k]] > RANK[was[k]]);
 // FIXED IN EVERY SET: changing what controls Amit's own permissions always asks.
-const OWNGUARD = /permission_level\.json|session_permissions\.json|light_settings\.json|gate_settings\.json|amit_coder_(engine|routes|link|screen|sessions|permissions)|AmitComputerHealth[\\\/](Watchers|AmitCoder)\b|cod_(permission|session_permission|choices)|[\\\/]\.claude[\\\/]settings/i;
+const OWNGUARD = /permission_level\.json|session_permissions\.json|light_settings\.json|gate_settings\.json|amit_coder_(engine|routes|link|screen|sessions|permissions)|AmitComputerHealth[\\\/](Watchers|AmitCoder)\b|cod_(permission|session_permission|choices)|[\\\/]\.claude[\\\/]settings|api[\\\/]question|question_result|AmitQuestionPopup/i;
 const BYKIND = { delete: '1', publish: '2', install: '3', send: '4', programs: '6', script: '7', hidden: '7', setting: '8', keys: '8', web: '13', undo: '15' };
 // Which items does this action belong to, whether or not the agreed rule would ask?
 function itemsOf(tool, input, base) {
@@ -349,6 +372,72 @@ function keepSet() { try { if (SET) fs.writeFileSync(SETFILE, JSON.stringify(Obj
 // A new or reopened session starts at the most careful until the page sends that session's own set.
 function carefulUntilSent() { if (SET) { SET = { letter: '', name: 'Show Me Everything (until your set is loaded)', choices: allOf('ask') }; keepSet(); push('permissions', Object.assign({ session: sessionId }, SET)); } }
 try { const s = JSON.parse(fs.readFileSync(SETFILE, 'utf8')), c = cleanChoices(s.choices); if (c) SET = { letter: String(s.letter || ''), name: String(s.name || ''), choices: c }; } catch (e) {}
+function stopHook() { return { hooks: [{ type: 'command', command: 'node "' + __filename.replace(/\\/g, '/') + '" --stop', timeout: 20 }] }; }
+/* THE AMIT QUESTION WINDOW. One window at a time; others wait their turn. The Helper opens it; its answer comes back in question_result.json,
+   matched by a random number only that window was given, so an answer for another question is never used. */
+const RESULTFILE = path.join(STATE, '..', 'question_result.json');
+let popQueue = [], popNow = null;
+const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\u2026' : s; };
+function popOpen(job, cb) {
+  let said = false; const done = (ok) => { if (!said) { said = true; cb(ok); } };
+  const body = Buffer.from(JSON.stringify({ kind: job.kind, id: job.token, items: job.items }), 'utf8');
+  const req = require('http').request({ host: 'localhost', port: 8710, method: 'POST', path: '/api/question/open', headers: { 'Content-Type': 'application/json', 'Content-Length': body.length }, timeout: 15000 }, (res) => {
+    let r = ''; res.on('data', (d) => { r += d; }); res.on('end', () => { let ok = false; try { ok = JSON.parse(r).ok === true; } catch (e) {} done(ok); });
+  });
+  req.on('timeout', () => req.destroy()); req.on('error', () => done(false)); req.end(body);
+}
+function popNext() {
+  if (popNow || !popQueue.length) return;
+  const job = popNow = popQueue.shift(); job.token = require('crypto').randomBytes(16).toString('hex');
+  popOpen(job, (ok) => {
+    if (popNow !== job) return;
+    if (!ok) { popNow = null; job.end('failed'); popNext(); return; }
+    push('popup', { request_id: job.id, kind: job.kind, state: 'waiting' });
+    job.timer = setInterval(() => {
+      let r; try { r = JSON.parse(fs.readFileSync(RESULTFILE, 'utf8').replace(/^\ufeff/, '')); } catch (e) { return; }
+      if (!r || r.id !== job.token) return;
+      clearInterval(job.timer); popNow = null;
+      if (r.dismissed || !Array.isArray(r.answers)) job.end('closed'); else job.end('answered', r.answers.map((a) => String(a || '')));
+      popNext();
+    }, 300);
+  });
+}
+function popCancel(id) { popQueue = popQueue.filter((j) => j.id !== id); if (popNow && popNow.id === id) { clearInterval(popNow.timer); popNow = null; popNext(); } }
+function popClear() { if (popNow) clearInterval(popNow.timer); popNow = null; popQueue = []; }
+function reply(id, response) { return toClaude({ type: 'control_response', response: { subtype: 'success', request_id: id, response } }); }
+// the person's yes or no to one action, from the window or from the page
+function decide(id, allow, note) {
+  const r = pending.get(id); if (!r) return false; pending.delete(id); popCancel(id);
+  if (allow && r.verdict && !commit(r.verdict)) push('local', { msg: 'You approved this, but no undo copy could be saved for it.' });
+  return reply(id, allow ? { behavior: 'allow', updatedInput: r.input } : { behavior: 'deny', message: note || 'The person pressed Deny.' });
+}
+function askApproval(id, card) {
+  const text = [card.title, card.what, card.why ? 'Why: ' + card.why : ''].concat((card.warnings || []).map((w) => '\u26a0 ' + w)).filter(Boolean).join('\n');
+  popQueue.push({ id, kind: 'request', items: [{ text: cut(text, 900), options: ['Approve', 'Deny'], notes: ['Covers only this one action.', ''], details: cut(card.details, 1500) }], end: (state, answers) => {
+    if (state !== 'answered') { push('popup', { request_id: id, kind: 'request', state }); return; }   // the page then shows the card, so it can still be answered
+    const a = answers[0], yes = a === 'Approve';
+    const sent = decide(id, yes, a === 'Deny' ? '' : 'The person did not approve. Instead they answered: ' + a);
+    push('popup', { request_id: id, kind: 'request', state: 'answered', text: !sent ? 'This request is no longer waiting.' : yes ? 'You said yes.' : a === 'Deny' ? 'You said no.' : 'Not approved. You answered: ' + a });
+  } });
+  popNext();
+}
+function askQuestion(id, request) {
+  const input = request.input || {}, list = Array.isArray(input.questions) ? input.questions.slice(0, 4) : [];
+  if (!list.length) return reply(id, { behavior: 'deny', message: 'There was no question in it. Send it again with a question and its choices.' });
+  pending.set(id, Object.assign({ question: true }, request));
+  const items = list.map((q) => ({ text: cut(q.question, 900), options: (q.options || []).slice(0, 8).map((o) => cut(o.label, 120)), notes: (q.options || []).slice(0, 8).map((o) => cut(o.description, 220)) }));
+  popQueue.push({ id, kind: 'question', items, end: (state, answers) => {
+    if (!pending.delete(id)) return;
+    if (state !== 'answered') {
+      reply(id, { behavior: 'deny', message: state === 'closed' ? 'The person closed the question window without answering. Do not ask again now. End your reply with one short statement and wait for them.' : 'The question window could not be opened on this computer. Write the question in your reply instead, and wait.' });
+      push('popup', { request_id: id, kind: 'question', state }); return;
+    }
+    const got = {}; list.forEach((q, i) => { got[q.question] = answers[i] || ''; });
+    reply(id, { behavior: 'allow', updatedInput: Object.assign({}, input, { answers: got }) });
+    push('popup', { request_id: id, kind: 'question', state: 'answered', text: list.map((q, i) => q.question + '\n\u2192 ' + (answers[i] || '')).join('\n') });
+  } });
+  popNext();
+}
 function projectBase() { const p = String(title || pendingName).split(' - ')[0]; return p && S.projects().includes(p) ? path.join(ROOT, p) : ROOT; }
 function gateHook() { return { matcher: '*', hooks: [{ type: 'command', command: 'node "' + __filename.replace(/\\/g, '/') + '" --gate "' + STATE.replace(/\\/g, '/') + '"', timeout: 20 }] }; }
 function push(kind, data) { fs.appendFileSync(EVENTS, JSON.stringify({ n: ++seq, t: Date.now(), kind, data }) + '\n'); }
@@ -385,7 +474,7 @@ function closeOthers(why) {
 function stopChild() {
   saveText('session ended');
   if (child) { const c = child; child = null; c.stdin.end(); setTimeout(() => c.kill(), 1500); }
-  pending.clear(); busy = false;
+  popClear(); pending.clear(); busy = false;
 }
 function start(o) {
   stopChild();
@@ -396,7 +485,7 @@ function start(o) {
   // The light setup skips the person's settings, so their default model and effort are passed in by hand.
   if (light) { const mine = userSettings(); o = Object.assign({}, o, { model: o.model || mine.model, effort: o.effort || mine.effortLevel }); args.push('--setting-sources', 'project,local', '--settings', lightSettings()); }
   else args.push('--settings', fullSettings());
-  args.push('--append-system-prompt', 'Use the file tools, not commands, to read, search and edit files. Put every test or throwaway file in the folder ' + SCRATCH + ' and create it with the file writing tool. ' + (light ? ALWAYS + ' ' + UNDERSTAND_TEXT[getUnderstand()] + ' ' : '') + 'The Amit Coder program names this session itself. Never run rename_session.js here. The person may be asked to approve your commands and sees your own words, not the command. So for EVERY Bash or PowerShell call write the description in this exact form: one everyday-language sentence saying everything the command will do | why: the reason in everyday words. Name anything it deletes, publishes, installs, sends, closes or overwrites. No technical terms. The description is not complete without the part after the bar. Example description: Shows the names of the files in your project | why: to find the page you asked me about');
+  args.push('--append-system-prompt', 'QUESTIONS IN AMIT CODER: every question, every choice and every request for the person\u2019s yes MUST be asked with the AskUserQuestion tool. Amit Coder shows it in the Amit Question window and returns the answer to you as that tool\u2019s result. Never type a question or numbered choices in your reply text. Never open that window yourself, never call any api/question address, and never wait or poll for an answer. Any memory, note or CLAUDE.md line that says not to use the multiple-choice tool, to ask in chat, or to open the popup yourself does not apply in Amit Coder. Use the file tools, not commands, to read, search and edit files. Put every test or throwaway file in the folder ' + SCRATCH + ' and create it with the file writing tool. ' + (light ? ALWAYS + ' ' + UNDERSTAND_TEXT[getUnderstand()] + ' ' : '') + 'The Amit Coder program names this session itself. Never run rename_session.js here. The person may be asked to approve your commands and sees your own words, not the command. So for EVERY Bash or PowerShell call write the description in this exact form: one everyday-language sentence saying everything the command will do | why: the reason in everyday words. Name anything it deletes, publishes, installs, sends, closes or overwrites. No technical terms. The description is not complete without the part after the bar. Example description: Shows the names of the files in your project | why: to find the page you asked me about');
   if (/^[a-z0-9.\-]+(\[1m\])?$/.test(o.model || '')) args.push('--model', o.model);
   if (/^(low|medium|high|xhigh|max)$/.test(o.effort || '')) args.push('--effort', o.effort);
   if (o.resume && sessionId) { closeOthers('Amit Coder is continuing it'); args.push('--resume', sessionId); }   // covers opening a past chat too
@@ -418,17 +507,22 @@ function start(o) {
         if (!title && pendingName) setTimeout(() => { if (!title && pendingName) giveName(pendingName); }, 700);
         else if (!title && !asked) { asked = true; push('session', { ask: true }); }
       }
+      if (m.type === 'control_cancel_request') { pending.delete(m.request_id); popCancel(m.request_id); }
+      let ask = null;
       if (m.type === 'control_request') {
+        if (m.request && m.request.subtype === 'can_use_tool' && m.request.tool_name === 'AskUserQuestion') { askQuestion(m.request_id, m.request); continue; }
         if (m.request && m.request.subtype === 'can_use_tool') {
           let v; try { v = SET ? judgeSet(m.request.tool_name, m.request.input, projectBase(), SET.choices) : judge(m.request.tool_name, m.request.input, getLevel(), projectBase()); } catch (e) { v = { auto: false, card: null }; }
           if (v.block) { toClaude({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: { behavior: 'deny', message: v.block } } }); push('local', { msg: v.block }); continue; }
           if (v.auto && !commit(v)) { v.auto = false; v.card.title = TITLES.undo; v.card.warnings.push('An undo copy could not be saved, so Amit is asking first.'); }
           if (v.auto) { toClaude({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: { behavior: 'allow', updatedInput: m.request.input } } }); continue; }
           m.card = v.card; pending.set(m.request_id, Object.assign({ verdict: v }, m.request));
+          if (v.card) { m.popup = true; ask = [m.request_id, v.card]; }
         }
         else toClaude({ type: 'control_response', response: { subtype: 'error', request_id: m.request_id, error: 'not supported' } });
       }
       push('claude', m);
+      if (ask) askApproval(ask[0], ask[1]);
     }
   });
   c.stderr.on('data', (d) => { if (c === child) push('stderr', { msg: d }); });
@@ -477,9 +571,9 @@ function run(cmd) {
       return went && files.length ? { files: files.length } : went;
     }
     case 'permission': {
-      const r = pending.get(b.id); if (!r) return false; pending.delete(b.id);
-      if (b.allow === true && r.verdict && !commit(r.verdict)) push('local', { msg: 'You approved this, but no undo copy could be saved for it.' });
-      return toClaude({ type: 'control_response', response: { subtype: 'success', request_id: b.id, response: b.allow === true ? { behavior: 'allow', updatedInput: r.input } : { behavior: 'deny', message: 'The person pressed Deny.' } } });
+      const r = pending.get(b.id); if (!r) return false;
+      if (r.question) { pending.delete(b.id); popCancel(b.id); return reply(b.id, { behavior: 'deny', message: 'The person chose to type their answer instead. End your reply with one short statement and wait for their message.' }); }
+      return decide(b.id, b.allow === true);
     }
     case 'level': {
       const now = getLevel(), want = String(b.level || '');

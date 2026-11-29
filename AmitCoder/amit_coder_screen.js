@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.10 (2026-11-28): permission sets per session.
+/* amit_coder_screen.js v0.11 (2026-11-29): questions and approvals are answered in the Amit Question window; the card shows here only if needed.
+   Was v0.10 (2026-11-28): permission sets per session.
    Was v0.08 (2026-11-27): attachments in a message: screen capture through Show Amit, add files, paste or drag them in.
    Was v0.07: the microphone reconnects by itself; a running job is picked up after a refresh; an old page says so.
    Was v0.06: messages can be sent while Amit works; a status box that never looks locked up; new projects are found.
@@ -488,7 +489,40 @@
       yes.onclick = function () { answer(true); }; no.onclick = function () { answer(false); };
       return d;
     }
-    function permission(o, t) {
+    // waiting in the Amit Question window: one quiet line here, with a way to answer without the window
+    var waits = {};
+    function waitDone(id, words) {
+      var x = waits[id]; if (!x) return null; delete waits[id];
+      if (run && run.open) run.open--;
+      if (words) { x.said.textContent = words; x.btn.remove(); } else x.w.remove();
+      if (watch) { watch.last = watch.quietFrom = watch.tick = Date.now(); watchPaint(); }
+      return x;
+    }
+    function waitLine(id, kind, t, o) {
+      if (waits[id]) return;
+      var w = row('', null, t, true), d = make('div', 'permit');
+      var said = make('p', '', kind === 'question' ? 'Amit is asking you something in the Amit Question window.' : 'Amit needs your yes. Answer in the Amit Question window.');
+      var btn = make('button', '', kind === 'question' ? 'Skip it, I\u2019ll type instead' : 'Answer here instead');
+      said.style.whiteSpace = 'pre-line'; d.append(said, btn); w.appendChild(d);
+      waits[id] = { w: w, said: said, btn: btn, o: o, t: t };
+      if (run) run.open++;
+      watchPaint();
+      readAloud('I have a question for you in the Amit Question window.');
+      btn.onclick = function () {
+        if (kind === 'question') { btn.disabled = true; link().permission(id, false).then(function () { waitDone(id, 'Type your answer below.'); }); return; }
+        waitDone(id); permission(o, t, true);
+      };
+    }
+    function popupNews(d, t) {
+      if (!d || !d.request_id) return;
+      var id = d.request_id;
+      if (d.state === 'waiting') { if (d.kind === 'question') waitLine(id, 'question', t); return; }
+      if (d.state === 'answered') { waitDone(id, d.text || 'Answered.'); return; }
+      if (d.kind === 'question') { if (!waits[id]) waitLine(id, 'question', t); waitDone(id, d.state === 'closed' ? 'The question window was closed without an answer.' : 'The question window could not be opened.'); return; }
+      var x = waitDone(id); if (x && x.o) permission(x.o, x.t, true);   // closed or could not open: the card appears here
+    }
+    function permission(o, t, here) {
+      if (o.popup && !here) { waitLine(o.request_id, 'request', t, o); return; }
       var req = o.request, w = row('', null, t, true);
       // An older Helper sends no card: then the technical request is shown as it is.
       var card = o.card || { title: 'Claude Code asks permission to use ' + req.tool_name, what: 'This Helper can’t explain this request in everyday words.', warnings: [], details: JSON.stringify(req.input, null, 2) };
@@ -712,6 +746,7 @@
       if (e.n) { if (e.n <= lastN) return; lastN = e.n; }
       if (e.kind === 'permissions') { if (perms()) perms().engineSays(e.data, e.t); return; }
       if (e.kind === 'session') { showWhere(e.data); return; }
+      if (e.kind === 'popup') { if (!e.t || e.t >= openedAt - 3000) popupNews(e.data, e.t); return; }
       if (e.kind === 'level') { level = IDS.indexOf(e.data.level); drawLevel(); return; }
       if (e.kind === 'understand') { understand = UIDS.indexOf(e.data.level); drawUnderstand(); return; }
       if (e.t && e.t < openedAt - 3000) { rememberPast(e); if (!pastTimer) pastTimer = setTimeout(recover, 1500); return; }                    // what happened before this page was opened is not replayed
