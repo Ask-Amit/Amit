@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.11 (2026-11-29): questions and approvals are answered in the Amit Question window; the card shows here only if needed.
+/* amit_coder_screen.js v0.12 (2026-11-29): after an answer in the question window the cursor goes back to the message box.
+   Was v0.11 (2026-11-29): questions and approvals are answered in the Amit Question window; the card shows here only if needed.
    Was v0.10 (2026-11-28): permission sets per session.
    Was v0.08 (2026-11-27): attachments in a message: screen capture through Show Amit, add files, paste or drag them in.
    Was v0.07: the microphone reconnects by itself; a running job is picked up after a refresh; an old page says so.
@@ -517,7 +518,7 @@
       if (!d || !d.request_id) return;
       var id = d.request_id;
       if (d.state === 'waiting') { if (d.kind === 'question') waitLine(id, 'question', t); return; }
-      if (d.state === 'answered') { waitDone(id, d.text || 'Answered.'); return; }
+      if (d.state === 'answered') { waitDone(id, d.text || 'Answered.'); q('box').focus(); return; }
       if (d.kind === 'question') { if (!waits[id]) waitLine(id, 'question', t); waitDone(id, d.state === 'closed' ? 'The question window was closed without an answer.' : 'The question window could not be opened.'); return; }
       var x = waitDone(id); if (x && x.o) permission(x.o, x.t, true);   // closed or could not open: the card appears here
     }
