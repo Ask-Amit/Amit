@@ -35,7 +35,7 @@
   .other-box.show { display: flex; }
   .other-box textarea { width: 100%; box-sizing: border-box; resize: none; overflow: hidden; background: #15152a; border: 1px solid #3a3a5e; border-radius: 6px; padding: 9px 11px; color: #eee; font-size: 14px; font-family: inherit; min-height: 38px; line-height: 1.4; }
   .other-box button { align-self: flex-end; background: #e8a93a; color: #1a1a1a; border: none; border-radius: 6px; padding: 9px 14px; font-weight: bold; cursor: pointer; }
-  .mic-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #333358; }
+  .mic-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; padding-top: 12px; }
   .mic-toggle { display: flex; align-items: center; gap: 10px; background: #2a2a4e; border: 1px solid #3a3a5e; cursor: pointer; padding: 8px 16px; border-radius: 20px; }
   .mic-toggle:hover { background: #33335e; }
   .mic-icon { font-size: 16px; }
@@ -226,26 +226,68 @@ function wordToNum(said) {
 
 let micMuted = false;
 
+// the number a phrase says, when it says nothing else: "two", "number 2", or the same number repeated ("5 5"). Otherwise null.
+function saidNumber(text) {
+  const words = String(text).trim().toLowerCase().replace(/[.,!?]/g, ' ').split(/\s+/).filter(w => w && !/^(number|option|choice)$/.test(w));
+  if (!words.length) return null;
+  const n = wordToNum(words[0]);
+  return n !== null && words.every(w => wordToNum(w) === n) ? n : null;
+}
+function firstOpenBlock() { return [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered')); }
+function pickRow(openBlock, n) {
+  if (!openBlock.querySelector('.q-row[data-n="' + n + '"]')) return false;
+  choose(parseInt(openBlock.getAttribute('data-block')), n);
+  return true;
+}
+
+// A QUESTION does not wait for the finished words: a number that stays the only thing heard for half a second is taken.
+// An APPROVAL always waits for the finished words, so "one ... moment" can never approve anything.
+const EARLY_MS = 500;
+let early = null, earlyTimer = null, taken = null;
+function dropEarly() { clearTimeout(earlyTimer); early = null; }
+function handleInterim(text) {
+  if (micMuted || !text || CONFIG.kind === 'request' || taken !== null) return;
+  const openBlock = firstOpenBlock();
+  const n = openBlock && !openBlock.querySelector('.other-box.show') ? saidNumber(text) : null;
+  if (n === null) { dropEarly(); return; }
+  if (early === n) return;
+  dropEarly(); early = n;
+  earlyTimer = setTimeout(() => {
+    early = null;
+    const now = firstOpenBlock();
+    if (!now || micMuted) return;
+    taken = n;                       // set first: the finished words of this same phrase must not be used a second time
+    if (!pickRow(now, n)) taken = null;
+  }, EARLY_MS);
+}
+
+function typeInto(openBlock, text) {
+  const box = document.getElementById('otherInput' + openBlock.getAttribute('data-block'));
+  box.value = (box.value ? box.value + ' ' : '') + text;
+  growBox(box);
+}
+
 function handleSpokenText(text) {
+  dropEarly();
   if (micMuted) return;
-  const openBlock = [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered'));
+  const openBlock = firstOpenBlock();
+  const used = taken; taken = null;
   if (!openBlock) return;
-  const block = parseInt(openBlock.getAttribute('data-block'));
   const openOther = openBlock.querySelector('.other-box.show');
-  if (openOther) {
-    // Other is open for this block: everything said is dictated INTO the text box, never a number
-    // selection (a number mentioned while dictating the answer must not wrongly pick a row).
-    const box = document.getElementById('otherInput' + block);
-    box.value = (box.value ? box.value + ' ' : '') + text;
-    growBox(box);
+  if (used !== null) {
+    // the finished words of a number already taken: it never answers the next question. If it opened "Other", keep what was said after it.
+    if (openOther) {
+      const words = text.trim().split(/\s+/);
+      while (words.length && (wordToNum(words[0]) === used || /^(number|option|choice)[.,!?]?$/i.test(words[0]))) words.shift();
+      if (words.length) typeInto(openBlock, words.join(' '));
+    }
     return;
   }
-  // only a number said by itself ("two", "number 2") picks a row: a number inside a sentence never answers anything
-  const words = text.trim().toLowerCase().replace(/[.,!?]/g, '').split(/\s+/).filter(w => !/^(number|option|choice)$/.test(w));
-  if (words.length !== 1) return;
-  const n = wordToNum(words[0]);
-  if (n === null) return;
-  if (openBlock.querySelector('.q-row[data-n="' + n + '"]')) choose(block, n);
+  // Other is open for this block: everything said is dictated INTO the text box, never a number selection
+  if (openOther) { typeInto(openBlock, text); return; }
+  // only a number said by itself picks a row: a number inside a sentence never answers anything
+  const n = saidNumber(text);
+  if (n !== null) pickRow(openBlock, n);
 }
 
 // what is being heard right now, shown at once; the finished words then go into the answer
@@ -279,7 +321,7 @@ async function voicePoll() {
       const data = await res.json();
       voiceSeq = data.seq;
       for (const ev of (data.events || [])) {
-        if (ev.k === 'interim') showHeard(ev.t);
+        if (ev.k === 'interim') { showHeard(ev.t); handleInterim(ev.t); }
         else if (ev.k === 'final') { if (ev.t) { showHeard(''); handleSpokenText(ev.t); } }
       }
       if (!micMuted) document.getElementById('micDot').classList.add('live');
@@ -316,16 +358,25 @@ window.addEventListener('pagehide', () => {
   if (!finished && CONFIG.id) navigator.sendBeacon(BRIDGE + '/api/question/result', JSON.stringify({ id: CONFIG.id, dismissed: true }));
 });
 
+// Sized by the DIFFERENCE between what the content needs and what the window shows. This does not depend on knowing the size of the
+// title bar and borders (measured too early, that came out far too big). It runs again as the window settles.
 function fitWindowToContent() {
   try {
-    const needed = document.body.scrollHeight + 16;   // a little breathing room past the actual content
-    const h = Math.max(260, Math.min(needed, screen.availHeight - 60));
-    window.resizeTo(460, h);
-  } catch (e) { /* window.resizeTo can be blocked by the browser in some contexts; the window just keeps its opened size */ }
+    if (!window.innerHeight || !window.innerWidth) return;
+    const need = Math.ceil(document.body.getBoundingClientRect().height) + 2;
+    const frame = Math.min(Math.max(window.outerHeight - window.innerHeight, 0), 60);
+    const room = screen.availHeight - frame;
+    const dy = Math.max(220, Math.min(need, room)) - window.innerHeight;
+    const dx = 480 - window.innerWidth;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) window.resizeBy(dx, dy);
+    const top = screen.availTop || 0;
+    if (window.screenY + window.outerHeight > top + screen.availHeight) window.moveTo(window.screenX, Math.max(top, top + screen.availHeight - window.outerHeight));
+  } catch (e) { /* the browser can refuse to resize; the window then keeps its opened size */ }
 }
 
 render();
 fitWindowToContent();
+[150, 500, 1100].forEach(ms => setTimeout(fitWindowToContent, ms));   // again as the window settles
 startVoice();
 </script>
 

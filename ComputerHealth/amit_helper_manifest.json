@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.49",
+    "helperVersion":  "2.50",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T17:42:29Z",
-    "notes":  "2.49: the Amit Question window no longer cycles its microphone, no dictation message or Dictate window comes up over it, your words show as you speak, and you are put back where you were when it closes.",
+    "generated":  "2026-11-29T17:57:14Z",
+    "notes":  "2.50: in the Amit Question window a number said twice counts, an ordinary question acts on the number without waiting for the finished words, and the window is sized to fit with no scroll bar.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "a2ec6ad50d397ec3f6b8ec14764e98e9426c6dcabfb0c104bbe4dd1b78f77e3b",
-                      "bytes":  778696
+                      "sha256":  "32113a39e132727896694efe1bb64f9443590c2205922b88674f138f4200a565",
+                      "bytes":  779098
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "de73bb2faeb88be5ea67aeafb449333068b84c36f4d4ccd813b960a066e09631",
-                      "bytes":  15429
+                      "sha256":  "5296efd9aae12e323cb7ef01abf6ec9eb6de4d894e3b8377d39cb3fee76ff1f1",
+                      "bytes":  18050
                   },
                   {
                       "name":  "amit_update.ps1",
