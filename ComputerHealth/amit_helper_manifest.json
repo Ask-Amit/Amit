@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.50",
+    "helperVersion":  "2.51",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T17:57:14Z",
-    "notes":  "2.50: in the Amit Question window a number said twice counts, an ordinary question acts on the number without waiting for the finished words, and the window is sized to fit with no scroll bar.",
+    "generated":  "2026-11-29T18:26:23Z",
+    "notes":  "2.51: the Amit Question window makes no sound, has its own question mark icon, stays on top without taking the cursor, and saying send sends a typed or dictated answer.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "32113a39e132727896694efe1bb64f9443590c2205922b88674f138f4200a565",
-                      "bytes":  779098
+                      "sha256":  "3059d491504d90c495ba4cb0938c5e77ed7b0f0aec3146476f778fd447d3d611",
+                      "bytes":  781934
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "5296efd9aae12e323cb7ef01abf6ec9eb6de4d894e3b8377d39cb3fee76ff1f1",
-                      "bytes":  18050
+                      "sha256":  "6e22bdac0d1c91f12bd7ba7c999381798bba82794549ca6c5bb16f5a48d73534",
+                      "bytes":  42241
                   },
                   {
                       "name":  "amit_update.ps1",

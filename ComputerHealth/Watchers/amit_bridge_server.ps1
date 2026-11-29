@@ -1493,6 +1493,56 @@ $handlerScript = {
                 if ($request.Headers['Origin']) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else { Send-JsonRaw $response ([AmitWhisper]::OpenPreviewWindow()) }
             }
+            # 2.47: Amit opens a question/request popup (AmitQuestionPopup.html) for Ryan. Only a local script opens it (no Origin), the same rule as /api/preview/open.
+            # Body: {"kind":"question"|"request","items":[{"text":"...","options":["...","..."]}]}
+            "/api/question/open" {
+                if ($request.Headers['Origin']) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $qoR = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                    $qoB = $qoR.ReadToEnd(); $qoR.Dispose()
+                    if ($qoB.Length -gt 20000 -or -not $qoB.TrimStart().StartsWith('{')) { Send-JsonRaw $response '{"error":"bad"}' 400 }
+                    else { Send-JsonRaw $response ([AmitWhisper]::OpenQuestionWindow($qoB)) }
+                }
+            }
+            # The question window's microphone: the SAME listening Dictate already uses, already permissioned, so the window never asks for its own
+            # microphone access. Only the question window itself calls these (Origin "null", a local file:// page), same rule as /api/preview/current.
+            "/api/question/mic-on" {
+                $qmO = $request.Headers['Origin']
+                if ($qmO -and $qmO -ne 'null' -and ($AmitSiteOrigins -notcontains $qmO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::QuestionMicOn()) }
+            }
+            "/api/question/mic-off" {
+                $qmfO = $request.Headers['Origin']
+                if ($qmfO -and $qmfO -ne 'null' -and ($AmitSiteOrigins -notcontains $qmfO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::QuestionMicOff()) }
+            }
+            "/api/question/mic-words" {
+                $qmwO = $request.Headers['Origin']
+                if ($qmwO -and $qmwO -ne 'null' -and ($AmitSiteOrigins -notcontains $qmwO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $qmwAfter = [int64]-1; $qmwN = [int64]0; [void][int64]::TryParse([string]$request.QueryString['after'], [ref]$qmwN); $qmwAfter = $qmwN
+                    Send-JsonRaw $response ([AmitWhisper]::QuestionMicWait($qmwAfter, 4000))
+                }
+            }
+            # The page posts its finished answer here (Origin "null", a local file:// window); a local script (no Origin) reads it back, same pattern as /api/preview/status.
+            "/api/question/result" {
+                $qrO = $request.Headers['Origin']
+                $qrF = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\question_result.json'
+                if ($request.HttpMethod -eq 'POST') {
+                    if ($qrO -and $qrO -ne 'null' -and ($AmitSiteOrigins -notcontains $qrO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                    else {
+                        $qrR = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                        $qrB = $qrR.ReadToEnd(); $qrR.Dispose()
+                        if ($qrB.Length -gt 20000 -or -not $qrB.TrimStart().StartsWith('{')) { Send-JsonRaw $response '{"error":"bad"}' 400 }
+                        else { [System.IO.File]::WriteAllText($qrF, $qrB, (New-Object System.Text.UTF8Encoding($false))); Send-JsonRaw $response '{"ok":true}' }
+                    }
+                }
+                elseif ($qrO) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $qrT = '{}'; if (Test-Path $qrF) { $qrX = ([System.IO.File]::ReadAllText($qrF, [System.Text.Encoding]::UTF8)).Trim(); if ($qrX.StartsWith('{')) { $qrT = $qrX } }
+                    Send-JsonRaw $response $qrT
+                }
+            }
             # What the Amit Preview page decided about a send (page v2.17 on): it checks that the preview came with its details and reports here, stamped with the
             # send's stamp. The page writes it (POST: Origin "null" or the Amit site); only a local script reads it back (GET, no Origin), so show_preview.ps1 can tell the sender.
             "/api/preview/status" {
@@ -2045,7 +2095,7 @@ try {
                 # KEEP THE FILE LIST THE SAME AS make_helper_manifest.ps1.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else {
-                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
+                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
                     $hsSha = [System.Security.Cryptography.SHA256]::Create()
                     $hsParts = @()
                     foreach ($hsN in $hsNames) {
