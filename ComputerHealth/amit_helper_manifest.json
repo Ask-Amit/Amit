@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.46",
+    "helperVersion":  "2.47",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-28T17:50:54Z",
-    "notes":  "2.46: Amit Coder permission sets: up to 10 named sets, chosen and changed per session.",
+    "generated":  "2026-11-29T17:16:15Z",
+    "notes":  "2.47: the Amit Question popup resizes to fit its own content instead of opening at a fixed half-page size; the mic-ownership fix between the popup and Amit Coder.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "392a4a92a26b0b300575a78bfd65e1781eea39d7e346daa8eb306f84ed66f83f",
-                      "bytes":  266541
+                      "sha256":  "39a076868162d089470a03fc9f5bacfca27b0af6c42003d7144ed49bb02654b1",
+                      "bytes":  270407
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "405a937c0a9faaf0b2a8df9ef78a3f07ee061fdea9fae0f86474adcf65a31b4f",
-                      "bytes":  770103
+                      "sha256":  "7a9d50dd467292a92f3f3fc7e1609c831607a821fd5cc06378b6a682359d1b18",
+                      "bytes":  775923
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -79,6 +79,11 @@
                       "name":  "AmitPreview.html",
                       "sha256":  "dea27860efc8034da31a71801986fab0eebcc8efde208affec1d1569b2544fbf",
                       "bytes":  98089
+                  },
+                  {
+                      "name":  "AmitQuestionPopup.html",
+                      "sha256":  "f0db51f19a164d4b64772232c3361b5cb23a9a1b48e663ded4f1d1912c47b6f3",
+                      "bytes":  13421
                   },
                   {
                       "name":  "amit_update.ps1",

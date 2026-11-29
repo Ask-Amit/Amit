@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Amit Question</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #15152a; color: #eee; font-family: Arial, sans-serif; }
+  body { padding: 22px; }
+  .qpopup { border: 2px solid; border-radius: 14px; padding: 22px 26px; max-width: 480px; margin: 0 auto; }
+  .qpopup.type-question { border-color: #e8a93a; }
+  .qpopup.type-request { border-color: #5aa9e6; }
+  .block { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #333358; }
+  .block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .block h3 { margin: 0 0 6px 0; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; }
+  .type-question .block h3 { color: #e8a93a; }
+  .type-request .block h3 { color: #5aa9e6; }
+  .block .q-text { margin: 0 0 12px 0; color: #ddd; font-size: 15px; }
+  .q-row { display: flex; align-items: center; gap: 12px; background: #2a2a4e; border: 1px solid #3a3a5e; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; }
+  .q-row:hover { background: #33335e; }
+  .q-row.armed { background: #33335e; }
+  .type-question .q-row.armed { border-color: #e8a93a; }
+  .type-request .q-row.armed { border-color: #5aa9e6; }
+  .q-num { width: 26px; height: 26px; border-radius: 50%; color: #1a1a1a; font-weight: bold; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+  .type-question .q-num { background: #e8a93a; }
+  .type-request .q-num { background: #5aa9e6; }
+  .q-label { flex: 1; font-size: 14px; }
+  .q-done-mark { color: #3ddc84; font-weight: bold; display: none; }
+  .block.answered .q-done-mark { display: inline; }
+  .block.answered .q-row { opacity: .45; pointer-events: none; }
+  .block.answered .q-row.armed { opacity: 1; }
+  .other-box { display: none; flex-direction: column; gap: 8px; margin-top: 4px; margin-bottom: 8px; }
+  .other-box.show { display: flex; }
+  .other-box textarea { width: 100%; box-sizing: border-box; resize: none; overflow: hidden; background: #15152a; border: 1px solid #3a3a5e; border-radius: 6px; padding: 9px 11px; color: #eee; font-size: 14px; font-family: inherit; min-height: 38px; line-height: 1.4; }
+  .other-box button { align-self: flex-end; background: #e8a93a; color: #1a1a1a; border: none; border-radius: 6px; padding: 9px 14px; font-weight: bold; cursor: pointer; }
+  .mic-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #333358; }
+  .mic-toggle { display: flex; align-items: center; gap: 10px; background: #2a2a4e; border: 1px solid #3a3a5e; cursor: pointer; padding: 8px 16px; border-radius: 20px; }
+  .mic-toggle:hover { background: #33335e; }
+  .mic-icon { font-size: 16px; }
+  .mic-dot { width: 10px; height: 10px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  .mic-dot.live { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; animation: pulse 1.2s infinite; }
+  .mic-dot.muted { background: #777; box-shadow: none; animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+  .mic-label { font-size: 12.5px; color: #aaa; }
+  .q-hint { text-align: center; margin-top: 8px; font-size: 12px; color: #777; }
+</style>
+</head>
+<body>
+
+<div class="qpopup" id="qpopup"></div>
+
+<script>
+/*
+  AMIT QUESTION / REQUEST POPUP — real window, not a sandboxed preview.
+  Loads its questions from the `data` query param (URL-encoded JSON), same shape as the
+  approved preview (AmitCoder\Previews\question_popup_preview.html, version 4):
+
+    { "kind": "question" | "request",
+      "items": [ { "text": "...", "options": ["...", "..."] }, ... ] }
+
+  If no `data` param is given, falls back to a small sample so the page can be opened
+  directly to check it looks right.
+
+  WHAT STILL NEEDS THE HELPER (not done by this page alone):
+  - Something has to actually OPEN this window when Amit has a question/request, sized and
+    positioned consistently (same job the Helper already does for amit_talk.html's voice
+    window), and read the answer back out when the window posts its result.
+  - A global keyboard listener is NOT needed here since this is a normal focused browser
+    window - 0-9 keys work the same way they do in any webpage. That part is already real
+    in this file.
+  - Voice: this page uses the browser's real SpeechRecognition API (webkitSpeechRecognition),
+    which DOES work in a real window (unlike the sandboxed Preview iframe). It has not been
+    tested live yet on Ryan's machine/microphone.
+  - The answer needs to be handed back to the actual AmitCoder chat, pre-populated and sent.
+    Today this page just shows the result at the bottom and would need a real hand-off route
+    (e.g. a small bridge endpoint, the same pattern as the Coder mic/say routes already in
+    amit_bridge_server.ps1) to actually land in the conversation.
+*/
+
+const params = new URLSearchParams(window.location.search);
+let CONFIG;
+try {
+  CONFIG = JSON.parse(decodeURIComponent(params.get('data') || ''));
+} catch (e) {
+  CONFIG = null;
+}
+if (!CONFIG) {
+  CONFIG = {
+    kind: 'question',
+    items: [
+      { text: 'Sample question - no real data was passed to this window.', options: ['Option A', 'Option B'] }
+    ]
+  };
+}
+
+let answeredCount = 0;
+const resultLines = [];
+
+function render() {
+  const pop = document.getElementById('qpopup');
+  pop.className = 'qpopup type-' + CONFIG.kind;
+  const title = CONFIG.kind === 'request' ? 'Request' : 'Question';
+  let html = '';
+  CONFIG.items.forEach((item, idx) => {
+    const n = idx + 1;
+    html += '<div class="block" data-block="' + n + '">' +
+      '<h3>' + title + ' ' + n + ' <span class="q-done-mark">✓</span></h3>' +
+      '<p class="q-text">' + escapeHtml(item.text) + '</p>' +
+      '<div id="rows' + n + '"></div>' +
+      '<div class="other-box" id="other' + n + '">' +
+      '<textarea id="otherInput' + n + '" rows="1" placeholder="Type or dictate your own answer..." oninput="growBox(this)"></textarea>' +
+      '<button onclick="sendOther(' + n + ')">Send</button></div></div>';
+  });
+  html += '<div class="mic-row"><button class="mic-toggle" id="micToggle" onclick="toggleMic()">' +
+    '<span class="mic-icon">🎤</span><div class="mic-dot" id="micDot"></div>' +
+    '<div class="mic-label" id="micLabel">Listening through the Amit Helper - click to mute</div></button></div>' +
+    '<div class="q-hint" style="margin-top:4px">Press a number key, click a row, or say the number.</div>' +
+    '<div class="q-hint">Numbers 0-9 only. "Other" is always available.</div>';
+  pop.innerHTML = html;
+
+  CONFIG.items.forEach((item, idx) => {
+    const n = idx + 1;
+    const rowsEl = document.getElementById('rows' + n);
+    item.options.forEach((opt, i) => {
+      const num = i + 1;
+      rowsEl.insertAdjacentHTML('beforeend',
+        '<div class="q-row" data-block="' + n + '" data-n="' + num + '" onclick="choose(' + n + ',' + num + ')">' +
+        '<div class="q-num">' + num + '</div><div class="q-label">' + escapeHtml(opt) + '</div></div>');
+    });
+    const otherNum = item.options.length + 1;
+    rowsEl.insertAdjacentHTML('beforeend',
+      '<div class="q-row" data-block="' + n + '" data-n="' + otherNum + '" onclick="choose(' + n + ',' + otherNum + ')">' +
+      '<div class="q-num">' + otherNum + '</div><div class="q-label">Other</div></div>');
+  });
+}
+
+function growBox(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+  fitWindowToContent();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function choose(block, n) {
+  const item = CONFIG.items[block - 1];
+  const otherNum = item.options.length + 1;
+  const blockEl = document.querySelector('.block[data-block="' + block + '"]');
+  if (blockEl.classList.contains('answered')) return;
+  blockEl.querySelectorAll('.q-row').forEach(r => r.classList.remove('armed'));
+  blockEl.querySelector('.q-row[data-n="' + n + '"]').classList.add('armed');
+  if (n === otherNum) {
+    document.getElementById('other' + block).classList.add('show');
+    document.getElementById('otherInput' + block).focus();
+    fitWindowToContent();
+    return;
+  }
+  finishBlock(block, item.options[n - 1]);
+}
+
+function sendOther(block) {
+  const val = document.getElementById('otherInput' + block).value.trim();
+  if (!val) return;
+  finishBlock(block, val);
+}
+
+function finishBlock(block, answerText) {
+  const blockEl = document.querySelector('.block[data-block="' + block + '"]');
+  blockEl.classList.add('answered');
+  document.getElementById('other' + block).classList.remove('show');
+  answeredCount++;
+  resultLines[block - 1] = answerText;
+  if (answeredCount === CONFIG.items.length) {
+    finishAll();
+  }
+}
+
+function finishAll() {
+  stopVoice();
+  const result = { kind: CONFIG.kind, items: CONFIG.items.map(i => i.text), answers: resultLines };
+  fetch('http://localhost:8710/api/question/result', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(result)
+  }).catch(() => {});
+  if (window.opener && !window.opener.closed) {
+    try { window.opener.postMessage({ amitQuestionResult: result }, '*'); } catch (e) {}
+  }
+  document.title = 'Amit Question - answered';
+  setTimeout(() => { try { window.close(); } catch (e) {} }, 400);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!/^[0-9]$/.test(e.key)) return;
+  const openBlock = [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered'));
+  if (openBlock) {
+    const block = parseInt(openBlock.getAttribute('data-block'));
+    const row = openBlock.querySelector('.q-row[data-n="' + e.key + '"]');
+    if (row) choose(block, parseInt(e.key));
+  }
+});
+
+// Voice goes through the Helper's own already-permissioned listening (the same one Dictate uses),
+// not this window's own microphone request - so it just works, with no permission prompt.
+const NUM_WORDS = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9 };
+const BRIDGE = 'http://localhost:8710';
+let voiceSeq = -1;
+let voiceDone = false;
+
+function wordToNum(said) {
+  const w = said.trim().toLowerCase().replace(/[.,!?]/g, '');
+  if (/^[0-9]$/.test(w)) return parseInt(w);
+  if (NUM_WORDS.hasOwnProperty(w)) return NUM_WORDS[w];
+  return null;
+}
+
+let micMuted = false;
+
+function handleSpokenText(text) {
+  if (micMuted) return;
+  const openBlock = [...document.querySelectorAll('.block')].find(b => !b.classList.contains('answered'));
+  if (!openBlock) return;
+  const block = parseInt(openBlock.getAttribute('data-block'));
+  const openOther = openBlock.querySelector('.other-box.show');
+  if (openOther) {
+    // Other is open for this block: everything said is dictated INTO the text box, never a number
+    // selection (a number mentioned while dictating the answer must not wrongly pick a row).
+    const box = document.getElementById('otherInput' + block);
+    box.value = (box.value ? box.value + ' ' : '') + text;
+    growBox(box);
+    return;
+  }
+  const words = text.split(/\s+/);
+  for (const w of words) {
+    const n = wordToNum(w);
+    if (n === null) continue;
+    const row = openBlock.querySelector('.q-row[data-n="' + n + '"]');
+    if (row) choose(block, n);
+  }
+}
+
+function toggleMic() {
+  micMuted = !micMuted;
+  const dot = document.getElementById('micDot');
+  const label = document.getElementById('micLabel');
+  if (micMuted) {
+    dot.classList.remove('live'); dot.classList.add('muted');
+    label.textContent = 'Muted - click to listen again';
+  } else {
+    dot.classList.remove('muted'); dot.classList.add('live');
+    label.textContent = 'Listening through the Amit Helper - click to mute';
+  }
+}
+
+async function voicePoll() {
+  while (!voiceDone) {
+    try {
+      const res = await fetch(BRIDGE + '/api/question/mic-words?after=' + voiceSeq);
+      const data = await res.json();
+      voiceSeq = data.seq;
+      for (const ev of (data.events || [])) {
+        if (ev.k === 'final') handleSpokenText(ev.t);
+      }
+      if (!micMuted) document.getElementById('micDot').classList.add('live');
+    } catch (e) {
+      if (!micMuted) document.getElementById('micDot').classList.remove('live');
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+}
+
+async function startVoice() {
+  try {
+    const res = await fetch(BRIDGE + '/api/question/mic-on');
+    const data = await res.json();
+    if (!data.ok) {
+      document.getElementById('micLabel').textContent = 'Voice could not start (the Helper said no)';
+      return;
+    }
+    document.getElementById('micDot').classList.add('live');
+    voicePoll();
+  } catch (e) {
+    document.getElementById('micLabel').textContent = 'Voice is not available (the Amit Helper bridge could not be reached)';
+  }
+}
+
+function stopVoice() {
+  voiceDone = true;
+  fetch(BRIDGE + '/api/question/mic-off').catch(() => {});
+}
+
+window.addEventListener('beforeunload', stopVoice);
+
+function fitWindowToContent() {
+  try {
+    const needed = document.body.scrollHeight + 16;   // a little breathing room past the actual content
+    const h = Math.max(260, Math.min(needed, screen.availHeight - 60));
+    window.resizeTo(460, h);
+  } catch (e) { /* window.resizeTo can be blocked by the browser in some contexts; the window just keeps its opened size */ }
+}
+
+render();
+fitWindowToContent();
+startVoice();
+</script>
+
+</body>
+</html>

@@ -37,6 +37,7 @@ FILES=(
   amit_dictate.html
   amit_talk.html
   AmitPreview.html
+  AmitQuestionPopup.html
   amit_update.ps1
   amit_reload.ps1
   amit_crash_check.ps1
@@ -50,6 +51,9 @@ FILES=(
   amit_script_host.ps1
   amit_run_script.ps1
   amit_script_routes.ps1
+  amit_coder_routes.ps1
+  amit_coder_engine.js
+  amit_coder_sessions.js
   AmitScriptPopup.html
   amit_claude_run.ps1
   amit_claude_hook.ps1
