@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.52",
+    "helperVersion":  "2.53",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T18:38:43Z",
-    "notes":  "2.52: speech recognition is no longer restarted when a question window opens and it is already listening, and the log records what each question window hears and does.",
+    "generated":  "2026-11-29T18:43:26Z",
+    "notes":  "2.53: the Coder microphone is switched off before a question window opens and comes back after the last question.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "6afe59afffc20cbf6d833016005792a98e85458330c0f5a1c25070bcba36d61a",
-                      "bytes":  784374
+                      "sha256":  "bc16da46036a62ebde6ebfe40cc437579d36160e85e472081da7b6b11bab66b7",
+                      "bytes":  785373
                   },
                   {
                       "name":  "amit_whisper.html",

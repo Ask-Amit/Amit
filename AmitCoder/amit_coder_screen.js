@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.12 (2026-11-29): after an answer in the question window the cursor goes back to the message box.
+/* amit_coder_screen.js v0.13 (2026-11-29): the microphone is off while a question waits and comes back after the last one, with the cursor in the message box.
+   Was v0.12 (2026-11-29): after an answer in the question window the cursor goes back to the message box.
    Was v0.11 (2026-11-29): questions and approvals are answered in the Amit Question window; the card shows here only if needed.
    Was v0.10 (2026-11-28): permission sets per session.
    Was v0.08 (2026-11-27): attachments in a message: screen capture through Show Amit, add files, paste or drag them in.
@@ -457,7 +458,7 @@
       link().say(words).then(function (ok) { if (!ok) { speaking = false; micNote = 'That could not be read aloud.'; voiceLine(); } else watchSpeaking(); });
     }
     function hush() { if (!speaking) return; speaking = false; clearTimeout(spkTimer); link().sayStop(); voiceLine(); }
-    q('mic').onclick = function () { if (micOn) micStop(); else micStart(); };
+    q('mic').onclick = function () { heldForQuestion = false; if (micOn) micStop(); else micStart(); };   // the person's own press wins
     q('spk').onclick = function () { spkOn = !spkOn; if (!spkOn) hush(); voiceLine(); };
     q('hush').onclick = hush;
     var showing = function () { return root.offsetParent !== null; };
@@ -492,11 +493,30 @@
     }
     // waiting in the Amit Question window: one quiet line here, with a way to answer without the window
     var waits = {};
+    // THE MICROPHONE HANDOVER: off while any question is waiting; back on after the last one, only if it was on before.
+    // The wait before it comes back is for a follow-up question, which arrives a few seconds after the answer.
+    var heldForQuestion = false, backTimer = null, BACK_AFTER_MS = 3500;
+    function holdMic() {
+      clearTimeout(backTimer);
+      if (!micOn) return;
+      heldForQuestion = true; micStop();
+      micNote = 'The microphone is with the question window. It comes back after your last answer.'; voiceLine();
+    }
+    function giveMicBack() {
+      clearTimeout(backTimer);
+      backTimer = setTimeout(function () {
+        if (!heldForQuestion || Object.keys(waits).length) return;
+        heldForQuestion = false; micNote = '';
+        q('box').focus();
+        if (!micOn) micStart();
+      }, BACK_AFTER_MS);
+    }
     function waitDone(id, words) {
       var x = waits[id]; if (!x) return null; delete waits[id];
       if (run && run.open) run.open--;
       if (words) { x.said.textContent = words; x.btn.remove(); } else x.w.remove();
       if (watch) { watch.last = watch.quietFrom = watch.tick = Date.now(); watchPaint(); }
+      if (!Object.keys(waits).length) giveMicBack();
       return x;
     }
     function waitLine(id, kind, t, o) {
@@ -508,7 +528,7 @@
       waits[id] = { w: w, said: said, btn: btn, o: o, t: t };
       if (run) run.open++;
       watchPaint();
-      readAloud('I have a question for you in the Amit Question window.');
+      holdMic();
       btn.onclick = function () {
         if (kind === 'question') { btn.disabled = true; link().permission(id, false).then(function () { waitDone(id, 'Type your answer below.'); }); return; }
         waitDone(id); permission(o, t, true);
