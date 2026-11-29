@@ -403,6 +403,42 @@ function fitWindowToContent() {
   } catch (e) { /* the browser can refuse to resize; the window then keeps its opened size */ }
 }
 
+/* TEMPORARY INPUT RECORDER (2026-11-29): why did a window ignore clicks and keys? It records what REACHES the window and whether it is
+   still drawing. It never records typed text: only a digit 0-9, or "another key". Remove once the cause is found. */
+(function () {
+  let left = 250, moves = 0, frames = 0, lastOtherKey = 0;
+  const rec = (s) => { if (left > 0) { left--; note('REC ' + s); } };
+  function what(el) {
+    if (!el || !el.closest) return 'the window background';
+    const row = el.closest('.q-row');
+    if (row) return 'row ' + row.getAttribute('data-n') + ' of question ' + row.getAttribute('data-block');
+    if (el.closest('#micToggle')) return 'the microphone button';
+    if (el.closest('.other-box button')) return 'the Send button';
+    if (el.closest('textarea')) return 'the answer box';
+    if (el.closest('summary')) return 'Show details';
+    return el.closest('.qpopup') ? 'inside the frame, not on a choice' : 'outside the frame';
+  }
+  const state = () => 'keyboard focus ' + (document.hasFocus() ? 'yes' : 'NO') + ', page ' + document.visibilityState;
+  ['pointerdown', 'click'].forEach((k) => window.addEventListener(k, (e) => rec(k + ' button ' + e.button + ' at ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) + ' on ' + what(e.target) + '; ' + state()), true));
+  window.addEventListener('keydown', (e) => {
+    const digit = /^[0-9]$/.test(e.key) && !/^(TEXTAREA|INPUT)$/.test((e.target && e.target.tagName) || '');
+    if (!digit) { if (Date.now() - lastOtherKey < 3000) return; lastOtherKey = Date.now(); }
+    rec('key ' + (digit ? 'digit ' + e.key : '(another key)') + ' on ' + what(e.target) + '; ' + state());
+  }, true);
+  window.addEventListener('pointermove', () => { moves++; }, true);
+  window.addEventListener('focus', () => rec('window got the keyboard'));
+  window.addEventListener('blur', () => rec('window lost the keyboard'));
+  document.addEventListener('visibilitychange', () => rec('page became ' + document.visibilityState));
+  window.addEventListener('error', (e) => rec('page error: ' + e.message + ' line ' + e.lineno));
+  (function tick() { frames++; requestAnimationFrame(tick); })();
+  // every 3 seconds: is the page running, is it still drawing, is the mouse reaching it
+  setInterval(() => {
+    if (finished) return;
+    rec('beat: drew ' + frames + ' frames, mouse moves ' + moves + '; ' + state() + ', size ' + window.innerWidth + 'x' + window.innerHeight);
+    frames = 0; moves = 0;
+  }, 3000);
+})();
+
 render();
 note('shown with ' + CONFIG.items.map(i => i.options.length + 1).join(' and ') + ' rows (' + CONFIG.kind + ')');
 fitWindowToContent();
