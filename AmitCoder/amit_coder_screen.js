@@ -1,4 +1,6 @@
-/* amit_coder_screen.js v0.13 (2026-11-29): the microphone is off while a question waits and comes back after the last one, with the cursor in the message box.
+/* amit_coder_screen.js v0.14 (2026-11-29): the microphone comes back when the reply is finished (or after 8 quiet seconds while still working),
+   and a question that arrives while it is turning on cancels that.
+   Was v0.13 (2026-11-29): the microphone is off while a question waits and comes back after the last one, with the cursor in the message box.
    Was v0.12 (2026-11-29): after an answer in the question window the cursor goes back to the message box.
    Was v0.11 (2026-11-29): questions and approvals are answered in the Amit Question window; the card shows here only if needed.
    Was v0.10 (2026-11-28): permission sets per session.
@@ -404,9 +406,16 @@
       hush(); micNote = 'Turning the microphone on…'; voiceLine(); q('mic').disabled = true;
       link().micWords(-1).then(function (j) {
         micSeq = j ? j.seq : -1;
+        if (cancelStart) return false;
         return j ? link().mic('on') : false;
       }).then(function (ok) {
         q('mic').disabled = false;
+        comingBack = false;
+        if (cancelStart) {   // a question arrived while it was turning on: it stays off, and is still owed back
+          cancelStart = false;
+          if (ok) link().mic('off');
+          micNote = 'The microphone is with the question window. It comes back after your last answer.'; voiceLine(); return;
+        }
         if (!ok) { micDown(link().lastError() || 'The microphone needs Amit Helper 2.38 or newer.'); return; }
         micOn = true; live = ''; micNote = ''; q('box').focus(); voiceLine(); listenLoop(++micLoop);
       });
@@ -458,7 +467,7 @@
       link().say(words).then(function (ok) { if (!ok) { speaking = false; micNote = 'That could not be read aloud.'; voiceLine(); } else watchSpeaking(); });
     }
     function hush() { if (!speaking) return; speaking = false; clearTimeout(spkTimer); link().sayStop(); voiceLine(); }
-    q('mic').onclick = function () { heldForQuestion = false; if (micOn) micStop(); else micStart(); };   // the person's own press wins
+    q('mic').onclick = function () { heldForQuestion = false; comingBack = false; cancelStart = false; if (micOn) micStop(); else micStart(); };   // the person's own press wins
     q('spk').onclick = function () { spkOn = !spkOn; if (!spkOn) hush(); voiceLine(); };
     q('hush').onclick = hush;
     var showing = function () { return root.offsetParent !== null; };
@@ -494,22 +503,27 @@
     // waiting in the Amit Question window: one quiet line here, with a way to answer without the window
     var waits = {};
     // THE MICROPHONE HANDOVER: off while any question is waiting; back on after the last one, only if it was on before.
-    // The wait before it comes back is for a follow-up question, which arrives a few seconds after the answer.
-    var heldForQuestion = false, backTimer = null, BACK_AFTER_MS = 3500;
+    // It comes back when the reply is finished; while Amit is still working, after a quiet wait long enough for a follow-up question.
+    // Turning on takes a moment, so a question that arrives during that moment cancels it (comingBack / cancelStart).
+    var heldForQuestion = false, backTimer = null, BACK_AFTER_MS = 8000, comingBack = false, cancelStart = false;
     function holdMic() {
       clearTimeout(backTimer);
-      if (!micOn) return;
-      heldForQuestion = true; micStop();
+      if (comingBack) { comingBack = false; cancelStart = true; heldForQuestion = true; }
+      else {
+        if (!micOn) return;
+        heldForQuestion = true; micStop();
+      }
       micNote = 'The microphone is with the question window. It comes back after your last answer.'; voiceLine();
     }
-    function giveMicBack() {
+    function replyFinished() { if (heldForQuestion) giveMicBack(300); }
+    function giveMicBack(after) {
       clearTimeout(backTimer);
       backTimer = setTimeout(function () {
         if (!heldForQuestion || Object.keys(waits).length) return;
         heldForQuestion = false; micNote = '';
         q('box').focus();
-        if (!micOn) micStart();
-      }, BACK_AFTER_MS);
+        if (!micOn) { comingBack = true; micStart(); }
+      }, after || BACK_AFTER_MS);
     }
     function waitDone(id, words) {
       var x = waits[id]; if (!x) return null; delete waits[id];
@@ -729,6 +743,7 @@
       }
       if (o.type === 'control_request' && o.request.subtype === 'can_use_tool') { permission(o, t); return; }
       if (o.type === 'result') {
+        replyFinished();
         end(); var u = o.usage || {};
         row('done', (o.is_error ? 'Ended with a problem (' + o.subtype + ')' : 'Finished') + ' · your stopwatch ' + (run ? secs(run.done) : '–') + 's · Claude Code\'s own count ' + secs(o.duration_ms || 0) + 's · ' + o.num_turns + ' turn(s)\nTokens: new input ' + (u.input_tokens || 0) + ', written to cache ' + (u.cache_creation_input_tokens || 0) + ', read from cache ' + (u.cache_read_input_tokens || 0) + ', output ' + (u.output_tokens || 0), t);
         if (o.is_error) row('err', o.result || 'The job ended early (' + o.subtype + ').', t, true); else row('say', o.result || '(no reply text)', t, true);

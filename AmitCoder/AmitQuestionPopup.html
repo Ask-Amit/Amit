@@ -114,7 +114,7 @@ function render() {
   CONFIG.items.forEach((item, idx) => {
     const n = idx + 1;
     html += '<div class="block" data-block="' + n + '">' +
-      '<h3>' + title + ' ' + n + ' <span class="q-done-mark">✓</span></h3>' +
+      '<h3>' + title + (CONFIG.items.length > 1 ? ' ' + n + ' of ' + CONFIG.items.length : '') + ' <span class="q-done-mark">✓</span></h3>' +
       '<p class="q-text">' + escapeHtml(item.text) + '</p>' +
       (item.details ? '<details class="details" ontoggle="fitWindowToContent()"><summary>Show details</summary><pre>' + escapeHtml(item.details) + '</pre></details>' : '') +
       '<div id="rows' + n + '"></div>' +

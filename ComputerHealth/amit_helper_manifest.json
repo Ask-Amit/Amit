@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.53",
+    "helperVersion":  "2.54",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T18:43:26Z",
-    "notes":  "2.53: the Coder microphone is switched off before a question window opens and comes back after the last question.",
+    "generated":  "2026-11-29T19:01:54Z",
+    "notes":  "2.54: a question window with one question is headed just Question; several say 1 of 3.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "bc16da46036a62ebde6ebfe40cc437579d36160e85e472081da7b6b11bab66b7",
-                      "bytes":  785373
+                      "sha256":  "39cda2b6760451a134c6cdf246850c4b64586f4f2cde7681b31ab2b18234bed6",
+                      "bytes":  785523
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "22d684df210bb6854772c95269e1e6a22797e95cf6925526da87112444979f2c",
-                      "bytes":  43580
+                      "sha256":  "142cf7390e51aa8b9dd74f0eb6c741150045cd5a46cd749983aacfa76ecc86bc",
+                      "bytes":  43644
                   },
                   {
                       "name":  "amit_update.ps1",
