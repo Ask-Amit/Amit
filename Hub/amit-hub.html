@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.23</div>
+      <div class="page-version" id="hubVersionBadge">v9.24</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -2499,7 +2499,7 @@ header{
           <button class="ch-tab-btn" id="ch-tab-btn-comm-chats" onclick="showChTab('comm',2)">Chats</button>
           <button class="ch-tab-btn" onclick="showChTab('comm',3);scLoad()">Shortcuts</button>
           <button class="ch-tab-btn" id="ch-tab-btn-comm-morning" onclick="showChTab('comm',4);mmLoad()">My Morning</button>
-          <button class="ch-tab-btn" id="ch-tab-btn-comm-helper" onclick="showChTab('comm',6);hlLoad()">Amit Helper</button>
+          <button class="ch-tab-btn" id="ch-tab-btn-comm-helper" onclick="showChTab('comm',6);hlLoad();hlUpdVersion()">Amit Helper</button>
           <button class="ch-tab-btn" id="ch-tab-btn-comm-mouse" onclick="showChTab('comm',7);amLoadMouse()">Amit Mouse</button>
           <button class="ch-tab-btn" id="ch-tab-btn-comm-keyboard" onclick="showChTab('comm',8);amLoadKeyboard()">Amit Keyboard</button>
           <button class="ch-tab-btn" id="ch-tab-btn-comm-phone" onclick="showChTab('comm',9);amLoadPhone()">Amit Phone</button>
@@ -2698,6 +2698,11 @@ header{
             .hl-tile{width:96px;min-height:56px;border-radius:10px;border:2px solid var(--hlc,#c9a84c);border-bottom-width:4px;background:rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.2;text-align:center;padding:2px 4px;flex-shrink:0}
             .hl-tile i{font-style:normal;font-size:18px}
           </style>
+          <!-- UPDATE MY HELPER (Ryan, 2026-12-01; Hub v9.24): a manual button next to the automatic updates. It runs the SAME safe updater (the Helper reads the published list itself, checks every fingerprint, rolls back if the new version does not start). -->
+          <div id="hlUpdateBox" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid rgba(var(--amit-text-rgb,240,232,208),.14);border-radius:12px;padding:10px 14px;margin:0 0 14px">
+            <div style="flex:1;min-width:240px"><div style="font-weight:600">Amit Helper on this computer</div><div id="hlUpdVer" class="amw-small">Checking...</div><div id="hlUpdNote" class="amw-small" style="margin-top:4px"></div></div>
+            <button class="btn btn-gold" id="hlUpdBtn" onclick="hlUpdateNow()">Update my Helper</button>
+          </div>
           <div id="hlSignedOut" class="amw-small" style="display:none">Sign in to set up your bar.</div>
           <div id="hlForm">
             <div id="hlSyncNote" class="amw-small" style="margin:0 0 10px"></div>
@@ -7451,6 +7456,37 @@ async function avmRunUpdate(m,c,note){
     }
     note('The update is taking longer than expected. Amit will check again later.',true); _avmTried='';
   }finally{ _avmUpdating=false; }
+}
+// UPDATE MY HELPER button (Hub v9.24, 2026-12-01, Ryan): the person presses it, the same safe updater runs. Works even when the automatic try was already used up or never ran.
+async function hlUpdVersion(){
+  const v=document.getElementById('hlUpdVer'); if(!v) return;
+  let s=null, m=null;
+  try{ const r2=await fetch('http://localhost:8710/api/helper/status'); if(r2.ok) s=await r2.json(); }catch(e){}
+  if(!s||!s.ok){ v.textContent='The Amit Helper is not running on this computer, or it is too old to tell its version.'; return; }
+  try{ const r=await fetch(AVM_MANIFEST_URL,{cache:'no-store'}); if(r.ok) m=await r.json(); }catch(e){}
+  const c=m?avmCompareHelper(m,s):null;
+  v.textContent='Version '+(s.helperVersion||'?')+(c?(c.outdated.length?' - a newer one is available ('+c.latest+')':' - up to date'):'');
+}
+async function hlUpdateNow(){
+  const btn=document.getElementById('hlUpdBtn');
+  const note=function(t,bad){ const e=document.getElementById('hlUpdNote'); if(e){ e.textContent=t; e.style.color=bad?'rgba(235,190,110,.95)':'rgba(180,220,190,.95)'; } };
+  if(btn) btn.disabled=true;
+  try{
+    note('Looking for the newest version...',false);
+    let m=null, s=null;
+    try{ const r=await fetch(AVM_MANIFEST_URL,{cache:'no-store'}); if(r.ok) m=await r.json(); }catch(e){}
+    if(!m){ try{ const r=await fetch('https://ask-amit.github.io/Amit/ComputerHealth/amit_helper_manifest.json',{cache:'no-store'}); if(r.ok) m=await r.json(); }catch(e){} }
+    if(!m){ note("Could not read the list of the newest files. Check this computer's internet and press the button again.",true); return; }
+    try{ const r2=await fetch('http://localhost:8710/api/helper/status'); if(r2.ok) s=await r2.json(); }catch(e){}
+    if(!s||!s.ok){ note("The Amit Helper is not running on this computer, or it is too old to update itself. Run the Amit installer once (Communications > Amit Phone); after that every update is automatic.",true); return; }
+    if(s.canUpdate===false){ note("This Helper cannot update itself yet. Run the Amit installer once (Communications > Amit Phone); after that every update is automatic.",true); return; }
+    const c=avmCompareHelper(m,s);
+    if(!c.outdated.length){ note('Your Helper is up to date (version '+c.installed+').',false); await hlUpdVersion(); return; }
+    _avmTried=''; _avmUpdating=false;
+    await avmRunUpdate(m,c,note);
+    await hlUpdVersion();
+  }catch(e){ note('Something went wrong: '+((e&&e.message)||e),true); }
+  finally{ if(btn) btn.disabled=false; }
 }
 setInterval(function(){ amwSyncNow('timer'); },6*60*60*1000);
 
