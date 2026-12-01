@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.58",
+    "helperVersion":  "2.59",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T16:56:19Z",
-    "notes":  "2.58: hold the right button and turn the wheel to step through your saved Auroras; the Aurora editor opens in front; Change my Aurora is always on the Aurora profile. Includes 2.56: the question window takes the keyboard once listening has started.",
+    "generated":  "2026-12-01T17:14:46Z",
+    "notes":  "2.59: the Default Aurora is the same for everyone and cannot be changed; a changed one is kept as My Aurora.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "77cce6f7b100575b6b62448b0dd149408d418f0360398a80e5ffcccee65e8e5c",
-                      "bytes":  792544
+                      "sha256":  "6b3a9178cd476f751257a52cac6ffbabcd5c8bf2ea2837cb3da1b40e88301ce8",
+                      "bytes":  793997
                   },
                   {
                       "name":  "amit_whisper.html",
