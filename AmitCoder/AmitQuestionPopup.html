@@ -217,6 +217,7 @@ document.addEventListener('keydown', (e) => {
   if (openBlock) {
     const block = parseInt(openBlock.getAttribute('data-block'));
     const row = openBlock.querySelector('.q-row[data-n="' + e.key + '"]');
+    if (row && CONFIG.kind === 'request' && Date.now() - OPENED_AT < 1000) { note('number key ignored: the approval had only just opened'); return; }
     if (row) { how = 'number key'; choose(block, parseInt(e.key)); }
   }
 });

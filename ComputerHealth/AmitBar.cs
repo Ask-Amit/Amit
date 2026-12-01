@@ -210,7 +210,8 @@ public class BarForm : Form
         new string[] { "ring-showamit", "Show Amit", "\uD83D\uDCF8", "Drag over the screen, mark it up and send it to Amit." },
         new string[] { "ring-voice", "Voice", "\uD83D\uDDE3\uFE0F", "Say a command and Amit runs it." },
         new string[] { "ring-talk", "Read", "\uD83D\uDD0A", "Amit reads aloud what is selected or copied." },
-        new string[] { "ring-mobile", "Mobile", "\uD83D\uDCF1", "Brings in the photo just sent from your phone." } };
+        new string[] { "ring-mobile", "Mobile", "\uD83D\uDCF1", "Brings in the photo just sent from your phone." },
+        new string[] { "aurora-editor", "Change my Aurora", "\uD83C\uDFA8", "Choose what sits on your Aurora ring." } };   // always present (Ryan, 2026-12-01)
     static List<Step> MenuSteps(string id) { List<Step> l = new List<Step>(); Step st = new Step(); st.t = "menu"; st.text = id; l.Add(st); return l; }
     static void EnsureAurora(Cfg c)
     {

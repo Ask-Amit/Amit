@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.21</div>
+      <div class="page-version" id="hubVersionBadge">v9.22</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -6521,9 +6521,9 @@ const HL_START=[
  ['Calculator','program','\uD83E\uDDEE','Opens the Windows Calculator.',{t:'open_program',v:'Calculator'}],
  ['Notepad','program','\uD83D\uDCDD','Opens Notepad.',{t:'open_program',v:'Notepad'}]
 ];
-// the five that can never be deleted or changed in what they do (their picture can still be chosen)
-const HL_CORE_IDS=['ring-dictate','ring-showamit','ring-voice','ring-talk','ring-mobile'];
-const HL_CORE_LOCK='This button is one of the five Aurora buttons that every account has. It cannot be deleted, renamed or changed. You can still add your own buttons to the Aurora profile.';
+// the six that can never be deleted or changed in what they do (their picture can still be chosen). 'aurora-editor' = Change my Aurora (Ryan, 2026-12-01)
+const HL_CORE_IDS=['ring-dictate','ring-showamit','ring-voice','ring-talk','ring-mobile','aurora-editor'];
+const HL_CORE_LOCK='This button is one of the six Aurora buttons that every account has. It cannot be deleted, renamed or changed. You can still add your own buttons to the Aurora profile.';
 function hlCoreId(b){ const s=b&&Array.isArray(b.steps)&&b.steps.length===1?b.steps[0]:null, v=s&&s.t==='open_program'?String(s.v||''):''; const id=v.indexOf('menu:')===0?v.slice(5):''; return HL_CORE_IDS.indexOf(id)>=0?id:''; }
 function hlIsCore(b){ if(!b||!hlCoreId(b)) return false; const p=hl.profiles.find(function(x){ return x.id===b.profile_id; }); return hlIsAurora(p); }
 async function hlAddMissingCore(uid,profiles,buttons){

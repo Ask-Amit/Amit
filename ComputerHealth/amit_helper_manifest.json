@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.55",
+    "helperVersion":  "2.58",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-11-29T19:32:00Z",
-    "notes":  "2.55: a temporary input recorder in the Amit Question window (what clicks and keys reach it, and whether it is still drawing).",
+    "generated":  "2026-12-01T16:56:19Z",
+    "notes":  "2.58: hold the right button and turn the wheel to step through your saved Auroras; the Aurora editor opens in front; Change my Aurora is always on the Aurora profile. Includes 2.56: the question window takes the keyboard once listening has started.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "1136b8227fa7b0ae7f1fe58db34c366640f97821b9e5a2c8eee15793b538dfe6",
-                      "bytes":  785676
+                      "sha256":  "77cce6f7b100575b6b62448b0dd149408d418f0360398a80e5ffcccee65e8e5c",
+                      "bytes":  792544
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "1098a381aabcf612a56293a453b97abbeb068420d5669c848dfd45306bdf9234",
-                      "bytes":  46129
+                      "sha256":  "d63f74b552f4e4826e0d9e330c97d4aac8f003d0ac871a627b29b4c9beea35c6",
+                      "bytes":  46279
                   },
                   {
                       "name":  "amit_update.ps1",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "AmitBar.cs",
-                      "sha256":  "02af300dcf0bb412e4d4b0636331793bb774a8169923af313de8c31007136e38",
-                      "bytes":  101110
+                      "sha256":  "79f7958eb5736b7edc6bf86049b393785a0a8bc66e8af0702a36dfb5d8ecba14",
+                      "bytes":  101268
                   },
                   {
                       "name":  "AmitToolkit.psm1",
