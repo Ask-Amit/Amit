@@ -113,12 +113,10 @@ try {
 
 # ---- Mouse and keyboard across two computers (the crossing engine, 2026-12-01, Ryan). Compiled on its OWN so a fault in it can never stop Whisper or the rest of the bridge.
 # OFF until the person switches it on (Hub > My computers). The engine only speaks to computers it was paired with. Routes: /api/cross/status and /api/cross/do.
-$crossReady = $false
 try {
     $crossCs = Join-Path $watcherDir "amit_cross.cs"
     if (-not $env:AMIT_CROSS_DISABLE -and (Test-Path $crossCs)) {
         Add-Type -Path $crossCs -ReferencedAssemblies System.Windows.Forms,System.Drawing -ErrorAction Stop
-        $crossReady = $true
         [AmitCross]::StartEngine()
         Write-Host "Crossing engine ready (off until switched on in the Hub)."
     }
@@ -128,7 +126,7 @@ try {
 
 # Idle/rotate markers only mean something inside ONE bridge run (the timers they belong to live in memory). Files in the
 # temp folder survive a restart of the computer, so a leftover marker from an earlier run is cleared here (v1.03).
-try { Remove-Item "$env:TEMP\amit_idle_stop.flag", "$env:TEMP\amit_rotate.flag" -ErrorAction SilentlyContinue } catch {}
+try { Remove-Item "$env:TEMP\amit_idle_stop.flag" -ErrorAction SilentlyContinue } catch {}   # 2.61: the monitor-restart marker is NOT cleared here (the tray would see a gap and give up); the auto-start below removes it once recording runs again
 
 # WATCH MODE crash check (v1.14, 2026-11-14, Ryan): the first thing that happens at sign-in. A hidden script that does nothing unless
 # Watch mode is on AND Windows logged an unclean shutdown for this start; then it packages the recorded trace and opens Computer Health once.
@@ -255,13 +253,14 @@ try {
 $amitTrackingDisabledFlag = "$env:TEMP\amit_tracking_disabled.flag"
 if (-not (Test-Path $amitTrackingDisabledFlag)) {
     try {
-        $autoStartCmd = "Start-Sleep -Seconds 2; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/start-tracking' -Method Get -TimeoutSec 25 -ErrorAction Stop | Out-Null } catch {}; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/sensors/card-open?logon=1' -Method Get -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {}"
+        $autoStartCmd = "Start-Sleep -Seconds 2; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/start-tracking' -Method Get -TimeoutSec 25 -ErrorAction Stop | Out-Null } catch {}; try { Remove-Item -LiteralPath '$env:TEMP\amit_rotate.flag' -ErrorAction SilentlyContinue } catch {}; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/sensors/card-open?logon=1' -Method Get -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {}"
         Start-Process powershell.exe -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"$autoStartCmd`"" -WindowStyle Hidden -ErrorAction Stop
         Write-Host "Performance tracking will auto-start (default) in a couple seconds - use Stop Tracking in the dashboard to turn it off (stays off across restarts until Start Tracking is used again)."
     } catch {
         Write-Host "Could not schedule auto-start of performance tracking: $($_.Exception.Message)"
     }
 } else {
+    try { Remove-Item "$env:TEMP\amit_rotate.flag" -ErrorAction SilentlyContinue } catch {}
     Write-Host "Performance tracking auto-start is currently OFF (previously stopped via the dashboard) - use Start Tracking to turn it back on."
 }
 
@@ -3108,6 +3107,20 @@ secret key must never appear here, ever, under any circumstance.
                     $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
                     $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = [string]$cfg.dir; ProcessStartupInformation = $startup }
                     Send-Json $response @{ started = ($res.ReturnValue -eq 0); running = ($res.ReturnValue -eq 0); code = $res.ReturnValue }
+                }
+            }
+            "/api/tracking-pause" {
+                # Helper 2.61 (2026-12-01, Ryan): the UPDATER stops Computer Health's background recording CLEANLY just before it swaps the files, so an update never has to
+                # wait for it. The watchers write their finished session on their own graceful exit (same as the idle stop). This sets NO "turned off" marker, so the
+                # restarted helper starts recording again by itself a couple of seconds after it starts (the auto-start block near the top). POST only; the sensor reader is left alone.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif ($request.HttpMethod -ne 'POST') { Send-JsonRaw $response '{"ok":false,"error":"POST only"}' 405 }
+                else {
+                    # the tray program treats "running -> stopped" as a person pressing Stop (it would call /api/stop-tracking and leave the "turned off" marker); the monitor-restart marker
+                    # tells it this is only a short gap. It is removed again by the auto-start below once recording is running again.
+                    try { New-Item "$env:TEMP\amit_rotate.flag" -ItemType File -Force | Out-Null } catch {}
+                    try { $tpR = Stop-Tracking -KeepSensorReader; Send-JsonRaw $response ('{"ok":true,"pidCount":' + $tpR.pids.Count + '}') }
+                    catch { Send-JsonRaw $response '{"ok":false,"error":"could not pause the recording"}' }
                 }
             }
             "/api/tracker-status" {

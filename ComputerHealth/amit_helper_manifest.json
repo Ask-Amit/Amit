@@ -1,14 +1,14 @@
 ﻿{
     "manifestFormat":  1,
-    "helperVersion":  "2.60",
+    "helperVersion":  "2.61",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T21:59:21Z",
-    "notes":  "2.60: mouse and keyboard across two of your computers (off until switched on in the Hub, My Computers); a guest can be given a time-limited code.",
+    "generated":  "2026-12-01T22:28:48Z",
+    "notes":  "2.61: updates no longer wait for Computer Health recording (it is paused cleanly and starts again by itself). 2.60: mouse and keyboard across two of your computers (off until switched on in the Hub, My Computers).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "25340c81ec62f8a4326f0191b651386b52def17f7305f889880484cf5d3edafc",
-                      "bytes":  274985
+                      "sha256":  "140ff902a1417f11d24768432333f6e99f9a6e2347e9a329836aedfddd57c8cb",
+                      "bytes":  276812
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "714c369ff1f49cef51a0a4e1740c16e44ccecec102db5a9dedba912e11aa24a8",
-                      "bytes":  794814
+                      "sha256":  "20797408e396c85fa2c5c7d78f399589428be82eab77afc00fcb487457b15f61",
+                      "bytes":  795282
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -87,8 +87,8 @@
                   },
                   {
                       "name":  "amit_update.ps1",
-                      "sha256":  "a2b1f7a441d9c115cb852a30784e848334d8746761b3aca081dc9148bd39e207",
-                      "bytes":  12912
+                      "sha256":  "6be5cc97744a3a4c578e7a6c4a9b71537d4cafff576d12d2f9f5db1d631b917d",
+                      "bytes":  14818
                   },
                   {
                       "name":  "amit_reload.ps1",

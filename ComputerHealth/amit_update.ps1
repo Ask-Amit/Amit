@@ -5,7 +5,9 @@
 # What it does, in this order, and stops at the first problem WITHOUT having changed anything:
 #   1. Reads the published manifest (https://ask-amit.github.io/Amit/...), checks it is well formed and that every file name is on the allowed list.
 #   2. Compares each file with the installed one (SHA-256). Nothing differs = done.
-#   3. WAITS if the person is busy: dictating, a Show Amit window is open, or a Computer Health session is running. It never interrupts.
+#   3. WAITS if the person is busy: dictating, a Show Amit window is open, Amit Coder is working, or a Computer Health program test (App Behavior) is running. It never interrupts them.
+#      (2.61, Ryan 2026-12-01: Computer Health's ordinary background recording no longer makes the update wait. Just before the swap the updater stops it CLEANLY through the
+#      helper (/api/tracking-pause, which sets no "turned off" marker) and the new helper starts it again by itself.)
 #   4. Downloads every changed file to a staging folder and checks each one's SHA-256 and size against the manifest.
 #   5. Keeps a copy of every file it is about to replace (update_backup).
 #   6. Stops the helper, copies the new files in, starts the helper again.
@@ -59,6 +61,10 @@ function Get-Web([string]$url, [string]$toFile) {
     try { if ($toFile) { $wc.DownloadFile($u, $toFile); return $null } else { return $wc.DownloadString($u) } } finally { $wc.Dispose() }
 }
 function Get-Json([string]$url) { try { $wc = New-Object System.Net.WebClient; $t = $wc.DownloadString($url); $wc.Dispose(); return ($t | ConvertFrom-Json) } catch { return $null } }
+function Test-BehaviorRunning {
+    # a Computer Health App Behavior test is something the person started on purpose for one program: stopping it would throw that test away, so it still makes the update wait
+    try { return (@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop | Where-Object { $_.CommandLine -like '*app_behavior_watcher.ps1*' }).Count -gt 0) } catch { return $false }
+}
 function Stop-Bridge {
     Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*whisper_profile*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*amit_bridge_server.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -109,9 +115,9 @@ try {
 
     # 3. never interrupt the person
     if (-not $TestMode) {
-        $waited = 0; $busy = ''
+        $waited = 0; $busy = ''; $pauseTracking = $false
         while ($true) {
-            $busy = ''
+            $busy = ''; $pauseTracking = $false
             $st = Get-Json ("http://localhost:$Port/api/whisper/status")
             if ($st) {
                 if ($st.state -ne 'idle') { $busy = 'Amit is being used right now' }
@@ -119,7 +125,10 @@ try {
             }
             if (-not $busy) { try { $ce = Get-Content (Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\AmitCoder\engine.json') -Raw -ErrorAction Stop | ConvertFrom-Json; if ($ce.busy -eq $true -and ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64]$ce.at) -lt 15000) { $busy = 'Amit Coder is working on a job' } } catch {} }
             $tr = Get-Json ("http://localhost:$Port/api/tracker-status")
-            if (-not $busy -and $tr -and $tr.running -eq $true) { $busy = 'a Computer Health session is running' }
+            if (-not $busy -and $tr -and $tr.running -eq $true) {
+                if (Test-BehaviorRunning) { $busy = 'a Computer Health program test (App Behavior) is running' }
+                else { $pauseTracking = $true }     # 2.61: ordinary background recording does not make the update wait; it is stopped cleanly below and starts again by itself
+            }
             if (-not $busy) { break }
             if ($waited -ge 120) { Write-Result 'postponed' ('The update to version ' + $toVer + ' is ready and waits for you to finish: ' + $busy) $fromVer $toVer; exit 0 }
             Start-Sleep -Seconds 10; $waited += 10
@@ -145,6 +154,14 @@ try {
     foreach ($f in $todo) {
         $p = Join-Path $InstallDir $f.name
         if (Test-Path $p) { Copy-Item $p (Join-Path $backupDir $f.name) -Force; $had[$f.name] = $true } else { $had[$f.name] = $false }
+    }
+
+    # 5b. (2.61) Computer Health's background recording is running: stop it cleanly now (its watchers save the finished session), so nothing is cut off by the swap.
+    #     It sets no "turned off" marker, so the new helper starts it again by itself. If this helper is too old to have the route, carry on: the swap leaves the recorders alone either way.
+    if (-not $TestMode -and $pauseTracking) {
+        Write-Result 'running' 'Pausing Computer Health for a moment (it starts again by itself)' $fromVer $toVer
+        try { $pr = Invoke-RestMethod -Uri ("http://localhost:$Port/api/tracking-pause") -Method Post -Body '' -TimeoutSec 40 -ErrorAction Stop; Log ('Computer Health paused: ' + ($pr | ConvertTo-Json -Compress)) }
+        catch { Log ('Computer Health could not be paused (' + $_.Exception.Message + '); carrying on') }
     }
 
     # 6. swap (this program replaces itself last)
