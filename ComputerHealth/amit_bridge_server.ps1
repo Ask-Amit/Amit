@@ -111,6 +111,21 @@ try {
     Write-Host "Whisper mode could not start: $($_.Exception.Message)"
 }
 
+# ---- Mouse and keyboard across two computers (the crossing engine, 2026-12-01, Ryan). Compiled on its OWN so a fault in it can never stop Whisper or the rest of the bridge.
+# OFF until the person switches it on (Hub > My computers). The engine only speaks to computers it was paired with. Routes: /api/cross/status and /api/cross/do.
+$crossReady = $false
+try {
+    $crossCs = Join-Path $watcherDir "amit_cross.cs"
+    if (-not $env:AMIT_CROSS_DISABLE -and (Test-Path $crossCs)) {
+        Add-Type -Path $crossCs -ReferencedAssemblies System.Windows.Forms,System.Drawing -ErrorAction Stop
+        $crossReady = $true
+        [AmitCross]::StartEngine()
+        Write-Host "Crossing engine ready (off until switched on in the Hub)."
+    }
+} catch {
+    Write-Host "Crossing engine could not start: $($_.Exception.Message)"
+}
+
 # Idle/rotate markers only mean something inside ONE bridge run (the timers they belong to live in memory). Files in the
 # temp folder survive a restart of the computer, so a leftover marker from an earlier run is cleared here (v1.03).
 try { Remove-Item "$env:TEMP\amit_idle_stop.flag", "$env:TEMP\amit_rotate.flag" -ErrorAction SilentlyContinue } catch {}
@@ -2106,7 +2121,7 @@ try {
                 # KEEP THE FILE LIST THE SAME AS make_helper_manifest.ps1.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else {
-                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
+                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','amit_cross.cs','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
                     $hsSha = [System.Security.Cryptography.SHA256]::Create()
                     $hsParts = @()
                     foreach ($hsN in $hsNames) {
@@ -2227,6 +2242,34 @@ try {
                         if (Test-Path $igPath) { Send-JsonRaw $response ('{"ok":true,"png":"' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($igPath)) + '"}') }
                         else { Send-JsonRaw $response '{"ok":false,"error":"this computer does not have that picture"}' }
                     }
+                }
+            }
+            "/api/cross/status" {
+                # Mouse and keyboard across two computers: what is on, who is paired, who is nearby. Only the Amit site or a local program may ask.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif (-not ('AmitCross' -as [type])) { Send-JsonRaw $response '{"ok":false,"error":"this Helper does not have the crossing engine yet"}' }   # each request runs in its own runspace, so test the TYPE (process-wide), not a script variable
+                else { try { Send-JsonRaw $response ([AmitCross]::Status()) } catch { Send-JsonRaw $response '{"ok":false,"error":"could not read the state"}' } }
+            }
+            "/api/cross/do" {
+                # POST {action: enable | disable | pair | offer | accept | remove, ...}. The shared key of a same-login pairing arrives here from the Hub and is never logged or shown.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif (-not ('AmitCross' -as [type])) { Send-JsonRaw $response '{"ok":false,"error":"this Helper does not have the crossing engine yet"}' }
+                else {
+                    try {
+                        Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+                        $crJs = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+                        $crReader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                        $crBody = $crReader.ReadToEnd(); $crReader.Dispose()
+                        $crReq = $crJs.DeserializeObject($crBody)
+                        $crAct = [string]$crReq['action']
+                        if ($crAct -eq 'enable') { Send-JsonRaw $response ([AmitCross]::SetEnabled($true)) }
+                        elseif ($crAct -eq 'disable') { Send-JsonRaw $response ([AmitCross]::SetEnabled($false)) }
+                        elseif ($crAct -eq 'pair') { Send-JsonRaw $response ([AmitCross]::PairAccount([string]$crReq['peer'], [string]$crReq['secret'], [string]$crReq['side'])) }
+                        elseif ($crAct -eq 'offer') { $crMin = 480; if ($null -ne $crReq['minutes']) { $crMin = [int]$crReq['minutes'] }; Send-JsonRaw $response ([AmitCross]::MakeOffer($crMin)) }
+                        elseif ($crAct -eq 'accept') { Send-JsonRaw $response ([AmitCross]::AcceptCode([string]$crReq['peer'], [string]$crReq['code'], [string]$crReq['side'])) }
+                        elseif ($crAct -eq 'remove') { Send-JsonRaw $response ([AmitCross]::Remove([string]$crReq['id'])) }
+                        else { Send-JsonRaw $response '{"ok":false,"error":"unknown action"}' 400 }
+                    } catch { Send-JsonRaw $response '{"ok":false,"error":"could not do that"}' }
                 }
             }
             "/api/mouse/sync" {

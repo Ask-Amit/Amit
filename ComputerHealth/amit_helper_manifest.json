@@ -1,14 +1,14 @@
-{
+﻿{
     "manifestFormat":  1,
-    "helperVersion":  "2.59",
+    "helperVersion":  "2.60",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T17:14:46Z",
-    "notes":  "2.59: the Default Aurora is the same for everyone and cannot be changed; a changed one is kept as My Aurora.",
+    "generated":  "2026-12-01T21:59:21Z",
+    "notes":  "2.60: mouse and keyboard across two of your computers (off until switched on in the Hub, My Computers); a guest can be given a time-limited code.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "6ccfe57fd4d65390237139e1d152c7ab0fc651bba44bbcf7e7400dd666af5a6c",
-                      "bytes":  271185
+                      "sha256":  "25340c81ec62f8a4326f0191b651386b52def17f7305f889880484cf5d3edafc",
+                      "bytes":  274985
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "6b3a9178cd476f751257a52cac6ffbabcd5c8bf2ea2837cb3da1b40e88301ce8",
-                      "bytes":  793997
+                      "sha256":  "714c369ff1f49cef51a0a4e1740c16e44ccecec102db5a9dedba912e11aa24a8",
+                      "bytes":  794814
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -114,6 +114,11 @@
                       "name":  "amit_pad_pair.html",
                       "sha256":  "a46dac27da7f936fe10eb3a06ace374bfe31b4bd04268168010cb558e6f87f8e",
                       "bytes":  6926
+                  },
+                  {
+                      "name":  "amit_cross.cs",
+                      "sha256":  "318f846bf2c034b13ca6b5d183de3999fc926c3084d958d65c1bad29134a3255",
+                      "bytes":  38258
                   },
                   {
                       "name":  "AmitBar.cs",

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Computers</title>
+<!-- AmitCross.html v1.00 (2026-12-01). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
+     The Hub (the parent page) holds the login and the database; this page asks it for the person's row (messages tagged amitCross) and talks to the Helper on THIS computer at localhost:8710. -->
+<style>
+  :root{--gold:#c9a84c;--ink:#e9e4d6;--muted:#9a9484;--card:rgba(255,255,255,.05);--line:rgba(201,168,76,.28);--ok:#6cc08b;--bad:#e07a6a}
+  *{box-sizing:border-box}
+  body{margin:0;padding:18px;background:transparent;color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+  h2{margin:0 0 4px;color:var(--gold);font-size:22px}
+  h3{margin:0 0 8px;color:var(--gold);font-size:16px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  label{color:var(--muted);font-size:13px}
+  select,input{background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px}
+  input.code{width:170px;letter-spacing:3px;font-size:18px;text-align:center}
+  button{background:var(--gold);color:#1b1608;border:0;border-radius:8px;padding:9px 16px;font-weight:600;font-size:15px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line)}
+  button.stop{background:transparent;color:var(--bad);border:1px solid var(--bad);padding:5px 12px}
+  button:disabled{opacity:.45;cursor:default}
+  .sides button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:7px 14px}
+  .sides button.on{background:var(--gold);color:#1b1608;border-color:var(--gold)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#777}
+  .dot.on{background:var(--ok)}
+  .big{font-size:34px;letter-spacing:6px;color:var(--gold);font-weight:700;margin:6px 0}
+  .note{color:var(--muted);font-size:13px}
+  .msg{margin:8px 0;min-height:20px}
+  .msg.bad{color:var(--bad)}
+  .msg.ok{color:var(--ok)}
+  table{width:100%;border-collapse:collapse}
+  td,th{text-align:left;padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  .switch{display:flex;align-items:center;gap:12px}
+  .tog{width:54px;height:30px;border-radius:15px;background:#555;position:relative;cursor:pointer;border:0;padding:0}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+  .tog.on{background:var(--ok)}
+  .tog.on::after{left:27px}
+</style>
+</head>
+<body>
+<h2>My Computers</h2>
+<p class="sub">One mouse and one keyboard for two computers on the same network. The mouse, keyboard, scroll wheel and copy and paste follow you from one screen to the other.</p>
+<div id="top" class="msg"></div>
+
+<div class="card">
+  <div class="switch">
+    <button class="tog" id="tog" onclick="toggleMain()" title="Turn it on or off for this computer"></button>
+    <div><b id="togLabel">Off</b><div class="note" id="togNote"></div></div>
+  </div>
+  <div class="note" style="margin-top:8px">To stop it quickly at any time, hold <b>Ctrl + Alt + Q</b>.</div>
+</div>
+
+<div class="card">
+  <h3>1. Two of my own computers (same login)</h3>
+  <p class="note">No code needed. Open this page on both computers once, and they join. This computer is <b id="meName">...</b>.</p>
+  <div class="row"><label>The other computer</label><select id="other"></select></div>
+  <div class="row"><label>It sits to the</label>
+    <span class="sides" id="sidesA">
+      <button data-s="left" onclick="pickSide('A','left')">Left</button>
+      <button data-s="right" class="on" onclick="pickSide('A','right')">Right</button>
+      <button data-s="above" onclick="pickSide('A','above')">Above</button>
+      <button data-s="below" onclick="pickSide('A','below')">Below</button>
+    </span><label>of this one</label></div>
+  <div class="row"><button onclick="connectMine()">Connect my computers</button></div>
+  <div class="msg" id="msgA"></div>
+</div>
+
+<div class="card">
+  <h3>2. Let a guest control this computer</h3>
+  <p class="note">You make a code and say how long it lasts. When the time is up, this computer stops listening to them. They can control this computer, and this computer can never control theirs.</p>
+  <div class="row"><label>Lasts</label>
+    <select id="life">
+      <option value="-1">This session only</option>
+      <option value="60">1 hour</option>
+      <option value="480" selected>8 hours</option>
+      <option value="1440">24 hours</option>
+      <option value="0">Until I turn it off</option>
+    </select>
+    <button onclick="makeCode()">Make a code</button></div>
+  <div id="codeBox" style="display:none"><div class="big" id="theCode"></div><div class="note" id="codeNote"></div></div>
+  <div class="msg" id="msgB"></div>
+</div>
+
+<div class="card">
+  <h3>3. Control another person's computer with a code</h3>
+  <p class="note">Ask them for the 8-digit code from their My Computers screen. Their computer must be on the same network and on.</p>
+  <div class="row"><label>Computers nearby</label><select id="nearby"></select><button class="ghost" onclick="refresh()">Look again</button></div>
+  <div class="row"><label>Code</label><input class="code" id="code" maxlength="9" placeholder="0000 0000" inputmode="numeric"></div>
+  <div class="row"><label>That computer sits to the</label>
+    <span class="sides" id="sidesC">
+      <button data-s="left" onclick="pickSide('C','left')">Left</button>
+      <button data-s="right" class="on" onclick="pickSide('C','right')">Right</button>
+      <button data-s="above" onclick="pickSide('C','above')">Above</button>
+      <button data-s="below" onclick="pickSide('C','below')">Below</button>
+    </span><label>of this one</label></div>
+  <div class="row"><button onclick="useCode()">Connect with the code</button></div>
+  <div class="msg" id="msgC"></div>
+</div>
+
+<div class="card">
+  <h3>Connected now</h3>
+  <table><thead><tr><th></th><th>Computer</th><th>How</th><th>Ends</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  <div class="note" id="none">Nothing is connected yet.</div>
+</div>
+
+<script>
+var HELPER='http://localhost:8710';
+var sideA='right', sideC='right', st=null, row=null, computers=[], helperUp=false, applied=false, polling=null;
+
+function $(i){return document.getElementById(i);}
+function opp(s){return s==='right'?'left':s==='left'?'right':s==='above'?'below':'above';}
+function say(id,t,cls){var e=$(id); e.textContent=t||''; e.className='msg'+(cls?' '+cls:'');}
+function hp(path,body){
+  return fetch(HELPER+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'text/plain'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'}).then(function(r){return r.json();});
+}
+function pickSide(w,s){
+  if(w==='A') sideA=s; else sideC=s;
+  var box=$(w==='A'?'sidesA':'sidesC').children;
+  for(var i=0;i<box.length;i++) box[i].className=(box[i].getAttribute('data-s')===s)?'on':'';
+}
+function ask(msg){ try{ parent.postMessage(msg,location.origin);}catch(e){} }
+window.addEventListener('message',function(ev){
+  if(ev.origin!==location.origin||!ev.data||ev.data.amitCross!=='data') return;
+  if(ev.data.error){ say('top',ev.data.error,'bad'); return; }
+  row=ev.data.row||null;
+  computers=ev.data.computers||[];
+  fillOther(); autoApply(); draw();
+});
+
+function fillOther(){
+  var me=st&&st.computer, sel=$('other'), keep=sel.value, names=[];
+  computers.forEach(function(n){ if(n&&n!==me&&names.indexOf(n)<0&&n.toLowerCase().indexOf('temporary')<0) names.push(n); });
+  if(row){ [row.a_name,row.b_name].forEach(function(n){ if(n&&n!==me&&names.indexOf(n)<0) names.push(n); }); }
+  sel.innerHTML=''; names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  if(!names.length){var o=document.createElement('option');o.value='';o.textContent='(none of your other computers has opened Amit yet)';sel.appendChild(o);}
+  if(keep) sel.value=keep;
+}
+
+// the other computer: when this page opens here and the account is switched on, join the pairing the first computer made
+function autoApply(){
+  if(applied||!helperUp||!st||!row||!row.enabled||!row.secret||!row.a_name||!row.b_name) return;
+  var me=st.computer, iAmA=(me===row.a_name), iAmB=(me===row.b_name);
+  if(!iAmA&&!iAmB) return;
+  applied=true;
+  var peer=iAmA?row.b_name:row.a_name, side=iAmA?row.b_side:opp(row.b_side);
+  hp('/api/cross/do',{action:'pair',peer:peer,secret:row.secret,side:side}).then(function(){return hp('/api/cross/do',{action:'enable'});}).then(refresh);
+}
+
+function connectMine(){
+  if(!helperUp||!st){ say('msgA','The Amit Helper is not running on this computer.','bad'); return; }
+  var other=$('other').value; if(!other){ say('msgA','Pick the other computer first. Open Amit on it once so it shows here.','bad'); return; }
+  say('msgA','Connecting...');
+  ask({amitCross:'save',row:{a_name:st.computer,b_name:other,b_side:sideA,enabled:true}});
+  var t=setInterval(function(){
+    if(row&&row.secret&&row.a_name===st.computer&&row.b_name===other){
+      clearInterval(t);
+      hp('/api/cross/do',{action:'pair',peer:other,secret:row.secret,side:sideA}).then(function(){return hp('/api/cross/do',{action:'enable'});}).then(function(){
+        say('msgA','Done on this computer. Now open My Computers once on '+other+' so it joins too.','ok'); refresh();
+      });
+    }
+  },300);
+  setTimeout(function(){clearInterval(t);},8000);
+}
+
+function makeCode(){
+  if(!helperUp){ say('msgB','The Amit Helper is not running on this computer.','bad'); return; }
+  hp('/api/cross/do',{action:'offer',minutes:parseInt($('life').value,10)}).then(function(r){
+    if(!r||!r.ok){ say('msgB','Could not make a code.','bad'); return; }
+    $('codeBox').style.display='block';
+    $('theCode').textContent=r.code.slice(0,4)+' '+r.code.slice(4);
+    $('codeNote').textContent=r.session?'Works until this computer or the guest stops Amit.':(r.expires?('Works until '+new Date(r.expires*1000).toLocaleString()+'.'):'Works until you turn it off.')+' Give it to the person. It can be used once.';
+    say('msgB','');
+    refresh();
+  }).catch(function(){ say('msgB','Could not reach the Helper.','bad'); });
+}
+
+function useCode(){
+  if(!helperUp){ say('msgC','The Amit Helper is not running on this computer.','bad'); return; }
+  var peer=$('nearby').value, code=$('code').value.replace(/\D/g,'');
+  if(!peer){ say('msgC','No computer found nearby. Is Amit running there and on the same network? Then press Look again.','bad'); return; }
+  if(code.length!==8){ say('msgC','The code has 8 digits.','bad'); return; }
+  say('msgC','Connecting...');
+  hp('/api/cross/do',{action:'accept',peer:peer,code:code,side:sideC}).then(function(){
+    say('msgC','Asked. It becomes active in a few seconds if the code is right.','ok'); $('code').value=''; refresh();
+  }).catch(function(){ say('msgC','Could not reach the Helper.','bad'); });
+}
+
+function toggleMain(){
+  if(!helperUp||!st) return;
+  var turnOn=!st.enabled;
+  hp('/api/cross/do',{action:turnOn?'enable':'disable'}).then(function(){
+    if(row&&row.a_name&&(row.a_name===st.computer||row.b_name===st.computer)) ask({amitCross:'save',row:{a_name:row.a_name,b_name:row.b_name,b_side:row.b_side,enabled:turnOn}});
+    refresh();
+  });
+}
+function stopOne(id){ hp('/api/cross/do',{action:'remove',id:id}).then(refresh); }
+
+function fmtEnds(p){
+  if(p.session) return 'When this session ends';
+  if(!p.expires) return 'Until turned off';
+  var s=p.expires-Math.floor(Date.now()/1000); if(s<=0) return 'Ended';
+  var h=Math.floor(s/3600), m=Math.floor((s%3600)/60);
+  return h>0?('In '+h+' h '+m+' min'):('In '+m+' min');
+}
+function draw(){
+  var tg=$('tog');
+  if(!helperUp){ tg.className='tog'; $('togLabel').textContent='Not available'; $('togNote').textContent='The Amit Helper is not running on this computer, or it is an older version. It updates itself when you open the Hub.'; $('meName').textContent='...'; $('list').innerHTML=''; $('none').style.display='block'; return; }
+  $('meName').textContent=st.computer;
+  tg.className='tog'+(st.enabled?' on':'');
+  $('togLabel').textContent=st.enabled?'On':'Off';
+  var nm={leading:'Your mouse and keyboard are on '+(st.note||'the other computer'),receiving:st.note||'Another computer is controlling this one',idle:'Ready. Push the mouse off the edge of the screen toward the other computer.',off:st.note||'Nothing runs until you turn it on.'};
+  $('togNote').textContent=nm[st.state]||'';
+  var h='', n=0;
+  (st.pairs||[]).forEach(function(p){
+    n++;
+    h+='<tr><td><span class="dot'+(p.online?' on':'')+'"></span></td><td>'+esc(p.peer)+(p.confirmed?'':' <span class="note">(waiting for the other side)</span>')+'</td><td>'+(p.kind==='account'?'My computer':(p.role==='receive'?'Guest controls this computer':'I control it (code)'))+'</td><td>'+fmtEnds(p)+'</td><td><button class="stop" onclick="stopOne(\''+p.id+'\')">Stop</button></td></tr>';
+  });
+  (st.offers||[]).forEach(function(o){
+    n++;
+    h+='<tr><td><span class="dot"></span></td><td><span class="note">Code waiting for a guest</span></td><td>Guest code</td><td>'+fmtEnds(o)+'</td><td><button class="stop" onclick="stopOne(\''+o.id+'\')">Cancel</button></td></tr>';
+  });
+  $('list').innerHTML=h; $('none').style.display=n?'none':'block';
+  var sel=$('nearby'), keep=sel.value; sel.innerHTML='';
+  (st.nearby||[]).forEach(function(x){var o=document.createElement('option');o.value=x;o.textContent=x;sel.appendChild(o);});
+  if(!(st.nearby||[]).length){var o=document.createElement('option');o.value='';o.textContent='(none found yet)';sel.appendChild(o);}
+  if(keep) sel.value=keep;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+function refresh(){
+  hp('/api/cross/status').then(function(r){
+    if(r&&r.ok){ st=r; helperUp=true; say('top',''); }
+    else { helperUp=false; }
+    draw(); fillOther(); autoApply();
+  }).catch(function(){ helperUp=false; draw(); });
+}
+ask({amitCross:'get'});
+refresh();
+polling=setInterval(function(){ if(!document.hidden) refresh(); },2500);
+</script>
+</body>
+</html>
