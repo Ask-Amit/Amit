@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -268,7 +269,7 @@ public static class AmitCross
         Load();
         lock (sync) { enabled = on; }
         Save();
-        if (on) StartEngine(); else StopEngine("switched off");
+        if (on) { stateNote = ""; StartEngine(); } else StopEngine("switched off");
         return Status();
     }
 
@@ -337,7 +338,8 @@ public static class AmitCross
         Load();
         lock (sync)
         {
-            if (!enabled || (pairs.Count == 0 && offers.Count == 0)) return;
+            // 2.62: a switched-on computer ALWAYS listens and announces itself, even with no pairing yet, so computers can find each other (Computers nearby)
+            if (!enabled) return;
             if (engine != null && engine.IsAlive) return;
             stopFlag = false;
             engine = new Thread(Loop);
@@ -420,15 +422,19 @@ public static class AmitCross
         return (p.Y + dy >= s.Bottom - 1 && dy > 0) ? dy : 0;
     }
 
+    // 2.62: remember which buttons the leader really pressed, so handing the mouse back lets go of ONLY those (a lone release can read as a click)
+    static bool downL, downR, downM;
     static void ClickButton(string which, bool down)
     {
         uint f = 0;
-        if (which == "L") f = down ? 0x2u : 0x4u; else if (which == "R") f = down ? 0x8u : 0x10u; else if (which == "M") f = down ? 0x20u : 0x40u;
+        if (which == "L") { f = down ? 0x2u : 0x4u; downL = down; } else if (which == "R") { f = down ? 0x8u : 0x10u; downR = down; } else if (which == "M") { f = down ? 0x20u : 0x40u; downM = down; }
         if (f != 0) mouse_event(f, 0, 0, 0, UIntPtr.Zero);
     }
     static void ReleaseAll()
     {
-        ClickButton("L", false); ClickButton("R", false); ClickButton("M", false);
+        if (downL) ClickButton("L", false);
+        if (downR) ClickButton("R", false);
+        if (downM) ClickButton("M", false);
         foreach (int key in pressed) keybd_event((byte)(key & 0xFF), 0, 2u | (((key >> 8) & 1) != 0 ? 1u : 0u), UIntPtr.Zero);
         pressed.Clear();
     }
@@ -443,10 +449,19 @@ public static class AmitCross
         SendTo(leadPair, new IPEndPoint(leadPair.Ip, PORT), type, payload);
     }
 
+    // 2.62: the clipboard carries text (small, in one message) AND pictures (large, over a second secured connection on port 48732, same keys)
+    const int TCPPORT = 48732;
+    const int MAXPICTURE = 25 * 1024 * 1024;
+    static string lastImgHash = null;
+    static long lastImgSeq = 0;
+    static Bitmap pendingImg = null;
+    static readonly object imgLock = new object();
+
     static void SendClip(Pair p, IPEndPoint ep)
     {
-        string t = null;
-        try { if (Clipboard.ContainsText()) t = Clipboard.GetText(); } catch { }
+        string t = null; Image img = null;
+        try { if (Clipboard.ContainsText()) t = Clipboard.GetText(); else if (Clipboard.ContainsImage()) img = Clipboard.GetImage(); } catch { }
+        if (img != null) { SendImage(p, ep.Address, img); return; }
         if (t == null || t.Length == 0 || t.Length > 20000 || t == lastClip) return;
         lastClip = t;
         SendTo(p, ep, "CLIP", Convert.ToBase64String(Encoding.UTF8.GetBytes(t)));
@@ -454,6 +469,92 @@ public static class AmitCross
     static void SetClip(string b64)
     {
         try { string t = Encoding.UTF8.GetString(Convert.FromBase64String(b64)); lastClip = t; Clipboard.SetDataObject(t, true); } catch { }
+    }
+
+    static void SendImage(Pair p, IPAddress ip, Image img)
+    {
+        try
+        {
+            byte[] png;
+            using (MemoryStream ms = new MemoryStream()) { img.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
+            img.Dispose();
+            if (png.Length > MAXPICTURE) { Log("picture too large to send (" + png.Length + " bytes)"); return; }
+            string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(png)); }
+            if (h == lastImgHash) return;                    // already sent (or it came from the other computer): never echo it back
+            lastImgHash = h;
+            byte[] pkt = Build("IMG", Convert.ToBase64String(png), p.Keys);
+            int pngLen = png.Length;
+            ThreadPool.QueueUserWorkItem(delegate(object o)
+            {
+                try
+                {
+                    using (TcpClient c = new TcpClient())
+                    {
+                        c.SendTimeout = 20000;
+                        c.Connect(ip, TCPPORT);
+                        NetworkStream ns = c.GetStream();
+                        byte[] len = BitConverter.GetBytes(pkt.Length);
+                        ns.Write(len, 0, 4); ns.Write(pkt, 0, pkt.Length); ns.Flush();
+                    }
+                    Log("picture sent (" + pngLen + " bytes)");
+                }
+                catch (Exception ex) { Log("picture not sent: " + ex.Message); }
+            });
+        }
+        catch (Exception ex) { Log("picture error: " + ex.Message); }
+    }
+
+    static byte[] ReadN(NetworkStream ns, int n)
+    {
+        byte[] b = new byte[n]; int got = 0;
+        while (got < n) { int r = ns.Read(b, got, n - got); if (r <= 0) throw new IOException("connection closed"); got += r; }
+        return b;
+    }
+
+    static void TcpLoop()
+    {
+        TcpListener l;
+        try { l = new TcpListener(IPAddress.Any, TCPPORT); l.Start(); }
+        catch (Exception ex) { Log("picture port not available: " + ex.Message); return; }
+        while (!stopFlag)
+        {
+            try
+            {
+                if (!l.Pending()) { Thread.Sleep(100); continue; }
+                TcpClient c = l.AcceptTcpClient();
+                ThreadPool.QueueUserWorkItem(delegate(object o) { HandleTcp((TcpClient)o); }, c);
+            }
+            catch { Thread.Sleep(200); }
+        }
+        try { l.Stop(); } catch { }
+    }
+
+    static void HandleTcp(TcpClient c)
+    {
+        try
+        {
+            using (c)
+            {
+                c.ReceiveTimeout = 20000;
+                NetworkStream ns = c.GetStream();
+                int len = BitConverter.ToInt32(ReadN(ns, 4), 0);
+                if (len <= 0 || len > 40 * 1024 * 1024) return;
+                byte[] data = ReadN(ns, len);
+                string type = "", payload = ""; long seq = 0; bool ok = false;
+                lock (sync) { foreach (Pair x in pairs) { if (Open(data, x.Keys, out type, out seq, out payload)) { ok = true; break; } } }
+                if (!ok || type != "IMG") return;             // nothing is looked at until the signature and the decryption check out
+                if (seq <= lastImgSeq) return;
+                lastImgSeq = seq;
+                byte[] png = Convert.FromBase64String(payload);
+                string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(png)); }
+                lastImgHash = h;
+                Bitmap bmp;
+                using (MemoryStream ms = new MemoryStream(png)) { using (Bitmap tmp = new Bitmap(ms)) { bmp = new Bitmap(tmp); } }
+                lock (imgLock) { pendingImg = bmp; }
+                Log("picture received (" + png.Length + " bytes)");
+            }
+        }
+        catch (Exception ex) { Log("picture not received: " + ex.Message); }
     }
 
     // the keyboard and mouse hooks, only while this computer is leading
@@ -513,6 +614,7 @@ public static class AmitCross
         Log("engine started");
         try { udp = new UdpClient(); udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true); udp.Client.Bind(new IPEndPoint(IPAddress.Any, PORT)); udp.EnableBroadcast = true; try { udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { } }
         catch (Exception ex) { stateWord = "off"; stateNote = "could not open the network port: " + ex.Message; Log(stateNote); return; }
+        Thread tcpThread = new Thread(TcpLoop); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
         cover = new Form();
         cover.FormBorderStyle = FormBorderStyle.None; cover.StartPosition = FormStartPosition.Manual; cover.TopMost = true; cover.ShowInTaskbar = false; cover.Opacity = 0.02; cover.BackColor = Color.Black;
         stateWord = "idle"; stateNote = "";
@@ -527,6 +629,11 @@ public static class AmitCross
                 Rectangle scr = Screen.PrimaryScreen.Bounds;
                 cover.Bounds = scr; cx = scr.Left + scr.Width / 2; cy = scr.Top + scr.Height / 2;
                 Application.DoEvents();
+
+                // a picture that arrived from the other computer goes onto this computer's clipboard (it must be done on this STA thread)
+                Bitmap pi = null;
+                lock (imgLock) { pi = pendingImg; pendingImg = null; }
+                if (pi != null) { try { Clipboard.SetDataObject(pi, true); Log("picture placed on the clipboard"); } catch (Exception ex) { Log("could not place the picture: " + ex.Message); } }
 
                 if (DateTime.UtcNow >= nextHello) { try { byte[] h = Build("HELLO", myName, null); udp.Send(h, h.Length, new IPEndPoint(IPAddress.Broadcast, PORT)); } catch { } nextHello = DateTime.UtcNow.AddSeconds(2); }
 

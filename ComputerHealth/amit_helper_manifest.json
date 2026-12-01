@@ -1,9 +1,9 @@
 ﻿{
     "manifestFormat":  1,
-    "helperVersion":  "2.61",
+    "helperVersion":  "2.62",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T22:28:48Z",
-    "notes":  "2.61: updates no longer wait for Computer Health recording (it is paused cleanly and starts again by itself). 2.60: mouse and keyboard across two of your computers (off until switched on in the Hub, My Computers).",
+    "generated":  "2026-12-01T23:01:17Z",
+    "notes":  "2.62: pictures (such as a screenshot) now follow the mouse to your other computer too, and computers can find each other as soon as the switch is on. 2.61: updates no longer wait for Computer Health recording.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "20797408e396c85fa2c5c7d78f399589428be82eab77afc00fcb487457b15f61",
-                      "bytes":  795282
+                      "sha256":  "e2bb80551574ff97ed96dec3ad64a1cc51e0643a1460f8a7457e3516d5ecb20d",
+                      "bytes":  795889
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "318f846bf2c034b13ca6b5d183de3999fc926c3084d958d65c1bad29134a3255",
-                      "bytes":  38258
+                      "sha256":  "cc7a848df7e722110eb297814c7dcc93d743dc122960c8bc0a6b9d573d2071ff",
+                      "bytes":  43576
                   },
                   {
                       "name":  "AmitBar.cs",
