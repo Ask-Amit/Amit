@@ -14,7 +14,7 @@
 #   7. Waits up to 40 seconds for the new helper to answer with the right version. If it does not, the old files are put back and the helper is started again.
 # The result of every run is written to update_result.json (the Hub reads it) and update.log.
 param(
-    [string]$ManifestUrl = "https://ask-amit.github.io/Amit/ComputerHealth/amit_helper_manifest.json",
+    [string]$ManifestUrl = "",     # empty = try the Amit site's two addresses in order (2.63); a value (tests) is used alone
     [string]$InstallDir = "",
     [string]$RunId = "",
     [int]$Port = 8710,
@@ -57,8 +57,22 @@ function Get-Hash([string]$path) {
 function Get-Web([string]$url, [string]$toFile) {
     $u = $url
     if ($u -notlike 'file:*') { $u = $u + $(if ($u.Contains('?')) { '&' } else { '?' }) + 't=' + [DateTime]::UtcNow.Ticks }   # the site's cache must not hand back an old copy
-    $wc = New-Object System.Net.WebClient
-    try { if ($toFile) { $wc.DownloadFile($u, $toFile); return $null } else { return $wc.DownloadString($u) } } finally { $wc.Dispose() }
+    if ($u -like 'file:*') {      # tests only
+        $wc = New-Object System.Net.WebClient
+        try { if ($toFile) { $wc.DownloadFile($u, $toFile); return $null } else { return $wc.DownloadString($u) } } finally { $wc.Dispose() }
+    }
+    # 2.63: EVERY web request has a time limit (it had none, so a blocked or silent address froze the whole update at "Looking at what is published"),
+    # and it uses the proxy settings Windows gives programs.
+    $req = [System.Net.HttpWebRequest]::Create($u)
+    $req.Timeout = 20000; $req.ReadWriteTimeout = 60000; $req.UserAgent = 'AmitUpdater'
+    try { $req.Proxy = [System.Net.WebRequest]::GetSystemWebProxy(); $req.Proxy.Credentials = [System.Net.CredentialCache]::DefaultCredentials } catch {}
+    $resp = $req.GetResponse()
+    try {
+        $st = $resp.GetResponseStream()
+        if ($toFile) { $fs = [System.IO.File]::Create($toFile); try { $st.CopyTo($fs) } finally { $fs.Dispose() }; return $null }
+        $sr = New-Object System.IO.StreamReader($st, [System.Text.Encoding]::UTF8)
+        try { return $sr.ReadToEnd() } finally { $sr.Dispose() }
+    } finally { $resp.Close() }
 }
 function Get-Json([string]$url) { try { $wc = New-Object System.Net.WebClient; $t = $wc.DownloadString($url); $wc.Dispose(); return ($t | ConvertFrom-Json) } catch { return $null } }
 function Test-BehaviorRunning {
@@ -78,13 +92,27 @@ $gotLock = $false
 try {
     # one update at a time
     if (Test-Path $lockPath) {
-        if (((Get-Date) - (Get-Item $lockPath).LastWriteTime).TotalMinutes -lt 20) { Log 'another update is already running; this one stops'; exit 0 }
+        # 2.63: a frozen earlier update must never block every later press (it did, for 20 minutes). The lock holds the running update's process number.
+        $lockAge = ((Get-Date) - (Get-Item $lockPath).LastWriteTime).TotalMinutes
+        $holder = 0; try { $holder = [int](Get-Content $lockPath -Raw -ErrorAction Stop).Trim() } catch {}
+        $alive = $false
+        if ($holder -gt 0 -and $holder -ne $PID) { try { $hp = Get-Process -Id $holder -ErrorAction Stop; $alive = ($hp.ProcessName -like 'powershell*') } catch {} }
+        if ($alive -and $lockAge -lt 4) { Write-Result 'postponed' 'Another update is already in progress on this computer. Wait a minute and press the button again.' '' ''; exit 0 }
+        if ($alive) { Log ('an earlier update has been stuck for ' + [int]$lockAge + ' minutes: ending it and taking over'); try { Stop-Process -Id $holder -Force -ErrorAction Stop } catch {} }
+        else { Log 'the lock was left by an update that is no longer running: taking over' }
     }
     Set-Content -Path $lockPath -Value $PID -Encoding ASCII; $gotLock = $true
     Write-Result 'running' 'Looking at what is published' '' ''
 
     # 1. the published manifest
-    $text = Get-Web $ManifestUrl $null
+    # 2.63: the Amit site has two addresses; try askamit.org first (the Hub reads it), then the other. A computer that can reach only one of them still updates.
+    $candidates = if ($ManifestUrl) { @($ManifestUrl) } else { @('https://askamit.org/ComputerHealth/amit_helper_manifest.json', 'https://ask-amit.github.io/Amit/ComputerHealth/amit_helper_manifest.json') }
+    $text = $null; $usedUrl = ''
+    foreach ($cand in $candidates) {
+        try { $text = Get-Web $cand $null; $usedUrl = $cand; Log ('read the published list from ' + $cand); break }
+        catch { Log ('could not read the published list from ' + $cand + ': ' + $_.Exception.Message) }
+    }
+    if (-not $text) { throw "Could not read the published list from either Amit address. Check this computer's internet connection: a firewall, proxy or filter may be blocking askamit.org and ask-amit.github.io." }
     $m = $text | ConvertFrom-Json
     if ($m.manifestFormat -ne 1) { throw 'The published manifest is in a format this helper does not understand.' }
     $toVer = [string]$m.helperVersion
@@ -94,6 +122,10 @@ try {
     $okBase = (@($trustedBases | Where-Object { $baseUrl.StartsWith($_) }).Count -gt 0) -or ($TestMode -and $baseUrl.StartsWith('file:'))
     if (-not $okBase) { throw 'The published manifest points somewhere that is not the Amit site.' }
     if (-not $baseUrl.EndsWith('/')) { $baseUrl += '/' }
+    # 2.63: download from the SAME address the list was read from (the other one may be blocked here), and fall back to the other per file. Both are on the trusted list above.
+    $altBase = ''
+    if ($usedUrl -like 'https://askamit.org/*') { $baseUrl = 'https://askamit.org/ComputerHealth/'; $altBase = 'https://ask-amit.github.io/Amit/ComputerHealth/' }
+    elseif ($usedUrl -like 'https://ask-amit.github.io/*') { $baseUrl = 'https://ask-amit.github.io/Amit/ComputerHealth/'; $altBase = 'https://askamit.org/ComputerHealth/' }
     foreach ($f in $m.files) {
         if (-not (Test-AllowedName ([string]$f.name))) { throw ('The manifest names a file this helper never updates: ' + $f.name) }
         if (([string]$f.sha256) -notmatch '^[0-9a-f]{64}$') { throw ('The manifest has no usable fingerprint for ' + $f.name) }
@@ -141,7 +173,8 @@ try {
     New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
     foreach ($f in $todo) {
         $dest = Join-Path $stageDir $f.name
-        [void](Get-Web ($baseUrl + $f.name) $dest)
+        try { [void](Get-Web ($baseUrl + $f.name) $dest) }
+        catch { if ($altBase) { Log ('download of ' + $f.name + ' failed from ' + $baseUrl + ' (' + $_.Exception.Message + '); trying the other address'); [void](Get-Web ($altBase + $f.name) $dest) } else { throw } }
         $len = (Get-Item $dest).Length
         if ($f.bytes -and $len -ne [int64]$f.bytes) { throw ('Downloaded ' + $f.name + ' is the wrong size.') }
         if ((Get-Hash $dest) -ne [string]$f.sha256) { throw ('Downloaded ' + $f.name + ' does not match its fingerprint.') }

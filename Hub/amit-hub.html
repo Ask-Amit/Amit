@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.24</div>
+      <div class="page-version" id="hubVersionBadge">v9.25</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -7442,12 +7442,17 @@ async function avmRunUpdate(m,c,note){
     try{ const r=await fetch('http://localhost:8710/api/helper/update',{method:'POST',headers:{'Content-Type':'text/plain'},body:runId}); started=await r.json(); }
     catch(e){ note("Could not reach this computer's Amit helper to update it.",true); return; }
     if(!started||!started.ok){ note('The update did not start: '+((started&&started.error)||'unknown reason'),true); return; }
-    const t0=Date.now();
+    const t0=Date.now(); let seenOurs=false;
     while(Date.now()-t0<180000){
       await new Promise(function(res){ setTimeout(res,3000); });
       let jr=null;
       try{ const rr=await fetch('http://localhost:8710/api/helper/update-result',{cache:'no-store'}); jr=await rr.json(); }catch(e){ continue; }     // the helper restarts in the middle: keep trying
-      if(!jr||jr.id!==runId) continue;
+      if(!jr||jr.id!==runId){
+        // v9.25 (Ryan, 2026-12-01): never wait in silence. If the updater has not answered for THIS press after 30 seconds, say so and say what to do.
+        if(!seenOurs&&Date.now()-t0>30000) note("The updater on this computer has not answered after 30 seconds. Check this computer's internet connection, then press the button again. If it still does not answer, run the Amit installer once.",true);
+        continue;
+      }
+      seenOurs=true;
       if(jr.status==='running'){ note((jr.message||'Updating')+'...',false); continue; }
       if(jr.status==='ok'){ note("This computer's Amit helper was updated to version "+(jr.to||c.latest)+".",false); return; }
       if(jr.status==='current'){ note("This computer's Amit helper is up to date.",false); return; }

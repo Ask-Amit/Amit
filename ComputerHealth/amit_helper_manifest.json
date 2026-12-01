@@ -1,9 +1,9 @@
 ﻿{
     "manifestFormat":  1,
-    "helperVersion":  "2.62",
+    "helperVersion":  "2.63",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T23:01:17Z",
-    "notes":  "2.62: pictures (such as a screenshot) now follow the mouse to your other computer too, and computers can find each other as soon as the switch is on. 2.61: updates no longer wait for Computer Health recording.",
+    "generated":  "2026-12-01T23:12:35Z",
+    "notes":  "2.63: the updater can no longer freeze (time limits, two addresses, and a stuck earlier update is replaced). 2.62: pictures follow the mouse to your other computer too.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "e2bb80551574ff97ed96dec3ad64a1cc51e0643a1460f8a7457e3516d5ecb20d",
-                      "bytes":  795889
+                      "sha256":  "b184c0f18b789019409a8b6a157c176bdc4b210f21ac1f090217146a3e59a670",
+                      "bytes":  796605
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -87,8 +87,8 @@
                   },
                   {
                       "name":  "amit_update.ps1",
-                      "sha256":  "6be5cc97744a3a4c578e7a6c4a9b71537d4cafff576d12d2f9f5db1d631b917d",
-                      "bytes":  14818
+                      "sha256":  "fc0746ba4bb41c75c1a580f7aa5fd669826b0d8bcecc45e6ca4457aad1248df7",
+                      "bytes":  18245
                   },
                   {
                       "name":  "amit_reload.ps1",
