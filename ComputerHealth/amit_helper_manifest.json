@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.71",
+    "helperVersion":  "2.72",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T13:24:51Z",
-    "notes":  "2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
+    "generated":  "2026-12-02T18:48:00Z",
+    "notes": "2.72: a button in the Hub (About Me, Security, \"Claude on this computer\") signs Claude out and in on this computer, for people who share a computer. 2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "0762016050a4dccc52447c2821040a7469dd9266afb9f4f692afb00dfe0ef109",
+                      "sha256":  "597d0968d24ffebc13c9071b7a04deb7afe134b784d81040cdfc91ad0b48ad8c",
                       "bytes":  804202
                   },
                   {
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "f14ee192f745a0a40411d150a28a25d9c8005d0e90a88d3485f72f4408e61519",
-                      "bytes":  70163
+                      "sha256":  "9516522318cb8d529aa0dad771ebe4592469625359973bfa52a43e4242c460bc",
+                      "bytes":  76696
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

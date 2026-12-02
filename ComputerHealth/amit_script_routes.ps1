@@ -238,6 +238,69 @@ function global:As-ClaudeAtRun([string]$userId) {
     return (As-ClaudeDecide $prints)
 }
 
+# ---- SIGN OUT OF / IN TO CLAUDE CODE ON THIS COMPUTER (2026-12-02, Ryan: one button in the Hub, About Me, Security; signed in = it signs out, signed out = it signs in).
+# Claude Code's OWN commands do all the work, so they always act on the right sign-in wherever Claude Code keeps it (it is in the Windows user's .claude folder, outside the Amit folder; no path is typed here).
+# Checked on the second computer, 2026-12-02: `auth logout` prints "Logged out from your Anthropic account"; `auth login --claudeai` opens the browser, shows a code to paste back into the window, then prints "Login successful".
+# The Claude email is NOT returned (root CLAUDE.md premium rule 5): only whether it is signed in, the plan, when the sign-in ends, and whether it matches this Hub login.
+function global:As-ClaudeAccountState($u) {
+    $exe = As-ClaudeExe
+    if (-not $exe) { return @{ ok = $true; installed = $false; signedIn = $false; matches = $false; plain = 'Claude Code was not found on this computer.' } }
+    $s = As-ClaudeStatus
+    if ($null -eq $s -or (As-Get $s 'failed' $false) -eq $true) { return @{ ok = $true; installed = $true; checked = $false; signedIn = $false; matches = $false; plain = 'The Helper could not ask Claude Code who is signed in. Try again in a moment.' } }
+    $in = ((As-Get $s 'loggedIn' $false) -eq $true)
+    $r = @{ ok = $true; installed = $true; checked = $true; signedIn = $in; matches = $false; plan = ''; expires = ''; reason = '' }
+    if ($in) {
+        $r.plan = ([string](As-Get $s 'subscriptionType' '')).ToLowerInvariant()
+        $r.expires = [string](As-Get $s 'loginExpiresAt' '')
+        $prints = @(As-EmailPrint $u.email)
+        foreach ($m in @($u.linked)) { if ($m) { $prints += (As-EmailPrint ([string]$m)) } }
+        $d = As-ClaudeDecide $prints
+        $r.matches = ((As-Get $d 'allowed' $false) -eq $true); $r.reason = [string](As-Get $d 'reason' '')
+    }
+    return $r
+}
+function global:As-ClaudeSignOut($u) {
+    $exe = As-ClaudeExe
+    if (-not $exe) { return @{ ok = $false; error = 'no_claude_code'; plain = 'Claude Code was not found on this computer.' } }
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        if ($exe -like '*.exe') { $psi.FileName = $exe; $psi.Arguments = 'auth logout' } else { $psi.FileName = $env:ComSpec; $psi.Arguments = '/d /s /c ""' + $exe + '" auth logout"' }
+        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.WorkingDirectory = $env:TEMP
+        $p = [System.Diagnostics.Process]::Start($psi)
+        [void]$p.StandardOutput.ReadToEndAsync(); [void]$p.StandardError.ReadToEndAsync()
+        if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch { }; return @{ ok = $false; error = 'timeout'; plain = 'Claude Code did not answer in time. Nothing was changed that you can rely on: check again.' } }
+    } catch { return @{ ok = $false; error = 'failed'; plain = 'The Helper could not run Claude Code to sign out.' } }
+    $st = As-ClaudeAccountState $u
+    if ($st.signedIn) { $st.ok = $false; $st.error = 'still_signed_in'; $st.plain = 'Claude Code still says it is signed in. Try again.' }
+    return $st
+}
+# opens a VISIBLE window running Claude Code's own sign-in; the person signs in on the web page and pastes the code it shows into that window. The Helper never sees the code or a password.
+function global:As-ClaudeSignIn($u) {
+    $exe = As-ClaudeExe
+    if (-not $exe) { return @{ ok = $false; error = 'no_claude_code'; plain = 'Claude Code was not found on this computer.' } }
+    $now = As-ClaudeStatus
+    if ($null -ne $now -and (As-Get $now 'loggedIn' $false) -eq $true) { return @{ ok = $false; error = 'already_signed_in'; plain = 'Claude is already signed in on this computer. Sign out first to switch accounts.' } }
+    $q = $exe.Replace("'", "''")
+    $call = if ($exe -like '*.exe') { "& '" + $q + "' auth login --claudeai" } else { "cmd /d /s /c `"`"" + $exe + "`" auth login --claudeai`"" }
+    $script = @(
+        "`$Host.UI.RawUI.WindowTitle = 'Amit - sign in to Claude'",
+        "Write-Host ''",
+        "Write-Host 'Amit: signing in to Claude' -ForegroundColor Yellow",
+        "Write-Host '  1. A web page opens. Sign in with the Claude account you want to use.'",
+        "Write-Host '  2. If the page shows a code, copy it, click in this window, paste it and press Enter.'",
+        "Write-Host '  3. When it says Login successful, this window closes by itself.'",
+        "Write-Host ''",
+        $call,
+        "if (`$LASTEXITCODE -eq 0) { Write-Host ''; Write-Host 'Done. You can go back to the Hub.' -ForegroundColor Green; Start-Sleep -Seconds 4; exit }",
+        "Write-Host ''; Write-Host 'The sign-in did not finish. You can close this window and press the button again.' -ForegroundColor Red"
+    ) -join "`r`n"
+    try {
+        $enc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($script))
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $enc) -WindowStyle Normal | Out-Null
+    } catch { return @{ ok = $false; error = 'no_window'; plain = 'The Helper could not open the sign-in window.' } }
+    return @{ ok = $true; started = $true; plain = 'A sign-in window opened on this computer.' }
+}
+
 # ---- ASK AMIT ON THE PERSON'S OWN CLAUDE (2026-11-25): their questions marked runner='own' are answered here, on their computer, with their Claude and ONLY their login
 # (never a database service key). The account check runs for every question. Amit's current rules are fetched fresh; with no rules there is no answer. The run has NO tools.
 function global:As-Rest([string]$token, [string]$method, [string]$path, $body = $null) {
@@ -617,6 +680,18 @@ function global:Invoke-AmitScriptRoute {
         $body = As-Body $Request; if ($null -eq $body) { As-Send $Response @{ ok = $false; error = 'too big' } 413; return }
         try { $in = (As-Js).DeserializeObject($body) } catch { As-Send $Response @{ ok = $false; error = 'not readable' } 400; return }
         As-Send $Response (As-ClaudeChoose ([string](As-Get $in 'token' ''))); return
+    }
+
+    # ---- HUB routes: Claude on THIS computer (state, sign out, sign in). Any signed-in Amit login may use them: the point is switching people on a shared computer. ----
+    if ($route -eq 'claude-account' -or $route -eq 'claude-signout' -or $route -eq 'claude-signin') {
+        if ($kind -ne 'site' -or $ok -ne 'POST') { As-Send $Response @{ ok = $false; error = 'forbidden' } 403; return }
+        $body = As-Body $Request; if ($null -eq $body) { As-Send $Response @{ ok = $false; error = 'too big' } 413; return }
+        try { $in = (As-Js).DeserializeObject($body) } catch { As-Send $Response @{ ok = $false; error = 'not readable' } 400; return }
+        $u = As-HubUser ([string](As-Get $in 'token' ''))
+        if ($null -eq $u) { As-Send $Response @{ ok = $false; error = 'hub_sign_in'; plain = 'The Helper could not confirm your Hub login. Sign in to the Hub again, then try once more.' } 401; return }
+        if ($route -eq 'claude-account') { As-Send $Response (As-ClaudeAccountState $u); return }
+        if ($route -eq 'claude-signout') { As-Send $Response (As-ClaudeSignOut $u); return }
+        As-Send $Response (As-ClaudeSignIn $u); return
     }
 
     # ---- HUB / chat route: answer this login's waiting questions with its own Claude ----

@@ -68,6 +68,7 @@
     h += '<button class="btn" type="button" id="amvCAdd" style="font-size:15px;padding:12px 18px">Add a Claude email</button>';
     if (note) h += '<div style="' + words + ';margin-top:8px">' + esc(note) + '</div>';
     el.innerHTML = h;
+    renderClaudeHere();
     var add = document.getElementById('amvCAdd'); if (add) add.onclick = function () { CE = { email: '', request: '', temp: null, busy: false }; ceAsk(''); };
     [].forEach.call(el.querySelectorAll('[data-ce-remove]'), function (x) { x.onclick = async function () {
       if (!root.confirm('Remove this Claude email?')) return;
@@ -75,6 +76,69 @@
       if (!d.error) claudeCheck();   // so the Helper on this computer forgets it now
       renderClaudeEmails(d.error ? 'Could not remove it: ' + d.error.message : 'Removed.');
     }; });
+  }
+  /* ---------- About Me > Security > Claude on this computer (2026-12-02, Ryan: one button; signed in = it signs out, signed out = it signs in; for people who share a computer).
+     The Helper does the work with Claude Code's own commands (routes claude-account / claude-signout / claude-signin, Helper 2.72). This page never sees a Claude password or the sign-in code:
+     the person signs in on Claude's web page and pastes the code it shows into the window the Helper opens. The Claude email is never shown here. Notes: AmitInstall\Sessions_ToDo.md items 13, 13b. ---------- */
+  var CH = { poll: null };
+  async function claudeHere(route) {
+    try {
+      var se = await DB().auth.getSession(), tok = se && se.data && se.data.session && se.data.session.access_token;
+      if (!tok) return { ok: false, error: 'hub_sign_in', plain: 'Sign in to the Hub again, then try once more.' };
+      return await helper('POST', route, { token: tok });
+    } catch (e) { return { ok: false, error: 'no_helper', plain: 'The Amit Helper on this computer did not answer. Start it, then try again.' }; }
+  }
+  function chStopPoll() { if (CH.poll) { clearInterval(CH.poll); CH.poll = null; } }
+  async function renderClaudeHere(note) {
+    var anchor = document.getElementById('amvClaudeEmails'); if (!anchor) return;
+    var here = document.getElementById('amvClaudeHere');
+    if (!here) { here = document.createElement('div'); here.id = 'amvClaudeHere'; here.style.cssText = 'margin-top:20px;padding-top:16px;border-top:1px solid rgba(var(--amit-text-rgb,240,232,208),.2)'; anchor.parentNode.insertBefore(here, anchor.nextSibling); }
+    var words = 'color:rgba(var(--amit-text-rgb,240,232,208),.85);font-size:16px;line-height:1.55';
+    var head = '<div style="font-family:var(--amit-font-heading,\'Cinzel\',serif);font-size:15px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-bottom:6px">Claude on this computer</div>';
+    here.innerHTML = head + '<div style="' + words + '">Checking…</div>';
+    var st = await claudeHere('claude-account');
+    var h = head, btn = '';
+    if (!st || typeof st.signedIn !== 'boolean') {
+      h += '<div style="' + words + '">' + esc((st && st.plain) || 'The Amit Helper on this computer is too old for this or did not answer. Update it, then check again.') + '</div>';
+      btn = '<button class="btn" type="button" id="amvCHCheck" style="font-size:15px;padding:12px 18px;margin-top:10px">Check again</button>';
+    } else if (!st.installed) {
+      h += '<div style="' + words + '">Claude Code was not found on this computer, so there is nothing to sign in to yet.</div>';
+      btn = '<button class="btn" type="button" id="amvCHCheck" style="font-size:15px;padding:12px 18px;margin-top:10px">Check again</button>';
+    } else if (st.signedIn) {
+      var until = st.expires ? new Date(st.expires) : null, untilText = until && !isNaN(until) ? ', signed in until ' + until.toLocaleDateString() : '';
+      h += '<div style="' + words + ';margin-bottom:6px">Claude is signed in on this computer' + (st.plan ? ' (' + esc(st.plan) + ' plan' + esc(untilText) + ')' : '') + '.</div>';
+      h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Add that Claude email above, or switch accounts.') + '</div>';
+      btn = '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Sign out of Claude</button>';
+    } else {
+      h += '<div style="' + words + ';margin-bottom:10px">Claude is not signed in on this computer. Amit Coder cannot run until someone signs in.</div>';
+      btn = '<button class="btn" type="button" id="amvCHIn" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
+    }
+    if (note) h += '<div style="' + words + ';margin:10px 0 0">' + esc(note) + '</div>';
+    here.innerHTML = h + '<div>' + btn + '</div>';
+    var c = document.getElementById('amvCHCheck'); if (c) c.onclick = function () { renderClaudeHere(); };
+    var o = document.getElementById('amvCHOut'); if (o) o.onclick = chSignOutAsk;
+    var i = document.getElementById('amvCHIn'); if (i) i.onclick = chSignInAsk;
+  }
+  function chSignOutAsk() {
+    cePop('Sign out of Claude?', '<p>This signs Claude out on <b>this computer</b>. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li>It may also sign you out of Claude in VS Code on this computer.</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>After this, the button changes to <b>Sign in to Claude</b>, ready for the next person.</p>',
+      [['Sign out', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
+  }
+  async function chSignOutGo() {
+    var j = await claudeHere('claude-signout'); cePop(null);
+    renderClaudeHere(j && j.ok ? 'Signed out. The next person can press Sign in to Claude.' : ((j && j.plain) || 'Could not sign out. Try again.'));
+  }
+  function chSignInAsk() {
+    cePop('Sign in to Claude', '<p>Here is what is about to happen:</p><ol><li>A window opens on this computer.</li><li>A web page opens. Sign in with the Claude account you want to use (the email link or code step may ask you to open your email).</li><li>If the page shows a code, copy it, click in the window, paste it and press Enter.</li><li>The window says Login successful and closes. This page then updates by itself.</li></ol>',
+      [['Start sign-in', chSignInGo, true], ['Cancel', function () { cePop(null); }]]);
+  }
+  async function chSignInGo() {
+    var j = await claudeHere('claude-signin');
+    if (!j || !j.ok) { cePop('Could not start the sign-in', '<p>' + esc((j && j.plain) || 'The Amit Helper on this computer did not answer.') + '</p>', [['Close', function () { cePop(null); renderClaudeHere(); }, true]]); return; }
+    var tries = 0; chStopPoll();
+    var done = function () { chStopPoll(); cePop(null); renderClaudeHere('Signed in.'); };
+    CH.poll = setInterval(async function () { tries++; if (tries > 75) { chStopPoll(); return; } var s = await claudeHere('claude-account'); if (s && s.signedIn === true) done(); }, 4000);
+    cePop('Finish signing in', '<p>A window opened on this computer. Follow the steps in it. This page updates by itself when you are signed in.</p><div class="ceerr"></div><div class="cesmall">If you do not see the window, look in the taskbar.</div>',
+      [['I am done, check now', async function () { var s = await claudeHere('claude-account'); if (s && s.signedIn === true) done(); else ceError('Not signed in yet. Finish the steps in the window.'); }, true], ['Close', function () { chStopPoll(); cePop(null); renderClaudeHere(); }]]);
   }
   function cePop(title, body, buttons) {
     var o = document.getElementById('amvCPop');
@@ -663,7 +727,7 @@
   var api = { load: load, render: render, syncToHelper: syncToHelper, create: create, wizard: wizard, wizClose: wizClose, wizGo: wizGo, wizAt: wizAt, wizPick: wizPick, wizBuild: wizBuild, useSteps: useSteps, open: open, close: close, send: function () { return send(); }, saveSetup: function () { return saveSetup(false); }, addQ: addQ, q: qEdit, up: function (i) { swap(i, i - 1); }, down: function (i) { swap(i, i + 1); },
     rm: rmQ, accept: accept, dismiss: dismiss, letAmit: letAmit, approve: approve, setState: setState, putBack: putBack, del: del, delById: delById, restore: restore, importInbox: importInbox, refresh: function () { readSetup(); drawModal(); },
     isScriptButton: isScriptBtn, _t: { slug: slug, helperConfig: helperConfig, buildRequest: buildRequest, onReply: onReply, state: S, sha256: sha256, cardFor: cardFor } };
-  api.renderClaudeEmails = renderClaudeEmails; api.connectMyClaude = connectMyClaude;
+  api.renderClaudeEmails = renderClaudeEmails; api.renderClaudeHere = renderClaudeHere; api.connectMyClaude = connectMyClaude;
   api.claudeCheck = claudeCheck; api.claudeGate = claudeGate; api.loadShortcuts = loadShortcuts; api.shortcutsOf = shortcutsOf; api.shortcutName = scName;
   api.shortcutById = function (id) { return (S.shortcuts || []).filter(function (s) { return s.id === id; })[0] || null; };
   root.AmitScriptButtons = api;

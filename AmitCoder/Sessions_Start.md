@@ -10,64 +10,61 @@ Read this file first; it is all a new session needs. Read Sessions_ToDo.md only 
 - Backups\AmitCoder\Sessions_backup_2026-11-13.md - byte-for-byte copy of the old Sessions.md.
 - Sessions_Design.md: this project's database tables (first section) and design reference (how it is built); read only when working with the database or on that part of the build.
 
+## RELEASED 2026-12-02: AmitCoder v7.28 / screen 0.15 (commit 8793a07) - update check at open; v7.27 / link 0.11 / Helper 2.71 (commit 0162404) - open to everyone
+- v7.27 (with Helper 2.71, installer 5.78, link v0.11, routes v0.02): the coding connection no longer refuses everyone but the owner; the Coding and Permissions tabs show for any signed-in person. The old gates stay in the code as switches (OWNER_ONLY in amit_coder_link.js, CODING_OWNER_ONLY in AmitCoder.html) with the reason and how to restore written beside each. Two security items still open: the page sends the sign-in token to whatever answers on localhost:8710, and /api/device shows the computer name to any website.
+- v7.28 / screen 0.15: the "A newer version of this page is ready" banner could never clear (the page loaded amit_coder_screen.js?v=0.14 while the file's label said 0.10). Fixed. The page now checks ONCE when it opens (and again after an hour away), reloads itself once if nothing is typed and no job runs, and shows the banner only when work is in progress; no 60-second timer; never reloads twice for the same version. Ryan confirmed it works on both his computers (2026-12-02).
+- Making the coding screen work on a second computer is recorded in AmitInstall (what a computer needs: Claude Code at a minimum version, the Amit folder setting, Node.js; Git is NOT needed).
+
+## RELEASED 2026-11-29: AmitCoder v7.24 / screen v0.12 with Helper 2.49 (commit c43b879)
+- Popup cycling fixed (see AmitHelper). After an answer the cursor goes back to the Coder's message box (not yet tried live). Ryan 2026-11-29: build the Coder, Helper and popup work in VS Code, one builder at a time, was Amit's recommendation (no decision recorded).
+
+## RELEASED 2026-11-29: AmitCoder v7.23 / engine v0.13 / screen v0.11 (commit c1d19fc) - questions in the popup
+- WHY it asked in the chat: only a written instruction said to use the popup. Now the engine enforces it: AskUserQuestion shows in the Amit Question window and the answer returns as its result; approval cards open there too (the card shows in the page only if the window is closed or cannot open); a reply ending in a typed question is sent back once (--stop hook; it can miss a question without a question mark).
+- WHY it seemed broken that morning: an approval card waited 16 minutes (8:51 to 9:07; reload command names the installed Helper folder, which asks in every set), then a 2-minute wait loop in the chat. The Coder session (46e3406e, about 378k tokens of history) was stopped to release 2.48.
+- Permissions page: plain button names and one explanation line per item (the "Our rule" wording is gone).
+- OPEN: Ryan's own live test. An approval answered in the window relies on a random id; a program on this computer that read it could answer (the window's address holds it).
+
+## RESUME: AmitCoder - session tangle, then storing sessions and files online (2026-11-27, session 68aa012f) - START HERE
+- CHANGED 2026-11-28 (Ryan's decision; REPLACES the "closes every other session" rule below): the Coder closes only a program running the SAME chat it is using; other chats stay open. Coder engine v0.10, master and installed copy, LOCAL ONLY (not pushed, installer not rebuilt). Stand-in test 4 of 4 passed; engine started live at 8:46:33 and the open VS Code chat stayed open. NOT yet seen live: returning focus to the Coder after 2+ minutes away, and closing a real VS Code copy of the Coder's own chat.
+- CAUSE OF THE TANGLE: the Coder and VS Code drove the same Claude Code session (both keep this project's sessions in one folder). Ryan's decision: when the Coder starts it closes every other Claude Code session (VS Code's too) and keeps its own last one; when it shuts down (page gone 2 minutes, no job running) it closes them all. For while the Coder is being built only; reconsider before anyone else gets the Coder.
+- STATE: Coder engine v0.09 (closeOthers and the explanation rule; backup *.pre-v0.09-explain), LOCAL on Ryan's computer only. This computer's Helper is marked 2.44 so the updater leaves it; published is 2.43. Repo and installer unchanged; no release check run. Backups beside the installed files: *.pre-v2.44-one-session. A running Helper may still report 2.43 until it restarts.
+- TESTED with stand-in processes: 6 of 6 passed. NOT tested live: closing a real VS Code session, and that a minimized Coder page does not count as shut down. At this clean-up the old engine process was gone and its log showed no "Closed ... session(s)" message, so the new behaviour has not been seen working for real.
+- LIVE TEST 2026-11-28: STARTUP PASSED (8:19:52, the engine reported closing 3 real VS Code sessions; reopened VS Code chats stayed open). Minimized: no closing seen, but the full 5 minutes is not confirmed. Shutdown NOT yet tested. Open: the Coder came to the front with a screen flicker, cause unknown (the test recorder was stopped at 8:29 to rule it out); whether Ryan pressed New session (the Coder started a new session, 46e3406e, without resuming); background agents could be cut off by the shutdown rule because a job counts as finished when the main reply ends (needs a fix and a test).
+- AGENT AND PERMISSION TEST 2026-11-28 8:32 (level: ask me very little, page open): 3 agents started and finished. 2 approval cards: one expected (delete the test file), one extra: an agent ran a Bash command with no explanation, which asks at every level. The Coder's own summary wrongly said agents caused no stops. APPROVED AND BUILT 2026-11-28 (engine v0.09, local only; permission check tested directly, not yet with a real agent): the gate sends a command with no explanation back to be rewritten instead of asking the person (the protected list still applies).
+- PERMISSION WALK-THROUGH AND APPROVAL LIST (2026-11-28): COMPLETE. All numbered items decided (#5 removed, #16 closed by #8), approval list agreed and preview approved. NOTHING of these is built. Full record: Sessions_Design.md, "APPROVALS AND THE APPROVAL LIST". Next: the permission-set table (set 1 most restricted onward), then build.
+- RULES BUILT 2026-11-28 (engine v0.11, installed on this computer, NOT released): the agreed Ask me very little rules plus undo copies (%LOCALAPPDATA%AmitCoderUndo, 7 days, 500 MB, 50 MB per file); password/key file reads ask at every level; other two levels otherwise unchanged. 63 rule checks passed; one real small-model run in a scratch folder passed (own throwaway delete and ordinary edit with undo copy not asked, CLAUDE.md edit asked, No respected). It takes effect when the Coder engine next starts. Also found: at 8:45 another change (v0.10) had made the Coder close ONLY a program using the same chat; kept. NOT built: the approval list with checkboxes, one approval per release, the fuller lists for publishing, installing and sending, a checked list of known read-only connected tools, proof of own temporary programs (so stopping them asks), real Permissions page (preview sent: PreviewsPermissions_Page_Preview.html). Limit: searching a folder that holds key files is not caught.
+- RELEASED 2026-11-28 09:2x (commit 6c1f4fd): Helper 2.45 / installer 5.52 with engine v0.11 (rules and undo copies). Release check 14 pass; live check passed; installed on Ryan's computer (replaces the "NOT released" and 2.44 lines above). A Coder engine already running picks up the new judging only after it restarts.
+- PERMISSION SETS, NEXT BUILD (Ryan, 2026-11-28; approved to build): editable Permissions page (each item in each set: ask every time / our rule / do not ask; preview layout approved if adjustable), a default set per person, and a per-session choice and changes that apply to that session only; saved under the Hub login. Migration Databasemigration_2026-11-28_062_cod_permission_sets.sql (tables cod_permission_sets, cod_permission_prefs, cod_session_permissions) is written, WAITING for Ryan to run it. Engine must treat commands touching those tables as protected. The page needs its own publish approval.
+- PERMISSION SETS, UPDATE (Ryan, 2026-11-28): migration 062 ran (3 tables checked: exist, refused without sign-in). Now up to 10 named sets per person, customizable per kind of work, changeable on the fly in each session. Amit proposed starters: Show Me Everything, Walk With Me (the agreed rules, default), Full Trust; two fixed protections in all. Migration 063 (1 to 10, unique names) written, WAITING for Ryan to run it. Preview version 2 sent, WAITING for review. After yes: build page, session control, database saving, engine (the engine must also gate reading, searching and agents so a set can ask for them); publishing needs its own approval; restart the Coder engine then.
+- PERMISSION SETS, BEHAVIOUR BUILT 2026-11-28 (LOCAL ONLY, not installed or released; published Helper 2.45 has engine v0.11). Migrations 062 and 063 ran. Sets use letter + name (A to J, a set keeps its letter). Engine v0.12: per-session set (command permissions), reading, searching and agents ask when the set says so, new or reopened session is most careful until the page sends its set, own permissions always ask; routes allow the command. AmitCoderamit_coder_permissions.js v0.01 saves sets, default and per-session changes; amit_coder_link.js has permissions() (version not yet bumped). Tests: 49 set checks, 63 rule checks, 11 save checks on the real tables with the service key (test rows removed), 3 gate checks. NOT tested: real Claude Code with a set, saving through a real sign-in (access rules), the Helper route. LOOK: Ryan does not like the preview's look; redesign later, before the real page. Fixed protections are word checks: a script could get past them.
+- RELEASED AND INSTALLED 2026-11-28 10:00 (commit 0dff187): AmitCoder.html v7.21, screen 0.10, link 0.10, amit_coder_permissions.js 0.02, amit_coder_permissions_page.js 0.01, Helper 2.46 / installer 5.53 (engine v0.12). Replaces the "LOCAL ONLY" lines above. Live site is askamit.org (the old github.io address redirects; check with redirects followed). Hidden-browser page test 19 of 19 with a pretend database and computer; one real Claude Code run with a test set passed. NOT yet tried by Ryan with a real sign-in and the real Helper. Open: look redesign; the approval list with checkboxes and one approval per release are not built; background-agent shutdown risk; Full Trust protections can be got past by a script (needs server-side approval for loosening before others use it); Living Testimony card not yet updated for permission sets.
+- NEXT, FIRST: research for the storage plan (costs and limits at 1, 100, 10,000 and 200,000 users; what GitHub and Claude plans allow; how the Coder safely gets access to a client's repository; provider terms; what happens when a client leaves or loses access). Nothing is signed up for or built before that. Then list what can be shared, what is private and what must never be uploaded.
+- ALSO NEXT: live test of the one-session change (open the Coder: a VS Code chat should close; reopen it, minimize the Coder 5 minutes, it should stay; close the Coder page, wait 3 minutes, it should close).
+- PLAN DISCUSSED (not built; Ryan chose to record it): Sessions_Design.md, "STORING SESSIONS AND PROJECT FILES ONLINE".
+- Open to-dos: 117 list lines outside Resolved in Sessions_ToDo.md (counted by script 2026-11-27; many are older Hub items).
+
 ## AGREED: one Amit at the desk or in the pocket (2026-11-25)
 - Ryan agreed to the design and safety limits for the phone as the full Amit. Not built. Next: step 1, look-up only (AmitBooks jobs, budgets, spending; pursuits; calendar), with web search off whenever records are opened.
 - Full record: Sessions_Design.md, "ONE AMIT, AT THE DESK OR IN THE POCKET". The code lives in the Helper, AskAmit and Amit Mobile.
 
-## RESUME: AmitCoder - v7.19 (2026-11-26, session 92edde33)
-- Screen 0.07, link 0.07: microphone reconnects by itself after a speech network error or an automatic switch-off; a refresh in a running job picks it up again with any waiting question; no line shown twice; leaving the page switches mic and voice off at once; searches name the file and text and steps are counted; a banner says when the page is out of date.
-- Tested with a pretend connection. NOT CONFIRMED by Ryan with voice and the real Helper. Speaker: Ryan says it is not working properly; what is wrong is not yet known.
-- Open question: why the page stopped asking for words at 21:04 and 21:08 (recovery added; cause not found).
-- The Devotions study added from the Coding page (job finished 21:17, edits to Devotions.html and who_is_god.html, research note R7) is LOCAL ONLY and not yet reviewed.
+## EARLIER RESUME: AmitCoder - the Coding page (2026-11-26, session 92edde33; versions here are older than the releases below)
+- WHERE WE ENDED (all LIVE, same as the published copy): AmitCoder.html v7.19, screen 0.07, link 0.07, Helper 2.40, installer 5.48 (installed on Ryan's computer). Left side: Overview (10 tabs), Shortcuts, Coding (owner only).
+- Coding page has: three permission levels with plain approval cards; microphone and speaker that stay on; words appear as spoken; sending while Amit works; status box (working / waiting / quiet / stopped); a refresh picks a running job up; conversation kept across restarts; "newer version" banner. How it is built: Sessions_Design.md, "THE CODING PAGE AS BUILT".
+- NEXT: Ryan tests v7.19 with their voice (steps: speak, Enter, send again mid-job by right-click, speaker, no leftover listening box). Then redo the timing test against VS Code ("lets talk god", new session, Sonnet 5.5; VS Code read the whole testimony in 24.0 s; the first Coder run was cut off by a restart).
+- NOT CONFIRMED live by Ryan: voice, speaker (Ryan reported it "not working properly"; what is wrong is not known), stuck-box fix, update waiting for a running job, creating a new project from the page. Cause unknown: the page stopped asking for words at 21:04 and 21:08.
+- Still missing: formatted replies, picture pasting, a code view, nested projects, New project button, Save wrapping up every project, a way for another person to set the Amit folder. The permission check is a word check, not a guarantee. Do not offer the Coding page to other people yet.
+- Devotions: a Coder job added a study to Devotions.html and research note R7 to who_is_god.html (LOCAL ONLY, not reviewed).
+- Usage (2026-11-26): the plan showed 47% of the 5-hour window about 90 minutes after it began; 82% of the measured use on this computer was this one very long VS Code chat. Use one session per topic.
+- Security still to settle (design section 21 notes): the page sends the sign-in token to whatever answers on localhost:8710 once it claims the coding routes; /api/device lets any website read the computer name and id.
+- Open to-dos: see Sessions_ToDo.md (earlier recorded count 120; a quick list-line count today gave 25, so the two methods differ; none added today).
 
-## RESUME: AmitCoder - v7.18, ready for Ryan's test (2026-11-26, session 92edde33)
-- LIVE parts: spoken words appear in the box as said (v7.17); a restart can no longer leave the page locked; messages can be sent while Amit works (real Claude Code: picked up during a tool step; if sent during the final answer it is answered right after); status box (working / waiting / quiet 60s / stopped, with continue after a cut-off); one clock; new project found and used as the session name. Screen 0.06, link 0.06. Web only: Helper stays 2.39.
-- Tested with a pretend connection. NOT CONFIRMED by Ryan: voice, the status box, continue-after-restart and Boone Hills style project creation with the real Helper.
-- NOT BUILT: Helper updates and the installer do not yet wait for a running job (a restart cut off Ryan's timed test). Needs a Helper release.
-- Timing test: VS Code read the whole testimony in 24.0 s. The Coder run was cut off by a restart; to be redone.
+## RELEASED 2026-11-27 (commits 775c489, 1f0cb11, c48d219)
+- Later the same morning: Helper 2.42 / installer 5.50 (version-mismatch loop fixed; a plain / some experience / technical explanation setting), then Helper 2.43 / installer 5.51 (clearer approval card). Published now: AmitCoder.html v7.20, screen 0.08, link 0.08, Helper 2.43. The next two lines describe the first release.
+- LIVE and installed on Ryan's computer: AmitCoder.html v7.20, screen 0.08, link 0.08, Coder engine 0.05, AmitLive.html v1.04, Helper 2.41, installer 5.49. Release check -Live: all pass.
+- New: attachments and Show Amit capture in the Coding page; the whole Coding screen is now in tab 1 of a Tabbed View (tabs 2 to 5 empty). NEXT: Ryan tests a real capture, then moves parts of the screen into the tabs. Detail: Sessions_Design.md, "ATTACHMENTS AND SCREEN CAPTURE".
 
-## RESUME: AmitCoder - microphone fix (2026-11-26, session 92edde33)
-- v7.16, screen 0.04, Helper 2.39: the microphone cycled on and off in 2.38 (Helper check, fixed); the cursor now goes into the message box before it starts. NOT YET CONFIRMED with Ryan's voice.
-- Ryan wants, as in VS Code: send another message while Amit is still working. NOT BUILT (words wait in the box). Also not built: the project list refreshing by itself so a newly created project can be chosen. Offered; not answered.
-
-## RESUME: AmitCoder - microphone and speaker (2026-11-26, session 92edde33)
-- LIVE: AmitCoder.html v7.15, screen 0.03, link 0.05, Helper 2.38. Approved preview: Previews/AmitCoder_Microphone_Preview.html.
-- Both buttons stay on until turned off. Mic: words go to the message box wherever the focus is; Enter or right-click sends and it keeps listening; while Amit works the words wait; it turns off if the connection drops or the page stops asking for 30 seconds. Speaker: reads the closing message and approval requests only; starts off.
-- Tested: Helper compiles; screen with a pretend connection. NOT TESTED: the real microphone and voice, a real right-click (the Helper also uses the right button), long quiet periods.
-- NEXT: Ryan tests signed in: permission levels, microphone, speaker.
-
-## RESUME: AmitCoder - permission levels (2026-11-26, session 92edde33)
-- v7.14 (screen 0.02, link 0.04, engine 0.03, Helper 2.37). Approved preview: Previews\AmitCoder_Permissions_Preview.html.
-- How it works: the engine file is also the GATE (a PreToolUse hook, "--gate") passed to Claude Code in both setups, so every action except reading and Claude's own note-keeping reaches the engine (tested in both setups). judge() in the engine decides by level and writes the card. Level file: permission_level.json in the engine's state folder; loosening needs confirm.
-- Protected at every level: delete, publish, install, send, money words, closing/starting programs or computer setup, unexplained or script-running commands, files that control permissions. Programs/setup was ADDED beyond the preview's list.
-- The check for risky actions has limits (the page says it can miss things). Do not offer it to other people yet.
-- Tested: 129 rule checks; real Claude Code (Haiku, empty folder): full and light setups, delete No kept the file, delete Yes removed it, loosening without yes refused; screen with a pretend connection.
-- NEXT: Ryan tries it signed in. Do not offer to other people yet.
-
-## RESUME: AmitCoder - Coding page is LIVE (2026-11-26, session 92edde33)
-- LIVE: AmitCoder.html v7.13 + amit_coder_screen.js v0.01 (owner only), Helper 2.36. Left side: Overview (tabs: Introduction, Get Started, Overview, History, Docs, Dev Practices, Library, Settings, Previewer, Amit's Builds), Shortcuts, Coding. This replaces the older page lists below.
-- Tested: the engine with real Claude Code on Haiku in an empty folder (typed message, Talk with Amit, Allow, Deny); the screen with a pretend connection.
-- NEXT: Ryan tests the Coding page signed in: the whole live path is NOT proven. Not tested with real Claude Code: Save and wrap up, Study Scripture, Helper rules, full setup, Stop, Resume last.
-- Still missing: formatted replies, nested projects, New project, Save wrapping up every project, a way for another person to set their Amit folder.
-- Offered, not answered: remove the repeated Overview tab. The round + button covers part of a switch in Shortcuts.
-
-## RESUME: AmitCoder - new page is LIVE (2026-11-26, session 92edde33)
-- LIVE: AmitCoder.html v7.09 (c52eeab), the page the Hub opens. AmitCoder_NEW.html now only forwards to it. This replaces the older LIVE and Next lines below about the two pages. Old page kept locally: Backups\AmitCoder\AmitCoder_Original_v6.43.html (not published under another name, Ryan's choice).
-- Pages: Introduction, Get Started, Overview (Overview, History, Docs, Dev Practices, Library, Settings, Previewer), Shortcuts, Amit's Builds, and the ideas button. Pairing removed (needed VS Code). Add Page is hidden.
-- Ryan: no VS Code; the one-line Claude Code install is what Get Started and the installer use. Starter kit no longer writes .vscode or .devcontainer.
-- amit_coder_link.js v0.03: contacts this computer only after confirming the owner.
-- NOT TESTED with a real sign-in: saving and loading shortcuts, library, ideas, history. NOT TESTED: Get Started and the installer on a new computer.
-- The coding screen is still not in the page: owner only, needs Node.js, folder setting written by hand here.
-
-## RESUME: AmitCoder - working screen (2026-11-26, after Helper 2.34)
-- Ended: Helper 2.34 + installer 5.42 PUSHED (0cabea7), installed and running here; live release check ALL PASS. It adds the coding connection /api/coder (owner only while being built).
-- LIVE: Helper 2.34; AmitCoder/AmitCoder_NEW.html v7.03 with amit_coder_link.js v0.02 (test page); template v1.02 + amit_master.js (1f6f02c; Ryan: the template looks like it is working). AmitCoder.html on the website is still the original v6.43 with the shortcut screen. The local AmitCoder.html is v7.03 (not pushed under that name). Backup of v6.43: Backups\AmitCoder\AmitCoder_Original_v6.43.html.
-- NOT YET PROVEN: the coding connection with Ryan's real sign-in (tested whole-path with PRETEND account checks and real Claude Haiku; the real Helper refused another website and a fake sign-in). Speed through the real Helper not timed.
-- Next: (1) Ryan opens https://askamit.org/AmitCoder/AmitCoder_NEW.html signed in: the line under the version should read "On this computer: ...". (2) Then move the working screen onto Page 2 (Ryan: NOT yet, until the connection works); everything on the carry-over list (design section 18) goes with it. (3) Name Page 2 and its tabs. Move Shortcuts over before this page ever replaces AmitCoder.html.
-- Engine: ComputerHealth\Watchers amit_coder_routes.ps1, amit_coder_engine.js, amit_coder_sessions.js (needs Node.js; the Amit folder is set in %LOCALAPPDATA%\AmitComputerHealth\AmitCoder\config.json, written by hand on this computer; nothing sets it for another person yet).
-- The proof of concept (RoundTripTest\) is unchanged as the reference.
-- Decisions waiting: design section 11 and the proposals in 13 to 20; phone safety limit before coding from away; custom buttons built inside the Coder (discussed; keep-code-hidden question unanswered); full-screen chat place in the template (preview in Templates\Previews).
-- Open to-dos: 120 (counted 2026-11-26).
+## DIRECTION: PARTNERS (Ryan, 2026-11-27; not built)
+- Design Amit Coder so other developers can build on a safe copy of how Amit is put together and submit work for approval, through a new Partners page. Includes Ryan's idea of monthly voting shares for all of Amit (needs legal review first). Full record: Sessions_Design.md, "PARTNERS: BUILDING AMIT TOGETHER".
 
 ## CURRENT STATE
 AmitCoder is the paid, login-gated coding workspace: shortcuts, session history, a starter kit, and (newest) the Amit Preview tool. Product model (agreed 2026-10-31, discussion only): a subscriber gets the same CLAUDE.md / Sessions files mechanics Ryan uses, tailored to them, on their own computer with their own Claude account; the shared Amit file is delivered by a session-start hook; Amit software never reads or stores the person's Claude login. Price is NOT set. Billing is not wired.
@@ -89,7 +86,7 @@ Amit Coder has to keep Amit alive. Without that, the whole platform would be cor
 ## FILES IN PLAY (under AmitCoder\ unless stated)
 | File | What it is | Version |
 |---|---|---|
-| AmitCoder.html | the workspace page | v7.03 local; live as AmitCoder_NEW.html (AmitCoder.html live: v6.43) |
+| AmitCoder.html | the page the Hub opens | v7.20, live |
 | AmitPreview.html | Amit Preview window page | v2.17 |
 | Amit_Coder_Starter_Kit.ps1 | project scaffolding | none |
 | Templates\amit_previewer.html | guided previewer | v1.00 |
@@ -100,10 +97,10 @@ Amit Coder has to keep Amit alive. Without that, the whole platform would be cor
 | CLAUDE.md | project rules | not read for this record |
 
 ## OPEN TO-DOS
-Open to-dos: 120 items, see Sessions_ToDo.md.
+Open to-dos: 117 (see the top resume block), in Sessions_ToDo.md.
 
 last clean-up: built 2026-11-13 from the old Sessions.md (now in Backups\AmitCoder\Sessions_backup_2026-11-13.md), newest log entry dated 2026-11-07 (Current State) / 2026-11-06 (Log).
-Last clean-up: 2026-11-26T18:48Z, session 958e9ff7-50f6-4a17-a3ac-eca2025120e8
+Last clean-up: 2026-11-28T06:23Z, session 68aa012f-3f91-4cc0-9bd1-b9b895fcce57
 
 ## ORIGINAL SESSIONS
 Originals were not recorded before 2026-11-13. From the next clean-up on, each entry names its session (name, ID and path under C:\Users\user1\.claude\projects\c--Users-user1-OneDrive-Documents---onedrive-Amit\). Those files expire on Claude's own schedule, which is acceptable because the log is the permanent record.
