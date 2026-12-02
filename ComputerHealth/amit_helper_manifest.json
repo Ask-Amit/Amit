@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.72",
+    "helperVersion":  "2.73",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T18:48:00Z",
-    "notes": "2.72: a button in the Hub (About Me, Security, \"Claude on this computer\") signs Claude out and in on this computer, for people who share a computer. 2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
+    "generated":  "2026-12-02T19:21:52Z",
+    "notes": "2.73: the crossing connects by code more reliably: entering a code clears any earlier stuck pairing with that computer first, the picture port is released when the crossing is switched off, and a pairing started before the other computer was found keeps looking for it. 2.72: a button in the Hub (About Me, Security, \"Claude on this computer\") signs Claude out and in on this computer, for people who share a computer. 2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "597d0968d24ffebc13c9071b7a04deb7afe134b784d81040cdfc91ad0b48ad8c",
+                      "sha256":  "f28f1d1dd9f9ee658245d36e5d501f0c78aef6c11c231c02f1411b4962a3980d",
                       "bytes":  804202
                   },
                   {
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "ea375a84d9ed348ec91efb383bf7ea508931cebf2ae177a6678e65478c6ac226",
-                      "bytes":  94204
+                      "sha256":  "245e213379880f9dae720977e282e4d8858200ca7635cd41f7740de38bd68aef",
+                      "bytes":  97368
                   },
                   {
                       "name":  "AmitBar.cs",

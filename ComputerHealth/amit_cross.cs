@@ -321,11 +321,26 @@ public static class AmitCross
         if (string.IsNullOrEmpty(peer) || code.Length != 8) return "{\"ok\":false,\"reason\":\"need the computer and the 8-digit code\"}";
         if (side != "right" && side != "left" && side != "above" && side != "below") return "{\"ok\":false,\"reason\":\"bad side\"}";
         Pair x = new Pair(); x.Id = RandHex(6); x.Kind = "guest"; x.Peer = peer; x.Side = side; x.Role = "lead"; x.Keys = FromCode(code); x.Confirmed = false;
+        bool alreadyLive = false;
         lock (sync)
         {
-            IPAddress ip; if (nearby.TryGetValue(peer, out ip)) x.Ip = ip;
-            pairs.Add(x);
+            // 2.73 (Ryan, 2026-12-02): a computer can only be connected ONCE, and a stale pairing must never block a new code. An earlier guest pairing with this same computer that is not
+            // answering (or never answered) is removed FIRST, so the new code starts clean; one that is working is kept and the new code is not added a second time.
+            foreach (Pair old in new List<Pair>(pairs))
+            {
+                if (old.Kind != "guest" || old.Peer != peer || old.Role != "lead") continue;
+                bool live = old.Confirmed && old.LastSeen != DateTime.MinValue && (DateTime.UtcNow - old.LastSeen).TotalSeconds < 15;
+                if (live) { alreadyLive = true; continue; }
+                pairs.Remove(old);
+                Log("an earlier pairing with " + peer + " was removed before the new code: it was not answering");
+            }
+            if (!alreadyLive)
+            {
+                IPAddress ip; if (nearby.TryGetValue(peer, out ip)) x.Ip = ip;
+                pairs.Add(x);
+            }
         }
+        if (alreadyLive) { Log("new code for " + peer + " ignored: already connected to it"); return Status(); }
         if (!enabled) { lock (sync) { enabled = true; } }
         Save();
         StartEngine();
@@ -356,6 +371,7 @@ public static class AmitCross
             // 2.62: a switched-on computer ALWAYS listens and announces itself, even with no pairing yet, so computers can find each other (Computers nearby)
             if (!enabled) return;
             if (engine != null && engine.IsAlive) return;
+            engineGen++;
             stopFlag = false;
             engine = new Thread(Loop);
             engine.SetApartmentState(ApartmentState.STA);
@@ -367,10 +383,14 @@ public static class AmitCross
     public static void StopEngine(string why)
     {
         stopFlag = true;
+        engineGen++;                                           // 2.73: every loop of the old engine (including the picture listener) now sees it is out of date, even if stopFlag is set back to false at once
         Log("stopping: " + why);
         try { ViewEnd(true); beingViewedPair = null; } catch { }
         Thread t = engine;
         if (t != null && t.IsAlive) { try { t.Join(2500); } catch { } }
+        try { TcpListener tl = tcpListener; if (tl != null) tl.Stop(); } catch { }      // 2.73: release the picture port ourselves, then wait for its thread
+        Thread tt = tcpThread;
+        if (tt != null && tt.IsAlive) { try { tt.Join(1500); } catch { } }
         stateWord = "off"; stateNote = why;
         lock (sync) { pairs.RemoveAll(delegate(Pair p) { return p.Session; }); offers.RemoveAll(delegate(Offer o) { return o.Session; }); }
         Save();
@@ -545,12 +565,24 @@ public static class AmitCross
         return b;
     }
 
-    static void TcpLoop()
+    // 2.73 (2026-12-02, Ryan: "something is stuck, this has to work"). The picture port used to be left open when the engine was switched off and on within a second:
+    // this loop only looked at the shared stopFlag every 100 ms, and StartEngine set that flag back to false before the old loop noticed, so the OLD loop kept the port and the NEW
+    // engine logged "picture port not available" and had no pictures. Now each engine has a generation number (engineGen). StopEngine raises it, closes the listener itself and waits
+    // for this thread, so a port is always released, and binding is retried for a few seconds in case it is only just being released.
+    static volatile int engineGen;
+    static TcpListener tcpListener;
+    static Thread tcpThread;
+    static void TcpLoop(int gen)
     {
-        TcpListener l;
-        try { l = new TcpListener(IPAddress.Any, TCPPORT); l.Start(); }
-        catch (Exception ex) { Log("picture port not available: " + ex.Message); return; }
-        while (!stopFlag)
+        TcpListener l = null; string why = "";
+        for (int i = 0; i < 20 && !stopFlag && engineGen == gen; i++)
+        {
+            try { l = new TcpListener(IPAddress.Any, TCPPORT); l.Start(); break; }
+            catch (Exception ex) { why = ex.Message; l = null; Thread.Sleep(250); }
+        }
+        if (l == null) { if (!stopFlag && engineGen == gen) Log("picture port not available: " + why); return; }
+        tcpListener = l;
+        while (!stopFlag && engineGen == gen)
         {
             try
             {
@@ -561,6 +593,7 @@ public static class AmitCross
             catch { Thread.Sleep(200); }
         }
         try { l.Stop(); } catch { }
+        if (tcpListener == l) tcpListener = null;
     }
 
     static void HandleTcp(TcpClient c)
@@ -1398,7 +1431,8 @@ public static class AmitCross
         Log("engine started");
         try { udp = new UdpClient(); udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true); udp.Client.Bind(new IPEndPoint(IPAddress.Any, PORT)); udp.EnableBroadcast = true; try { udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { } }
         catch (Exception ex) { stateWord = "off"; stateNote = "could not open the network port: " + ex.Message; Log(stateNote); return; }
-        Thread tcpThread = new Thread(TcpLoop); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
+        int myGen = engineGen;
+        tcpThread = new Thread(delegate() { TcpLoop(myGen); }); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
         stateWord = "idle"; stateNote = "";
         DateTime nextHello = DateTime.MinValue, nextHouse = DateTime.MinValue;
         int cx = 0, cy = 0;
@@ -1458,7 +1492,11 @@ public static class AmitCross
                     lock (sync)
                     {
                         foreach (Pair x in pairs)
+                        {
+                            // 2.73: a code entered before the other computer was found had no address and was never pinged, so it waited its 90 seconds and was dropped; look it up again each second
+                            if (x.Kind == "guest" && x.Role == "lead" && !x.Confirmed && x.Ip == null) { IPAddress found; if (nearby.TryGetValue(x.Peer, out found)) x.Ip = found; }
                             if (x.Kind == "guest" && x.Role == "lead" && !x.Confirmed && x.Ip != null) SendTo(x, new IPEndPoint(x.Ip, PORT), "PING", myName);
+                        }
                     }
                 }
 

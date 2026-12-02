@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Computers</title>
-<!-- AmitCross.html v1.03 (2026-12-01; v1.03: the View screen button shows for every confirmed pairing, not only while the dot is green (an idle pairing is quiet, so the dot goes grey after 15 seconds); v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
+<!-- AmitCross.html v1.04 (2026-12-02; v1.04: entering a code now makes the Helper clear any earlier stuck pairing with that computer first, then this page CHECKS that the connection is real, says plainly why it failed, and shows a "fix it here" button (no more "it becomes active in a few seconds if the code is right"); v1.03: the View screen button shows for every confirmed pairing, not only while the dot is green (an idle pairing is quiet, so the dot goes grey after 15 seconds); v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
      The Hub (the parent page) holds the login and the database; this page asks it for the person's row (messages tagged amitCross) and talks to the Helper on THIS computer at localhost:8710. -->
 <style>
   :root{--gold:#c9a84c;--ink:#e9e4d6;--muted:#9a9484;--card:rgba(255,255,255,.05);--line:rgba(201,168,76,.28);--ok:#6cc08b;--bad:#e07a6a}
@@ -99,6 +99,7 @@
     </span><label>of this one</label></div>
   <div class="row"><button onclick="useCode()">Connect with the code</button></div>
   <div class="msg" id="msgC"></div>
+  <div class="row" id="fixRow" style="display:none"><button onclick="fixIt()">Something is not working: fix it here</button></div>
 </div>
 
 <div class="card">
@@ -106,6 +107,7 @@
   <table><thead><tr><th></th><th>Computer</th><th>How</th><th>Ends</th><th></th></tr></thead><tbody id="list"></tbody></table>
   <div class="note" id="none">Nothing is connected yet.</div>
   <div class="msg" id="msgV"></div>
+  <div class="row"><button class="ghost" onclick="fixIt('msgV')">Not working? Fix it here</button></div>
 </div>
 
 <script>
@@ -184,10 +186,49 @@ function useCode(){
   var peer=$('nearby').value, code=$('code').value.replace(/\D/g,'');
   if(!peer){ say('msgC','No computer found nearby. Is Amit running there and on the same network? Then press Look again.','bad'); return; }
   if(code.length!==8){ say('msgC','The code has 8 digits.','bad'); return; }
-  say('msgC','Connecting...');
+  $('fixRow').style.display='none';
+  say('msgC','Connecting to '+peer+'...');
+  // v1.04: the Helper first clears any earlier, stuck pairing with this same computer (a computer can only be connected once), then this page CHECKS that the connection is real
+  // and says so; it no longer says "it becomes active in a few seconds if the code is right".
   hp('/api/cross/do',{action:'accept',peer:peer,code:code,side:sideC}).then(function(){
-    say('msgC','Asked. It becomes active in a few seconds if the code is right.','ok'); $('code').value=''; refresh();
-  }).catch(function(){ say('msgC','Could not reach the Helper.','bad'); });
+    $('code').value=''; verifyConnect(peer,0);
+  }).catch(function(){ failConnect('The Amit Helper on this computer did not answer.'); });
+}
+// asks the Helper once a second, up to 25 seconds, whether the other computer really answered; success or a plain reason
+function verifyConnect(peer,n){
+  hp('/api/cross/status').then(function(r){
+    var p=null;
+    if(r&&r.ok){ st=r; helperUp=true; draw(); ((r.pairs)||[]).forEach(function(x){ if(x.peer===peer&&x.kind==='guest'&&x.role==='lead') p=x; }); }
+    if(p&&p.confirmed&&p.online){ say('msgC','Connected to '+peer+'. Push the mouse off the edge of the screen toward it.','ok'); $('fixRow').style.display='none'; return; }
+    if(n>=25||(!p&&n>2)){ failConnect(whyNot(peer,r,p)); return; }
+    say('msgC','Waiting for '+peer+' to answer... ('+(n+1)+')');
+    setTimeout(function(){ verifyConnect(peer,n+1); },1000);
+  }).catch(function(){ failConnect('The Amit Helper on this computer stopped answering.'); });
+}
+function whyNot(peer,r,p){
+  if(!r||!r.ok) return 'The Amit Helper on this computer did not answer.';
+  if(!r.enabled||r.state==='off') return 'The crossing is switched off or stopped on this computer.';
+  if((r.nearby||[]).indexOf(peer)<0) return 'I cannot see '+peer+' on the network right now. Is Amit running there, on the same network? Press Look again.';
+  if(!p) return 'The connection to '+peer+' was dropped before it answered.';
+  return peer+' is there but did not accept the code. The code may have been used already, typed wrong, or timed out. Make a new code on '+peer+' and try again.';
+}
+function failConnect(msg){ say('msgC','Not connected. '+msg,'bad'); $('fixRow').style.display='flex'; }
+// the one fix button: remove anything waiting that never answered, switch the crossing off and on so every port and thread is released, then ask for a fresh code
+function fixIt(where){
+  var m=where||'msgC';
+  if(!helperUp){ say(m,'The Amit Helper is not running on this computer.','bad'); return; }
+  say(m,'Fixing: clearing anything stuck on this computer...');
+  hp('/api/cross/status').then(function(r){
+    var ids=[]; ((r&&r.pairs)||[]).forEach(function(p){ if(p.kind==='guest'&&!p.confirmed) ids.push(p.id); });
+    return ids.reduce(function(pr,id){ return pr.then(function(){ return hp('/api/cross/do',{action:'remove',id:id}); }); },Promise.resolve());
+  }).then(function(){ return hp('/api/cross/do',{action:'disable'}); })
+  .then(function(){ return new Promise(function(ok){ setTimeout(ok,1500); }); })
+  .then(function(){ return hp('/api/cross/do',{action:'enable'}); })
+  .then(function(){ return new Promise(function(ok){ setTimeout(ok,2500); }); })
+  .then(function(){
+    refresh(); $('fixRow').style.display='none';
+    say(m,'Cleared. Now make a new code on the other computer, type it in the Code box and press Connect with the code.','ok');
+  }).catch(function(){ say(m,'The fix could not finish: the Helper did not answer. Close Amit from the tray and open it again, then try once more.','bad'); });
 }
 
 function toggleMain(){
