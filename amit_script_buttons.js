@@ -120,7 +120,7 @@
     var i = document.getElementById('amvCHIn'); if (i) i.onclick = chSignInAsk;
   }
   function chSignOutAsk() {
-    cePop('Sign out of Claude?', '<p>This signs Claude out on <b>this computer</b>. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li>It may also sign you out of Claude in VS Code on this computer.</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>After this, the button changes to <b>Sign in to Claude</b>, ready for the next person.</p>',
+    cePop('Sign out of Claude?', '<p>This signs Claude out on <b>this computer</b>. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>After this, the button changes to <b>Sign in to Claude</b>, ready for the next person.</p>',
       [['Sign out', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignOutGo() {

@@ -262,6 +262,14 @@ function global:As-ClaudeAccountState($u) {
 function global:As-ClaudeSignOut($u) {
     $exe = As-ClaudeExe
     if (-not $exe) { return @{ ok = $false; error = 'no_claude_code'; plain = 'Claude Code was not found on this computer.' } }
+    # 2026-12-02 (Ryan: the button signed out, then it showed signed in again): a Claude program that is still RUNNING (the VS Code chat, a Claude Code window) keeps its sign-in in memory
+    # and writes the saved sign-in file straight back, so a plain `auth logout` is undone within seconds. Close every running Claude Code program first, then sign out, then confirm it STAYS out.
+    $stopped = 0
+    try {
+        foreach ($rp in @(Get-Process -Name claude -ErrorAction SilentlyContinue)) { try { $rp.Kill(); $stopped++ } catch { } }
+        foreach ($np in @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -match 'claude-code[\\/].*cli\.(m?js)' })) { try { Stop-Process -Id $np.ProcessId -Force -ErrorAction Stop; $stopped++ } catch { } }
+        if ($stopped -gt 0) { Start-Sleep -Milliseconds 1500 }
+    } catch { }
     try {
         $psi = New-Object System.Diagnostics.ProcessStartInfo
         if ($exe -like '*.exe') { $psi.FileName = $exe; $psi.Arguments = 'auth logout' } else { $psi.FileName = $env:ComSpec; $psi.Arguments = '/d /s /c ""' + $exe + '" auth logout"' }
@@ -270,8 +278,15 @@ function global:As-ClaudeSignOut($u) {
         [void]$p.StandardOutput.ReadToEndAsync(); [void]$p.StandardError.ReadToEndAsync()
         if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch { }; return @{ ok = $false; error = 'timeout'; plain = 'Claude Code did not answer in time. Nothing was changed that you can rely on: check again.' } }
     } catch { return @{ ok = $false; error = 'failed'; plain = 'The Helper could not run Claude Code to sign out.' } }
-    $st = As-ClaudeAccountState $u
-    if ($st.signedIn) { $st.ok = $false; $st.error = 'still_signed_in'; $st.plain = 'Claude Code still says it is signed in. Try again.' }
+    # confirm it STAYS signed out: look three times over about four seconds (a program that was missed would write the sign-in back within that time)
+    $st = $null
+    for ($ck = 0; $ck -lt 3; $ck++) {
+        $st = As-ClaudeAccountState $u
+        if ($st.signedIn) { break }
+        if ($ck -lt 2) { Start-Sleep -Milliseconds 2000 }
+    }
+    if ($st.signedIn) { $st.ok = $false; $st.error = 'still_signed_in'; $st.plain = 'Claude Code still says it is signed in, because a Claude program on this computer signed itself back in. Close any Claude window or chat (including the one in VS Code), then press the button again.' }
+    else { $st.stopped = $stopped }
     return $st
 }
 # opens a VISIBLE window running Claude Code's own sign-in; the person signs in on the web page and pastes the code it shows into that window. The Helper never sees the code or a password.
