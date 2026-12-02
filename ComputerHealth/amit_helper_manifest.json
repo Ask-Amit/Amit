@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.78",
+    "helperVersion":  "2.79",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T21:33:18Z",
-    "notes":  "2.78: Switch account opens Claude\u0027s sign-in in a private browser window so the person always chooses the account (before, it used whatever account the normal browser was already signed in to). 2.77: signing out of Claude no longer gets stuck: the Helper closes Claude, clears its saved sign-in and checks again by itself.",
+    "generated":  "2026-12-02T21:59:10Z",
+    "notes":  "2.79: fixed the sign-in window that failed to start in 2.78 (it now opens Claude\u0027s sign-in in a private browser window so the person always chooses the account). 2.77: signing out of Claude no longer gets stuck: the Helper closes Claude, clears its saved sign-in and checks again by itself.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "34c2b9bd975c2b07552444cb062c5eb9960e451b0a8a59101199b2564dff454f",
-                      "bytes":  805020
+                      "sha256":  "659ece24897788dc687b2a15e17856ac539340c9d59a128e175a4cf553a5c6ac",
+                      "bytes":  805171
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "a02f589e2020cf35f62428b26449b1e3fb88a3dc419f2645b45bd9218c4e35db",
-                      "bytes":  83983
+                      "sha256":  "84cf1d40152d8e702125d4e5adaa380407921873df330031fd57a4660850c213",
+                      "bytes":  84152
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

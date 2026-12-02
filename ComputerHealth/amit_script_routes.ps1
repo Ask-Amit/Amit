@@ -348,7 +348,8 @@ function global:As-ClaudeSignIn($u) {
     $q = $exe.Replace("'", "''")
     $call = if ($exe -like '*.exe') { "& '" + $q + "' auth login --claudeai" } else { "cmd /d /s /c `"`"" + $exe + "`" auth login --claudeai`"" }
     $pb = As-PrivateBrowserExe
-    $pbLines = if ($pb) { @("`$env:BROWSER = '" + $pb.Replace("'", "''") + "'", "Write-Host '  1. A PRIVATE browser window opens, so you choose the account. Sign in with the Claude account you want to use.'") }
+    $pbSet = if ($pb) { "`$env:BROWSER = '" + $pb.Replace("'", "''") + "'" } else { '' }   # (the comma binds tighter than +, so this must be its own line or the two lines fuse: found 2026-12-02 on Ryan's screen)
+    $pbLines = if ($pb) { @($pbSet, "Write-Host '  1. A PRIVATE browser window opens, so you choose the account. Sign in with the Claude account you want to use.'") }
                else { @("Write-Host '  1. A web page opens. Sign in with the Claude account you want to use.'", "Write-Host '     IF THE PAGE ALREADY SHOWS A CLAUDE ACCOUNT, IT WILL USE THAT ONE. If it is the wrong one, close the page,' -ForegroundColor Cyan", "Write-Host '     sign OUT of Claude on that page (your account menu, then Log out), then press Ctrl+C here and press Switch account again.' -ForegroundColor Cyan") }
     $script = @(
         "`$Host.UI.RawUI.WindowTitle = 'Amit - sign in to Claude'",

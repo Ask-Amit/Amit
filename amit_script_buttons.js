@@ -127,6 +127,7 @@
       [['Sign out', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignOutGo() {
+    cePop('Signing you out...', '<p>Closing Claude on this computer and clearing its sign-in. This takes about 10 seconds. Please wait, and do not press the button again.</p>', []);
     var j = await claudeHere('claude-signout'); cePop(null);
     if (j && j.ok) { renderClaudeHere('Signed out. Press Sign in to Claude when you are ready.'); return; }
     renderClaudeHere((j && j.plain) || 'Could not sign out. Try again.');
@@ -144,6 +145,7 @@
       [['Start sign-in', chSignInGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignInGo() {
+    cePop('Opening the sign-in...', '<p>Opening the sign-in window on this computer. This takes a few seconds. Please wait, and do not press the button again.</p>', []);
     var j = await claudeHere('claude-signin');
     if (!j || !j.ok) { cePop('Could not start the sign-in', '<p>' + esc((j && j.plain) || 'The Amit Helper on this computer did not answer.') + '</p>', [['Close', function () { cePop(null); renderClaudeHere(); }, true]]); return; }
     var tries = 0; chStopPoll();
