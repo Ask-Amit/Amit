@@ -62,6 +62,8 @@
     var r = await DB().from('hel_claude_emails').select('id,email,verified_at,user_id').eq('user_id', ME().id).order('verified_at');
     var words = 'color:rgba(var(--amit-text-rgb,240,232,208),.85);font-size:16px;line-height:1.55';
     var h = '<div style="font-family:var(--amit-font-heading,\'Cinzel\',serif);font-size:15px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase;margin-bottom:6px">Claude emails</div>';
+    /* 2026-12-02 (Ryan: do we even need this on here?): most people use the same email for Claude and the Hub, so nothing is shown until a Claude email has been linked. A different Claude email is linked from "Claude on this computer" below (Link this Claude account), which appears only when the signed-in Claude email does not match. */
+    if (!r.error && !(r.data || []).length && !note) { el.innerHTML = ''; renderClaudeHere(); return; }
     if (r.error) { el.innerHTML = h + '<div style="' + words + '">Adding Claude emails is not switched on yet. It needs one database change by the owner.</div>'; return; }
     h += '<div style="' + words + ';margin-bottom:10px">Premium features run on your own Claude account. Your Hub login (' + esc(ME().email || '') + ') always counts. If your Claude account uses a different email, add it here.</div>';
     h += (r.data || []).map(function (x) { return '<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;flex-wrap:wrap;font-size:18px"><b style="overflow-wrap:anywhere">' + esc(x.email) + '</b><span style="' + words + '">is linked</span><button class="btn" type="button" data-ce-remove="' + esc(x.id) + '">Remove</button></div>'; }).join('');
