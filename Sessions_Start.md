@@ -63,16 +63,17 @@ How to read: short current-state page built from root CLAUDE.md (unchanged). Per
 | EMS_StudyGuide | NREMT Paramedic prep tool, live; now linked from the Hub Contracted Work tile; see EMS_StudyGuide\Sessions_Start.md |
 | AmitWeather | scaffold only, 2026-08-06 (looks out of date) |
 | VoiceControl_AskAmit | speech and the "Write to Amit" live bridge; speech works, paid/fast path chosen 2026-09-05; see VoiceControl_AskAmit\Sessions_Start.md |
-| AmitMobile | phone-first voice, camera and chat gateway (AmitMobile.html v1.54); phone-as-computer-peripheral plan under way; see AmitMobile\Sessions_Start.md |
+| AmitMobile | phone-first voice, camera and chat gateway (AmitMobile.html v1.59); phone-as-computer-peripheral plan under way; see AmitMobile\Sessions_Start.md |
 | AmitChat | private login-based chat plus Ask Amit on every page and the answering program; engine v0.30 and Hub v8.79 published; migration _034 (Wisdom) not run; see AmitChat\Sessions_Start.md |
 | AmitRoll | scaffold only at creation 2026-10-15 |
-| AmitCapacity | v1.00 local, not pushed, migration 028 waiting (2026-10-24) |
+| AmitCapacity | page v1.01 pushed 2026-11-25 (v1.00 pushed 2026-10-25) |
 | Devotions | song workflow; tab-view pairing not built |
 | AmitAssembly | estimating, change-order and bidding platform rebuilt from an old Access system; designed, not built; see AmitAssembly\Sessions_Start.md |
 | AmitFix | troubleshooting and removal site; v1.08 pushed; 17 open to-dos; see AmitFix\Sessions_Start.md |
 | Games | AmitGames page with AmitRoll and Dog Racing buttons, v1.00; see Games\Sessions_Start.md |
 | AskAmit | created 2026-11-17: the one global Ask Amit module, built isolated first; plan and map of today's four Ask Amit paths only, nothing built or linked; see AskAmit\Sessions_Start.md |
 | AmitHelper | the Windows bar and Helper pieces (Mouse, Keyboard, Aurora, installer); see AmitHelper\Sessions_Start.md |
+| AmitInstall | created 2026-12-02: everything about installing Amit on a computer (the programs it needs, the Amit folder setting, one prerequisites list the installer reads); planning only, nothing built; see AmitInstall\Sessions_Start.md |
 | Amit Live | created 2026-11-10, nothing built |
 
-Last clean-up: 2026-11-17T03:28Z, session 61919fde-4d5e-4ffe-8e9e-cbeeca40c72e
+Last clean-up: 2026-11-27T05:34Z, session 92edde33-b349-48cf-9849-8505e1d13c66

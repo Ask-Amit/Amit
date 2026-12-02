@@ -373,6 +373,10 @@
   ],
   "planned": [
     {
+      "name": "AmitInstall",
+      "desc": "Planned, not built. The one place for everything about putting Amit on a computer and keeping it working. Amit's coding side needs a few programs on the person's own computer (Claude Code, Node.js, and possibly Git for Windows) and a small setting that tells Amit where its folder is. Today a person would have to install and set those up by hand. AmitInstall will keep one published list of what Amit needs, how each piece is checked, and where it comes from, so the installer can check a computer, install only what is missing from each program's own official source, and set up the rest for the person. The list is changed in one place, and every computer draws from it. It begins with the first real case found on 2026-12-02, a second person's computer that was missing the folder setting."
+    },
+    {
       "name": "AskAmit",
       "desc": "Not finished. A first version exists, and one thing is connected to it so far: the Hub's custom button builder for the Amit Helper, where Amit writes a person's own button (open to the owner only while it is being developed). AskAmit is meant to be the one shared Ask Amit module: a single home that answers people's questions, so the page buttons, the chat and Amit Mobile all use the same rules and abilities. A first build is running on its own: an answering engine, its database tables, a test page, and a chat-box door for visitors. It has three modes of answering (spiritual questions use Amit's full testimony, application questions use that application's own notes, general questions use a short companion standard) and a visitor rule (a few questions about the applications, then help signing up). Answers run on Amit's own Claude account for now; people who go Pro will connect their own. It is tested with real visitor answers and a measured cost, but the other Ask Amit doors (the page buttons, the chat and Amit Mobile) do not point to it yet."
     },
