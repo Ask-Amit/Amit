@@ -109,8 +109,8 @@
     } else if (st.signedIn) {
       var until = st.expires ? new Date(st.expires) : null, untilText = until && !isNaN(until) ? ', signed in until ' + until.toLocaleDateString() : '';
       h += '<div style="' + words + ';margin-bottom:6px">Claude is signed in on this computer' + (st.plan ? ' (' + esc(st.plan) + ' plan' + esc(untilText) + ')' : '') + '.</div>';
-      h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Add that Claude email above, or sign in with a different account.') + '</div>';
-      btn = (st.matches ? '' : '<button class="btn" type="button" id="amvCHLink" style="font-size:15px;padding:12px 18px;margin-right:10px">Link this Claude account</button>') + '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
+      h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Link this Claude account, or sign out and sign in with a different one.') + '</div>';
+      btn = (st.matches ? '' : '<button class="btn" type="button" id="amvCHLink" style="font-size:15px;padding:12px 18px;margin-right:10px">Link this Claude account</button>') + '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Sign out of Claude</button>';
     } else {
       h += '<div style="' + words + ';margin-bottom:10px">Claude is not signed in on this computer. Amit Coder cannot run until someone signs in.</div>';
       btn = '<button class="btn" type="button" id="amvCHIn" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
@@ -123,12 +123,12 @@
     var i = document.getElementById('amvCHIn'); if (i) i.onclick = chSignInAsk;
   }
   function chSignOutAsk() {
-    cePop('Sign in to Claude?', '<p>This clears the saved Claude sign-in on <b>this computer</b> and then opens a private sign-in window where you choose the account, in one go. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>Then a window and a web page open: sign in with the account you want and paste the code into the window. If that account is not linked to your Hub login yet, this page offers to link it for you.</p>',
-      [['Sign in', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
+    cePop('Sign out of Claude?', '<p>This signs Claude out on <b>this computer</b>. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>Afterwards the button changes to <b>Sign in to Claude</b>, so you can sign in with the same account or a different one.</p>',
+      [['Sign out', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignOutGo() {
     var j = await claudeHere('claude-signout'); cePop(null);
-    if (j && j.ok) { renderClaudeHere('Signed out. Opening the sign-in...'); chSignInGo(); return; }
+    if (j && j.ok) { renderClaudeHere('Signed out. Press Sign in to Claude when you are ready.'); return; }
     renderClaudeHere((j && j.plain) || 'Could not sign out. Try again.');
   }
   /* after any sign-in the page ASKS CLAUDE CODE who is signed in and says so (never an assumption); a wrong account is one button away from switching again */
