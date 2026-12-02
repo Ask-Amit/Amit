@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.26</div>
+      <div class="page-version" id="hubVersionBadge">v9.27</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4005,8 +4005,38 @@ async function sendInboxReply(id){
   checkAmitInbox();
 }
 
+// PASSWORD RESET LINK (Hub v9.27, 2026-12-02, Ryan: "it reset, and brought me right into the Hub without asking for a new password"):
+// the emailed reset link signs the person in with a recovery session. Until now nothing asked for the new password, so the old one stayed. This asks for it.
+function amShowRecoveryPassword(){
+  if(document.getElementById('amRecoveryPw')) return;
+  const o=document.createElement('div'); o.id='amRecoveryPw';
+  o.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(5,12,24,.88);display:flex;align-items:center;justify-content:center;font-family:inherit';
+  o.innerHTML='<div style="background:#0f2238;border:1px solid rgba(201,168,76,.6);border-radius:10px;padding:26px 28px;max-width:380px;width:92%;color:#f0e8d0">'
+    +'<div style="font-size:18px;color:#e8c86a;margin-bottom:6px">Choose your new password</div>'
+    +'<div style="font-size:13px;opacity:.8;margin-bottom:14px">You asked to reset your password. Type the new one twice (6 or more characters).</div>'
+    +'<input id="amRpw1" type="password" autocomplete="new-password" placeholder="New password" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:9px;border-radius:6px;border:1px solid rgba(201,168,76,.4);background:#0a1626;color:#f0e8d0">'
+    +'<input id="amRpw2" type="password" autocomplete="new-password" placeholder="New password again" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:9px;border-radius:6px;border:1px solid rgba(201,168,76,.4);background:#0a1626;color:#f0e8d0">'
+    +'<div id="amRpwNote" style="font-size:12px;min-height:16px;margin-bottom:10px;color:#ffb496"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end"><button id="amRpwSkip" style="padding:8px 14px;border-radius:6px;border:1px solid rgba(240,232,208,.3);background:none;color:#f0e8d0;cursor:pointer">Not now</button>'
+    +'<button id="amRpwGo" style="padding:8px 16px;border-radius:6px;border:none;background:#c9a84c;color:#0a1626;font-weight:600;cursor:pointer">Save password</button></div></div>';
+  document.body.appendChild(o);
+  const note=function(t,ok){ const n=document.getElementById('amRpwNote'); n.textContent=t; n.style.color=ok?'#9fd8aa':'#ffb496'; };
+  document.getElementById('amRpwSkip').onclick=function(){ o.remove(); };
+  document.getElementById('amRpwGo').onclick=async function(){
+    const p1=document.getElementById('amRpw1').value, p2=document.getElementById('amRpw2').value;
+    if(p1.length<6){ note('The password needs at least 6 characters.'); return; }
+    if(p1!==p2){ note('The two passwords are not the same. Type them again.'); return; }
+    this.disabled=true; note('Saving...',true);
+    const{error}=await db.auth.updateUser({password:p1});
+    if(error){ this.disabled=false; note('Could not save it: '+error.message); return; }
+    note('Saved. Your new password is set.',true);
+    setTimeout(function(){ o.remove(); },1500);
+  };
+  setTimeout(function(){ const f=document.getElementById('amRpw1'); if(f) f.focus(); },100);
+}
 if(db){
   db.auth.onAuthStateChange((event,session)=>{
+    if(event==='PASSWORD_RECOVERY') setTimeout(amShowRecoveryPassword,400);
     const wasSignedIn=!!currentUser;
     currentUser=session?session.user:null;
     _updateSyncUI();
