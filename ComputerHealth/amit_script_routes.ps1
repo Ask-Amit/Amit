@@ -311,7 +311,7 @@ function global:As-ClaudeSignOut($u) {
 function global:As-PrivateBrowserExe {
     $exe = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\amit_private_browser.exe'
     $ver = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\amit_private_browser.ver'
-    if ((Test-Path $exe) -and (Test-Path $ver) -and ([System.IO.File]::ReadAllText($ver).Trim() -eq '3')) { return $exe }
+    if ((Test-Path $exe) -and (Test-Path $ver) -and ([System.IO.File]::ReadAllText($ver).Trim() -eq '2')) { return $exe }
     $src = @'
 using System; using System.Diagnostics; using System.IO;
 public static class AmitPrivateBrowser {
@@ -322,39 +322,20 @@ public static class AmitPrivateBrowser {
         if (!(h == "claude.com" || h.EndsWith(".claude.com") || h == "claude.ai" || h.EndsWith(".claude.ai") || h == "anthropic.com" || h.EndsWith(".anthropic.com"))) return 1;
         string dry = Environment.GetEnvironmentVariable("AMIT_PB_DRYRUN");
         if (!string.IsNullOrEmpty(dry)) { File.WriteAllText(dry, url); return 0; }
-        string pf = Environment.GetEnvironmentVariable("ProgramFiles"), pf86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)"), la = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-        // 2.80: found on the accounting computer (default browser Firefox): the fixed Edge and Chrome paths missed, so the link opened in the normal Firefox, not private. Look in the Windows list of installed programs (App Paths) first,
-        // then the usual folders, for Edge, then Chrome, then Firefox (each has a private mode), and write down which one was used so a wrong result can be seen.
-        string[][] browsers = {
-            new string[] { "msedge.exe", "--inprivate", Path.Combine(pf86 ?? "", @"Microsoft\Edge\Application\msedge.exe"), Path.Combine(pf ?? "", @"Microsoft\Edge\Application\msedge.exe") },
-            new string[] { "chrome.exe", "--incognito", Path.Combine(pf ?? "", @"Google\Chrome\Application\chrome.exe"), Path.Combine(pf86 ?? "", @"Google\Chrome\Application\chrome.exe"), Path.Combine(la ?? "", @"Google\Chrome\Application\chrome.exe") },
-            new string[] { "firefox.exe", "-private-window", Path.Combine(pf ?? "", @"Mozilla Firefox\firefox.exe"), Path.Combine(pf86 ?? "", @"Mozilla Firefox\firefox.exe"), Path.Combine(la ?? "", @"Mozilla Firefox\firefox.exe") }
-        };
-        foreach (string[] b in browsers)
-        {
-            string exe = null;
-            foreach (string hive in new string[] { "HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE" })
-            {
-                try { object v = Microsoft.Win32.Registry.GetValue(hive + @"\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + b[0], "", null); if (v != null && File.Exists(v.ToString().Trim('"'))) { exe = v.ToString().Trim('"'); break; } } catch { }
-            }
-            for (int i = 2; exe == null && i < b.Length; i++) if (File.Exists(b[i])) exe = b[i];
-            if (exe != null)
-            {
-                string which = Environment.GetEnvironmentVariable("AMIT_PB_WHICH"); if (!string.IsNullOrEmpty(which)) { File.WriteAllText(which, b[0] + " " + b[1] + " " + exe); return 0; }   // test only: say which browser would open, open nothing
-                try { Process.Start(exe, b[1] + " \"" + url + "\""); Note("opened " + b[0] + " " + b[1]); return 0; } catch (Exception ex) { Note("could not start " + exe + ": " + ex.Message); }
-            }
-        }
-        Note("no private-capable browser found: opened the normal browser");
-        ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); return 2;
+        string pf = Environment.GetEnvironmentVariable("ProgramFiles"), pf86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)");
+        string[] edge = { Path.Combine(pf86 ?? "", @"Microsoft\Edge\Application\msedge.exe"), Path.Combine(pf ?? "", @"Microsoft\Edge\Application\msedge.exe") };
+        string[] chrome = { Path.Combine(pf ?? "", @"Google\Chrome\Application\chrome.exe"), Path.Combine(pf86 ?? "", @"Google\Chrome\Application\chrome.exe") };
+        foreach (string p in edge) if (File.Exists(p)) { Process.Start(p, "--inprivate \"" + url + "\""); return 0; }
+        foreach (string p in chrome) if (File.Exists(p)) { Process.Start(p, "--incognito \"" + url + "\""); return 0; }
+        ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); return 0;
     }
-    static void Note(string s) { try { string d = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? Path.GetTempPath(), "AmitComputerHealth"); Directory.CreateDirectory(d); File.AppendAllText(Path.Combine(d, "private_browser_log.txt"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + s + "\r\n"); } catch { } }
 }
 '@
     try {
         New-Item -ItemType Directory -Force (Split-Path $exe) | Out-Null
         if (Test-Path $exe) { Remove-Item $exe -Force -ErrorAction SilentlyContinue }
         Add-Type -TypeDefinition $src -OutputType WindowsApplication -OutputAssembly $exe -ErrorAction Stop
-        if (Test-Path $exe) { [System.IO.File]::WriteAllText($ver, '3'); return $exe }
+        if (Test-Path $exe) { [System.IO.File]::WriteAllText($ver, '2'); return $exe }
     } catch { }
     return $null
 }
