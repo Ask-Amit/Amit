@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.67",
+    "helperVersion":  "2.68",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T03:24:51Z",
-    "notes":  "2.67: View screen - look at the other computer\u0027s screens, one window per monitor, with a red bar on the watched computer. 2.66: Show Amit\u0027s picker forces itself above a full-screen window. 2.65: a still mouse is no longer taken for a dead leader. 2.64: the mouse and keyboard can never be lost on the other computer.",
+    "generated":  "2026-12-02T03:55:35Z",
+    "notes":  "2.68: a smoother View screen (one open connection, one thread per screen, faster capture). 2.67: View screen. 2.66: Show Amit\u0027s picker forces itself above a full-screen window. 2.65: a still mouse is no longer taken for a dead leader. 2.64: the mouse and keyboard can never be lost on the other computer.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "e4c71ae49eeff40bdb69fb3e3acef062fb42fef40fccdc5198bf07588364a92d",
-                      "bytes":  802038
+                      "sha256":  "331db10a9a33b4d6b5e1cddca228ecdd173728bd7d223d8fb0ccb1ed10498dd4",
+                      "bytes":  802935
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "de681607e995986423604912188f6d3097e98b6203ff4da7f12527bf24b3a0da",
-                      "bytes":  69452
+                      "sha256":  "c664d303d0a2cf215460ec0735a7a6b139030dce5e48de038015038c176543fc",
+                      "bytes":  79901
                   },
                   {
                       "name":  "AmitBar.cs",

@@ -569,24 +569,44 @@ public static class AmitCross
         {
             using (c)
             {
-                c.ReceiveTimeout = 20000;
+                c.ReceiveTimeout = 20000; c.NoDelay = true;
                 NetworkStream ns = c.GetStream();
-                int len = BitConverter.ToInt32(ReadN(ns, 4), 0);
-                if (len <= 0 || len > 40 * 1024 * 1024) return;
-                byte[] data = ReadN(ns, len);
-                string type = "", payload = ""; long seq = 0; bool ok = false; Pair hitp = null;
-                lock (sync) { foreach (Pair x in pairs) { if (Open(data, x.Keys, out type, out seq, out payload)) { ok = true; hitp = x; break; } } }
-                if (ok && type == "SCR") { HandleScr(hitp, payload, seq); return; }       // 2.67: a picture of the other computer's screen
-                if (!ok || type != "IMG") return;             // nothing is looked at until the signature and the decryption check out
-                if (seq <= lastImgSeq) return;
-                lastImgSeq = seq;
-                byte[] png = Convert.FromBase64String(payload);
-                string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(png)); }
-                lastImgHash = h;
-                Bitmap bmp;
-                using (MemoryStream ms = new MemoryStream(png)) { using (Bitmap tmp = new Bitmap(ms)) { bmp = new Bitmap(tmp); } }
-                lock (imgLock) { pendingImg = bmp; }
-                Log("picture received (" + png.Length + " bytes)");
+                Pair conn = null;                                  // 2.68: the pair this connection proved to belong to (screen pictures arrive one after another on one connection)
+                for (;;)
+                {
+                    byte[] lb;
+                    try { lb = ReadN(ns, 4); } catch (IOException) { return; }          // the other side closed, or nothing came for a while: end quietly
+                    int len = BitConverter.ToInt32(lb, 0);
+                    if (len <= 0 || len > 40 * 1024 * 1024) return;
+                    byte[] data = ReadN(ns, len);
+                    if (data.Length > 3 && data[0] == (byte)'M' && data[1] == (byte)'C' && data[2] == (byte)'3')
+                    {
+                        string bt = ""; long bs = 0; string[] bf = null; byte[] bj = null; bool good = false;
+                        if (conn != null) good = OpenBin(data, conn.Keys, out bt, out bs, out bf, out bj);
+                        else
+                        {
+                            Pair[] snap; lock (sync) { snap = pairs.ToArray(); }
+                            foreach (Pair x in snap) { if (OpenBin(data, x.Keys, out bt, out bs, out bf, out bj)) { conn = x; good = true; break; } }
+                        }
+                        if (!good || bt != "SCR") return;                                // nothing is looked at until the signature and the decryption check out
+                        HandleScr(conn, bf, bj, bs);
+                        continue;
+                    }
+                    // a clipboard picture (text packet): one picture, then the connection ends
+                    string type = "", payload = ""; long seq = 0; bool ok = false;
+                    lock (sync) { foreach (Pair x in pairs) { if (Open(data, x.Keys, out type, out seq, out payload)) { ok = true; break; } } }
+                    if (!ok || type != "IMG") return;             // nothing is looked at until the signature and the decryption check out
+                    if (seq <= lastImgSeq) return;
+                    lastImgSeq = seq;
+                    byte[] png = Convert.FromBase64String(payload);
+                    string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(png)); }
+                    lastImgHash = h;
+                    Bitmap bmp;
+                    using (MemoryStream ms = new MemoryStream(png)) { using (Bitmap tmp = new Bitmap(ms)) { bmp = new Bitmap(tmp); } }
+                    lock (imgLock) { pendingImg = bmp; }
+                    Log("picture received (" + png.Length + " bytes)");
+                    return;
+                }
             }
         }
         catch (Exception ex) { Log("picture not received: " + ex.Message); }
@@ -598,7 +618,7 @@ public static class AmitCross
     // request is repeated (every 2 seconds). Each monitor of the other computer opens here as its own window; double-click a window for full screen (put it on a
     // second monitor for a dual-monitor feel). The mouse crossing then controls that computer. The watched computer shows a red bar the whole time.
     // Not captured by Windows: the lock screen, password screen and permission prompts. Protected video may come out black.
-    const int VIEWMAXW = 1600;
+    const int VIEWMAXW = 1280;                      // 2.68: pictures are at most this wide (faster to capture and send; 2.67 used 1600)
     static readonly object viewLock = new object();
     static string viewingPeer = "";                 // THIS computer is watching that computer
     static Pair viewPair; static IPAddress viewIp;
@@ -664,106 +684,257 @@ public static class AmitCross
         Log("view screen: " + hit.Peer + " is looking at this computer's screens");
     }
 
+    // 2.68 SMOOTHER VIEW SCREEN. Measured on a 3072x1728 screen: capturing 35-45 ms, scaling with HighQualityBilinear 42-52 ms, JPEG only 3 ms. 2.67 also sent the screens one
+    // after the other with a 250 ms pause and a new connection per picture (about 2 pictures a second). Now: capture and shrink in ONE step (StretchBlt), one thread per screen,
+    // no pause, ONE connection kept open for the whole session, pictures sent as raw encrypted bytes (no text encoding), and a picture is skipped when nothing changed.
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, int rop);
+    [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
+    [DllImport("msvcrt.dll")] static extern int memcmp(byte[] a, byte[] b, UIntPtr n);
+    const int VIEWFRAMEMS = 66;                       // about 15 pictures a second per screen at most
+    static int viewGen = 0;
+    static long viewFails = 0, viewPicsSent = 0, viewBytesSent = 0, viewCapTicks = 0;
+    static TcpClient viewConn; static readonly object viewConnLock = new object();
+    static ImageCodecInfo jpegCodec;
+
+    static bool ViewAlive()
+    {
+        if (stopFlag || beingViewedPair == null) return false;
+        if ((DateTime.UtcNow.Ticks - Interlocked.Read(ref viewLastReqTicks)) >= 6 * TimeSpan.TicksPerSecond) return false;
+        Pair p = beingViewedPair; bool still; lock (sync) { still = pairs.Contains(p); }
+        return still;                                  // the pairing ended (a guest code ran out): the looking ends with it
+    }
+
     static void ViewSendLoop()
     {
         ShowViewBadge();
-        Dictionary<int, string> lastHash = new Dictionary<int, string>();
-        Dictionary<int, DateTime> lastSent = new Dictionary<int, DateTime>();
-        int fails = 0;
+        int gen = Interlocked.Increment(ref viewGen);
+        Interlocked.Exchange(ref viewFails, 0);
+        List<Thread> workers = new List<Thread>();
+        int started = 0;
+        DateTime statAt = DateTime.UtcNow; long lastPics = 0, lastBytes = 0, lastCap = 0;
         try
         {
-            while (!stopFlag && beingViewedPair != null && (DateTime.UtcNow.Ticks - Interlocked.Read(ref viewLastReqTicks)) < 6 * TimeSpan.TicksPerSecond)
+            while (ViewAlive())
             {
-                Pair p = beingViewedPair; IPAddress ip = beingViewedIp;
-                if (p == null || ip == null) break;
-                bool still; lock (sync) { still = pairs.Contains(p); }
-                if (!still) break;                                   // the pairing ended (a guest code ran out): the looking ends with it
-                Screen[] all = Screen.AllScreens;
-                for (int i = 0; i < all.Length && fails < 5; i++)
+                int n = Screen.AllScreens.Length;
+                while (started < n)
                 {
-                    byte[] jpg = CaptureScreenJpeg(all[i]);
-                    if (jpg == null) continue;
-                    string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(jpg)); }
-                    string prev; DateTime at;
-                    if (lastHash.TryGetValue(i, out prev) && prev == h && lastSent.TryGetValue(i, out at) && (DateTime.UtcNow - at).TotalSeconds < 3) continue;   // unchanged: nothing to send
-                    lastHash[i] = h; lastSent[i] = DateTime.UtcNow;
-                    Rectangle b = all[i].Bounds;
-                    string pl = i + "|" + all.Length + "|" + b.Width + "|" + b.Height + "|" + (all[i].Primary ? "1" : "0") + "|" + Convert.ToBase64String(jpg);
-                    if (SendScr(p, ip, pl)) fails = 0; else fails++;
+                    int idx = started++;
+                    Thread w = new Thread(delegate() { ViewScreenWorker(idx, gen); }); w.IsBackground = true; w.Start(); workers.Add(w);
                 }
-                if (fails >= 5) { Log("view screen: stopped, the pictures are not arriving at the other computer"); break; }
-                Thread.Sleep(250);
+                if (Interlocked.Read(ref viewFails) >= 20) { Log("view screen: stopped, the pictures are not arriving at the other computer"); break; }
+                double secs = (DateTime.UtcNow - statAt).TotalSeconds;
+                if (secs >= 5)
+                {
+                    long pics = Interlocked.Read(ref viewPicsSent), bytes = Interlocked.Read(ref viewBytesSent), cap = Interlocked.Read(ref viewCapTicks);
+                    long dp = pics - lastPics;
+                    if (dp > 0) Log("view screen: sending " + (dp / secs).ToString("N1") + " pictures a second in all, " + ((bytes - lastBytes) / secs / 1048576.0).ToString("N2") + " MB a second, capture and shrink " + ((cap - lastCap) * 1000.0 / Stopwatch.Frequency / dp).ToString("N0") + " ms each");
+                    lastPics = pics; lastBytes = bytes; lastCap = cap; statAt = DateTime.UtcNow;
+                }
+                Thread.Sleep(300);
             }
         }
         catch (Exception ex) { Log("view screen error: " + ex.Message); }
-        finally { beingViewedPair = null; Log("view screen: no longer being looked at"); }
+        finally
+        {
+            beingViewedPair = null;
+            Interlocked.Increment(ref viewGen);             // every worker sees a new number and ends
+            foreach (Thread w in workers) { try { w.Join(1500); } catch { } }
+            lock (viewConnLock) { try { if (viewConn != null) viewConn.Close(); } catch { } viewConn = null; }
+            Log("view screen: no longer being looked at");
+        }
     }
 
-    static bool SendScr(Pair p, IPAddress ip, string payload)
+    // one thread per monitor: capture and shrink, skip if unchanged, compress, send
+    static void ViewScreenWorker(int idx, int gen)
+    {
+        Bitmap small = null; byte[] prev = null, cur = null; int sw = 0, sh = 0; DateTime lastSend = DateTime.MinValue;
+        try
+        {
+            while (gen == Volatile.Read(ref viewGen) && ViewAlive())
+            {
+                long t0 = Stopwatch.GetTimestamp();
+                Screen[] all = Screen.AllScreens;
+                if (idx >= all.Length) { Thread.Sleep(500); continue; }
+                Rectangle b = all[idx].Bounds;
+                if (b.Width < 1 || b.Height < 1) { Thread.Sleep(500); continue; }
+                int w = Math.Min(VIEWMAXW, b.Width); int h = Math.Max(1, (int)((long)b.Height * w / b.Width));
+                if (small == null || sw != w || sh != h) { if (small != null) small.Dispose(); small = new Bitmap(w, h, PixelFormat.Format24bppRgb); sw = w; sh = h; prev = null; }
+                if (!CaptureSmall(b, small, w, h)) { Thread.Sleep(200); continue; }
+                Interlocked.Add(ref viewCapTicks, Stopwatch.GetTimestamp() - t0);
+                cur = BitsOf(small, cur);
+                bool same = prev != null && prev.Length == cur.Length && memcmp(prev, cur, (UIntPtr)cur.Length) == 0;
+                if (!same || (DateTime.UtcNow - lastSend).TotalSeconds >= 3)
+                {
+                    byte[] jpg = JpegOf(small);
+                    Pair p = beingViewedPair; IPAddress ip = beingViewedIp;
+                    if (jpg != null && p != null && ip != null)
+                    {
+                        string head = idx + "|" + all.Length + "|" + b.Width + "|" + b.Height + "|" + (all[idx].Primary ? "1" : "0");
+                        if (SendViewFrame(p, ip, head, jpg)) { lastSend = DateTime.UtcNow; byte[] tmp = prev; prev = cur; cur = tmp; Interlocked.Exchange(ref viewFails, 0); Interlocked.Increment(ref viewPicsSent); Interlocked.Add(ref viewBytesSent, jpg.Length); }
+                        else Interlocked.Increment(ref viewFails);
+                    }
+                }
+                long ms = (Stopwatch.GetTimestamp() - t0) * 1000 / Stopwatch.Frequency;
+                if (ms < VIEWFRAMEMS) Thread.Sleep((int)(VIEWFRAMEMS - ms));
+            }
+        }
+        catch (Exception ex) { Log("view screen worker " + idx + " error: " + ex.Message); }
+        finally { if (small != null) small.Dispose(); }
+    }
+
+    // capture the screen and shrink it in one step. Mode 3 (COLORONCOLOR) is about twice as fast as mode 4 (HALFTONE, smoother text); text stays readable. Chosen for speed because the picture is steered with a mouse.
+    static bool CaptureSmall(Rectangle b, Bitmap small, int w, int h)
+    {
+        IntPtr sdc = GetDC(IntPtr.Zero);
+        if (sdc == IntPtr.Zero) return false;
+        try
+        {
+            using (Graphics g = Graphics.FromImage(small))
+            {
+                IntPtr ddc = g.GetHdc();
+                try { SetStretchBltMode(ddc, 3); StretchBlt(ddc, 0, 0, w, h, sdc, b.X, b.Y, b.Width, b.Height, 0x00CC0020); }
+                finally { g.ReleaseHdc(ddc); }
+                try   // a screen capture has no pointer: draw it in
+                {
+                    Point pt = Cursor.Position;
+                    if (b.Contains(pt)) Cursors.Arrow.Draw(g, new Rectangle((int)((long)(pt.X - b.X) * w / b.Width), (int)((long)(pt.Y - b.Y) * h / b.Height), 16, 16));
+                }
+                catch { }
+            }
+            return true;
+        }
+        catch { return false; }
+        finally { ReleaseDC(IntPtr.Zero, sdc); }
+    }
+
+    static byte[] BitsOf(Bitmap bmp, byte[] buf)
+    {
+        BitmapData d = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+        try
+        {
+            int n = Math.Abs(d.Stride) * bmp.Height;
+            if (buf == null || buf.Length != n) buf = new byte[n];
+            Marshal.Copy(d.Scan0, buf, 0, n);
+        }
+        finally { bmp.UnlockBits(d); }
+        return buf;
+    }
+
+    static byte[] JpegOf(Bitmap bmp)
     {
         try
         {
-            byte[] pkt = Build("SCR", payload, p.Keys);
-            using (TcpClient c = new TcpClient())
+            if (jpegCodec == null) { foreach (ImageCodecInfo ci in ImageCodecInfo.GetImageEncoders()) if (ci.MimeType == "image/jpeg") jpegCodec = ci; }
+            if (jpegCodec == null) return null;
+            using (EncoderParameters ep = new EncoderParameters(1))
             {
-                c.SendTimeout = 3000;
-                IAsyncResult ar = c.BeginConnect(ip, TCPPORT, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(3000)) return false;
-                c.EndConnect(ar);
-                NetworkStream ns = c.GetStream();
-                byte[] len = BitConverter.GetBytes(pkt.Length);
-                ns.Write(len, 0, 4); ns.Write(pkt, 0, pkt.Length); ns.Flush();
+                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 55L);
+                using (MemoryStream ms = new MemoryStream()) { bmp.Save(ms, jpegCodec, ep); return ms.ToArray(); }
+            }
+        }
+        catch { return null; }
+    }
+
+    // one connection for the whole session: [4 bytes length][packet]; a broken connection is dropped and made again by the next picture
+    static bool SendViewFrame(Pair p, IPAddress ip, string head, byte[] jpg)
+    {
+        try
+        {
+            lock (viewConnLock)
+            {
+                byte[] pkt = BuildBin("SCR", head, jpg, p.Keys);       // numbered inside the lock, so the numbers leave in order (the other side drops an "older" number)
+                if (viewConn == null || !viewConn.Connected)
+                {
+                    TcpClient c = new TcpClient(); c.NoDelay = true; c.SendTimeout = 3000;
+                    IAsyncResult ar = c.BeginConnect(ip, TCPPORT, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(3000)) { try { c.Close(); } catch { } return false; }
+                    c.EndConnect(ar);
+                    viewConn = c;
+                }
+                try
+                {
+                    NetworkStream ns = viewConn.GetStream();
+                    byte[] len = BitConverter.GetBytes(pkt.Length);
+                    ns.Write(len, 0, 4); ns.Write(pkt, 0, pkt.Length); ns.Flush();
+                }
+                catch { try { viewConn.Close(); } catch { } viewConn = null; return false; }
             }
             return true;
         }
         catch { return false; }
     }
 
-    // one monitor as a JPEG, scaled down to at most VIEWMAXW wide, with the pointer drawn in (a screen capture has no pointer)
-    static byte[] CaptureScreenJpeg(Screen s)
+    // binary packet for pictures: "MC3" + IV(16) + AES-256-CBC(type|seq|idx|count|w|h|primary| + JPEG bytes) + HMAC-SHA256(32) over IV + ciphertext (encrypt, then sign)
+    static byte[] BuildBin(string type, string head, byte[] data, CrossKeys k)
     {
-        try
+        byte[] hd = Encoding.UTF8.GetBytes(type + "|" + NextSeq() + "|" + head + "|");
+        byte[] pt = new byte[hd.Length + data.Length];
+        Buffer.BlockCopy(hd, 0, pt, 0, hd.Length); Buffer.BlockCopy(data, 0, pt, hd.Length, data.Length);
+        using (Aes aes = Aes.Create())
         {
-            Rectangle b = s.Bounds;
-            if (b.Width < 1 || b.Height < 1) return null;
-            using (Bitmap full = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb))
-            {
-                using (Graphics g = Graphics.FromImage(full))
-                {
-                    g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size, CopyPixelOperation.SourceCopy);
-                    try { Point pt = Cursor.Position; if (b.Contains(pt)) Cursors.Arrow.Draw(g, new Rectangle(pt.X - b.X, pt.Y - b.Y, 24, 24)); } catch { }
-                }
-                int w = Math.Min(VIEWMAXW, b.Width); int hg = (int)((long)b.Height * w / b.Width);
-                using (Bitmap small = new Bitmap(w, hg, PixelFormat.Format24bppRgb))
-                {
-                    using (Graphics g2 = Graphics.FromImage(small)) { g2.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear; g2.DrawImage(full, 0, 0, w, hg); }
-                    ImageCodecInfo jc = null;
-                    foreach (ImageCodecInfo ci in ImageCodecInfo.GetImageEncoders()) if (ci.MimeType == "image/jpeg") jc = ci;
-                    if (jc == null) return null;
-                    using (EncoderParameters ep = new EncoderParameters(1))
-                    {
-                        ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 55L);
-                        using (MemoryStream ms = new MemoryStream()) { small.Save(ms, jc, ep); return ms.ToArray(); }
-                    }
-                }
-            }
+            aes.Key = k.Enc; aes.GenerateIV();
+            byte[] ct; using (ICryptoTransform t = aes.CreateEncryptor()) { ct = t.TransformFinalBlock(pt, 0, pt.Length); }
+            byte[] body = new byte[16 + ct.Length];
+            Buffer.BlockCopy(aes.IV, 0, body, 0, 16); Buffer.BlockCopy(ct, 0, body, 16, ct.Length);
+            byte[] mac; using (HMACSHA256 h = new HMACSHA256(k.Mac)) { mac = h.ComputeHash(body); }
+            byte[] outp = new byte[3 + body.Length + 32];
+            outp[0] = (byte)'M'; outp[1] = (byte)'C'; outp[2] = (byte)'3';
+            Buffer.BlockCopy(body, 0, outp, 3, body.Length); Buffer.BlockCopy(mac, 0, outp, 3 + body.Length, 32);
+            return outp;
         }
-        catch { return null; }
     }
 
-    // the watching computer: a picture arrived over TCP (already authenticated by HandleTcp, from the pair it is watching)
-    static void HandleScr(Pair from, string payload, long seq)
+    static bool OpenBin(byte[] d, CrossKeys k, out string type, out long seq, out string[] f, out byte[] jpg)
+    {
+        type = ""; seq = 0; f = null; jpg = null;
+        try
+        {
+            if (d.Length < 3 + 16 + 16 + 32 || d[0] != (byte)'M' || d[1] != (byte)'C' || d[2] != (byte)'3') return false;
+            int bodyLen = d.Length - 3 - 32;
+            byte[] body = new byte[bodyLen]; Buffer.BlockCopy(d, 3, body, 0, bodyLen);
+            byte[] mac; using (HMACSHA256 h = new HMACSHA256(k.Mac)) { mac = h.ComputeHash(body); }
+            int diff = 0; for (int i = 0; i < 32; i++) diff |= mac[i] ^ d[3 + bodyLen + i];
+            if (diff != 0) return false;
+            byte[] iv = new byte[16]; Buffer.BlockCopy(body, 0, iv, 0, 16);
+            byte[] ct = new byte[bodyLen - 16]; Buffer.BlockCopy(body, 16, ct, 0, ct.Length);
+            byte[] pt;
+            using (Aes aes = Aes.Create()) { aes.Key = k.Enc; aes.IV = iv; using (ICryptoTransform t = aes.CreateDecryptor()) { pt = t.TransformFinalBlock(ct, 0, ct.Length); } }
+            int bars = 0, pos = -1;
+            for (int i = 0; i < pt.Length && i < 200; i++) { if (pt[i] == (byte)'|') { bars++; if (bars == 7) { pos = i; break; } } }
+            if (pos < 0) return false;
+            string[] head = Encoding.UTF8.GetString(pt, 0, pos).Split('|');       // type, seq, idx, count, w, h, primary
+            if (head.Length != 7 || !long.TryParse(head[1], out seq)) return false;
+            type = head[0]; f = new string[] { head[2], head[3], head[4], head[5], head[6] };
+            jpg = new byte[pt.Length - pos - 1]; Buffer.BlockCopy(pt, pos + 1, jpg, 0, jpg.Length);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // the watching computer: a picture arrived (already verified by HandleTcp, from the pair it is watching)
+    static long recvPics = 0, recvBytes = 0, recvStatTicks = 0;
+    static void HandleScr(Pair from, string[] f, byte[] jpg, long seq)
     {
         if (viewPair == null || from != viewPair) return;
         if (seq <= lastScrSeq) return;
         lastScrSeq = seq;
-        string[] f = payload.Split(new char[] { '|' }, 6);
-        if (f.Length != 6) return;
         int idx, count, w, h;
         if (!int.TryParse(f[0], out idx) || !int.TryParse(f[1], out count) || !int.TryParse(f[2], out w) || !int.TryParse(f[3], out h)) return;
         if (idx < 0 || idx > 15 || count < 1 || count > 16 || w < 1 || h < 1) return;
         Bitmap bmp;
-        using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(f[5]))) { using (Bitmap tmp = new Bitmap(ms)) { bmp = new Bitmap(tmp); } }
+        try { bmp = new Bitmap(new MemoryStream(jpg)); } catch { return; }      // the stream stays open on purpose: the bitmap reads from it, and both are collected together
+        recvPics++; recvBytes += jpg.Length;
+        long nowT = Stopwatch.GetTimestamp();
+        if (recvStatTicks == 0) recvStatTicks = nowT;
+        else if (nowT - recvStatTicks > 5 * Stopwatch.Frequency)
+        {
+            double secs = (nowT - recvStatTicks) / (double)Stopwatch.Frequency;
+            Log("view screen: receiving " + (recvPics / secs).ToString("N1") + " pictures a second in all, " + (recvBytes / secs / 1048576.0).ToString("N2") + " MB a second");
+            recvPics = 0; recvBytes = 0; recvStatTicks = nowT;
+        }
         ViewForm vf = null; bool make = false;
         lock (viewForms)
         {
