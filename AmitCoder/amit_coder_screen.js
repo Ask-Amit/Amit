@@ -892,16 +892,36 @@
       if (!ready) { if (micOn) micDown('The microphone is off because the connection was lost.'); speaking = false; }
       controls(); drawLevel(); drawUnderstand(); voiceLine();
     }
+    /* UPDATE CHECK (v0.15, 2026-12-02, Ryan's instruction). Before this it asked every 60 seconds, and it showed a banner that could never
+       clear when the label inside this file differed from the ?v= on the page's script line. Now:
+       - it checks ONCE when the page opens (and again only when the person returns to the tab after an hour or more); no timer;
+       - the version that is loaded is read from this script's own address (?v=), so a wrong label cannot cause a false alarm;
+       - if a newer one is published and nothing has been typed and no job is running, the page reloads itself ONCE, so nobody presses a button;
+       - if work is in progress, the small banner is shown instead and the person chooses when to load it;
+       - a reload that still finds "newer" is never repeated (remembered for this tab), so it can never loop. */
+    var lastCheck = 0;
+    function loadedVersion() {
+      var s = document.querySelector('script[src*="amit_coder_screen.js"]'), m = s && (s.getAttribute('src') || '').match(/[?&]v=([0-9.]+)/);
+      return m ? parseFloat(m[1]) : parseFloat(window.AmitCoderScreen.version);
+    }
+    function reloadNow() { location.replace(location.pathname + '?v=' + Date.now() + location.hash); }
     function checkNewer() {
       if (!/^http/.test(location.protocol) || !q('newer').hidden) return;
+      lastCheck = Date.now();
       fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         var m = t.match(/amit_coder_screen\.js\?v=([0-9.]+)/);
-        if (m && parseFloat(m[1]) > parseFloat(window.AmitCoderScreen.version)) q('newer').hidden = false;
+        if (!m || !(parseFloat(m[1]) > loadedVersion())) return;
+        var tried = ''; try { tried = sessionStorage.getItem('amitCoderReloadedFor') || ''; } catch (e) {}
+        if (tried === m[1]) return;                                   // already reloaded for this version: do not loop, do not nag
+        var working = !!(run && !run.over) || !!(q('box') && q('box').value.trim());
+        if (working) { q('newer').hidden = false; return; }           // never reload over unsent words or a running job
+        try { sessionStorage.setItem('amitCoderReloadedFor', m[1]); } catch (e) {}
+        reloadNow();
       }).catch(function () {});
     }
-    q('newer-go').onclick = function () { location.replace(location.pathname + '?v=' + Date.now() + location.hash); };
-    setInterval(checkNewer, 60000); setTimeout(checkNewer, 3000);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkNewer(); });
+    q('newer-go').onclick = reloadNow;
+    setTimeout(checkNewer, 1500);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 3600000) checkNewer(); });
     // permission sets (Helper 2.46 and newer); until the computer answers, the older three choices stay
     if (perms()) perms().mountSession(q('perm'), { supported: function () { q('levels').style.display = 'none'; } });
     link().onState(connection); link().onEvent(onEvent);
@@ -909,7 +929,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.10',
+    version: '0.15',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
