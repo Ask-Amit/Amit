@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.69",
+    "helperVersion":  "2.70",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T04:23:30Z",
-    "notes":  "2.69: View screen area windows - drag a box on the other computer\u0027s screen to get its own window. 2.68: a smoother View screen. 2.67: View screen. 2.66: Show Amit\u0027s picker forces itself above a full-screen window. 2.65: a still mouse is no longer taken for a dead leader.",
+    "generated":  "2026-12-02T04:32:21Z",
+    "notes":  "2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen. 2.66: Show Amit\u0027s picker forces itself above a full-screen window.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "63c7165cb055611d21b27364d0175e92b4519b7bb7db7cab07c8c63b2347f5d7",
-                      "bytes":  803607
+                      "sha256":  "eb76315aba37f29f2a7257a545fa5dada0d1fa86a37c6c7bad701f223fb8cb5f",
+                      "bytes":  804202
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "adf14ce3b1be6443bc99fb127caca4de684385760450eda80921dc21dce21e38",
-                      "bytes":  90835
+                      "sha256":  "ea375a84d9ed348ec91efb383bf7ea508931cebf2ae177a6678e65478c6ac226",
+                      "bytes":  94204
                   },
                   {
                       "name":  "AmitBar.cs",

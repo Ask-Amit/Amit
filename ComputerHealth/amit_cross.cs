@@ -783,6 +783,39 @@ public static class AmitCross
         return still;                                  // the pairing ended (a guest code ran out): the looking ends with it
     }
 
+    // 2.70: bring a window to the front even when another program (a full-screen browser) has it, and say what was in front
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    static bool TakeFront(IntPtr h)
+    {
+        try
+        {
+            IntPtr fg = GetForegroundWindow(); uint pid; uint fgT = GetWindowThreadProcessId(fg, out pid); uint me = GetCurrentThreadId();
+            bool at = fgT != 0 && fgT != me && AttachThreadInput(me, fgT, true);
+            SetForegroundWindow(h);
+            if (at) AttachThreadInput(me, fgT, false);
+            Thread.Sleep(100);
+            return GetForegroundWindow() == h;
+        }
+        catch { return false; }
+    }
+    static string DescribeFront()
+    {
+        try
+        {
+            IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return "no window";
+            StringBuilder cls = new StringBuilder(128); GetClassName(h, cls, 128);
+            StringBuilder ttl = new StringBuilder(160); GetWindowText(h, ttl, 160);
+            string t = ttl.ToString(); if (t.Length > 50) t = t.Substring(0, 50);
+            return "class '" + cls + "', title '" + t + "'";
+        }
+        catch { return "unknown window"; }
+    }
+
     // the streams the viewer wants right now: whole screens and dragged areas
     static List<int> WantedStreams()
     {
@@ -1128,6 +1161,28 @@ public static class AmitCross
             }
             ClientSize = new Size(cw, ch);
             savedStyle = FormBorderStyle;
+            // 2.70: windows stepped across the main monitor, so one never hides another (2.69 opened them all at the same spot: the second screen was under the first)
+            int step = area ? (index - AREAID0) % 8 : index % 8;
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(Math.Max(wa.X, wa.X + (wa.Width - Width) / 2 + (area ? 120 : 0) + step * 48 - 48), Math.Max(wa.Y, wa.Y + (wa.Height - Height) / 2 + step * 48 - 48));
+        }
+        // 2.70: a window made by the Helper in the background can open BEHIND a full-screen browser (Ryan, 2026-12-01: "I don't see it on my computer", the Hub was full screen in Edge).
+        // It is lifted to the very top and given the keyboard, kept on top for about a second, and the Helper record says what was in front and whether it worked.
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            try
+            {
+                string before = DescribeFront();
+                TopMost = true; Activate();
+                bool got = TakeFront(Handle);
+                System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = 1500;
+                t.Tick += delegate { t.Stop(); t.Dispose(); try { if (!IsDisposed) TopMost = false; } catch { } };
+                t.Start();
+                Log("view window '" + Text + "' opened at " + Bounds.X + "," + Bounds.Y + " " + Bounds.Width + "x" + Bounds.Height + "; in front before: " + before + "; took the front: " + got);
+            }
+            catch { }
         }
         int TopPad() { return (bar != null && bar.Visible) ? bar.Height : 0; }
         public void SetFrame(Bitmap b)
