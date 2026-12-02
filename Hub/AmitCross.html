@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Computers</title>
-<!-- AmitCross.html v1.02 (2026-12-01; v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
+<!-- AmitCross.html v1.03 (2026-12-01; v1.03: the View screen button shows for every confirmed pairing, not only while the dot is green (an idle pairing is quiet, so the dot goes grey after 15 seconds); v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
      The Hub (the parent page) holds the login and the database; this page asks it for the person's row (messages tagged amitCross) and talks to the Helper on THIS computer at localhost:8710. -->
 <style>
   :root{--gold:#c9a84c;--ink:#e9e4d6;--muted:#9a9484;--card:rgba(255,255,255,.05);--line:rgba(201,168,76,.28);--ok:#6cc08b;--bad:#e07a6a}
@@ -228,7 +228,7 @@ function draw(){
   var h='', n=0;
   (st.pairs||[]).forEach(function(p){
     n++;
-    h+='<tr><td><span class="dot'+(p.online?' on':'')+'"></span></td><td>'+esc(p.peer)+(p.confirmed?'':' <span class="note">(waiting for the other side)</span>')+'</td><td>'+(p.kind==='account'?'My computer':(p.role==='receive'?'Guest controls this computer':'I control it (code)'))+'</td><td>'+fmtEnds(p)+'</td><td>'+(p.confirmed&&p.online&&p.role!=='receive'?(st.viewing===p.peer?'<button class="stop" onclick="viewStopOne()">Stop viewing</button> ':'<button onclick="viewOne(\''+esc(p.peer).replace(/'/g,'')+'\')">View screen</button> '):'')+'<button class="stop" onclick="stopOne(\''+p.id+'\')">Stop</button></td></tr>';
+    h+='<tr><td><span class="dot'+(p.online?' on':'')+'"></span></td><td>'+esc(p.peer)+(p.confirmed?'':' <span class="note">(waiting for the other side)</span>')+'</td><td>'+(p.kind==='account'?'My computer':(p.role==='receive'?'Guest controls this computer':'I control it (code)'))+'</td><td>'+fmtEnds(p)+'</td><td>'+(p.confirmed&&p.role!=='receive'?(st.viewing===p.peer?'<button class="stop" onclick="viewStopOne()">Stop viewing</button> ':'<button onclick="viewOne(\''+esc(p.peer).replace(/'/g,'')+'\')">View screen</button> '):'')+'<button class="stop" onclick="stopOne(\''+p.id+'\')">Stop</button></td></tr>';
   });
   (st.offers||[]).forEach(function(o){
     n++;
