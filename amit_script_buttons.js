@@ -100,15 +100,15 @@
     var h = head, btn = '';
     if (!st || typeof st.signedIn !== 'boolean') {
       h += '<div style="' + words + '">' + esc((st && st.plain) || 'The Amit Helper on this computer is too old for this or did not answer. Update it, then check again.') + '</div>';
-      btn = '<button class="btn" type="button" id="amvCHCheck" style="font-size:15px;padding:12px 18px;margin-top:10px">Check again</button> <button class="btn" type="button" id="amvCHReset" style="font-size:15px;padding:12px 18px;margin-top:10px">Reset Claude on this computer</button>';
+      btn = '<button class="btn" type="button" id="amvCHCheck" style="font-size:15px;padding:12px 18px;margin-top:10px">Check again</button>';
     } else if (!st.installed) {
       h += '<div style="' + words + '">Claude Code was not found on this computer, so there is nothing to sign in to yet.</div>';
       btn = '<button class="btn" type="button" id="amvCHCheck" style="font-size:15px;padding:12px 18px;margin-top:10px">Check again</button>';
     } else if (st.signedIn) {
       var until = st.expires ? new Date(st.expires) : null, untilText = until && !isNaN(until) ? ', signed in until ' + until.toLocaleDateString() : '';
       h += '<div style="' + words + ';margin-bottom:6px">Claude is signed in on this computer' + (st.plan ? ' (' + esc(st.plan) + ' plan' + esc(untilText) + ')' : '') + '.</div>';
-      h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Add that Claude email above, or switch accounts.') + '</div>';
-      btn = (st.matches ? '' : '<button class="btn" type="button" id="amvCHLink" style="font-size:15px;padding:12px 18px;margin-right:10px">Link this Claude account</button>') + '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Switch account</button> <button class="btn" type="button" id="amvCHReset" style="font-size:15px;padding:12px 18px;margin-left:10px">Reset Claude on this computer</button>';
+      h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Add that Claude email above, or sign in with a different account.') + '</div>';
+      btn = (st.matches ? '' : '<button class="btn" type="button" id="amvCHLink" style="font-size:15px;padding:12px 18px;margin-right:10px">Link this Claude account</button>') + '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
     } else {
       h += '<div style="' + words + ';margin-bottom:10px">Claude is not signed in on this computer. Amit Coder cannot run until someone signs in.</div>';
       btn = '<button class="btn" type="button" id="amvCHIn" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
@@ -117,27 +117,17 @@
     here.innerHTML = h + '<div>' + btn + '</div>';
     var c = document.getElementById('amvCHCheck'); if (c) c.onclick = function () { renderClaudeHere(); };
     var o = document.getElementById('amvCHOut'); if (o) o.onclick = chSignOutAsk;
-    var rs = document.getElementById('amvCHReset'); if (rs) rs.onclick = chResetAsk;
     var lk = document.getElementById('amvCHLink'); if (lk) lk.onclick = function () { CE = { email: '', request: '', temp: null, busy: false }; ceStart(); };
     var i = document.getElementById('amvCHIn'); if (i) i.onclick = chSignInAsk;
   }
   function chSignOutAsk() {
-    cePop('Switch Claude account?', '<p>This signs Claude out on <b>this computer</b> and then opens the sign-in for the next account, in one go. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>Then a window and a web page open: sign in with the account you want and paste the code into the window. If that account is not linked to your Hub login yet, this page offers to link it for you.</p>',
-      [['Switch account', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
+    cePop('Sign in to Claude?', '<p>This clears the saved Claude sign-in on <b>this computer</b> and then opens a private sign-in window where you choose the account, in one go. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>Then a window and a web page open: sign in with the account you want and paste the code into the window. If that account is not linked to your Hub login yet, this page offers to link it for you.</p>',
+      [['Sign in', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignOutGo() {
     var j = await claudeHere('claude-signout'); cePop(null);
     if (j && j.ok) { renderClaudeHere('Signed out. Opening the sign-in...'); chSignInGo(); return; }
     renderClaudeHere((j && j.plain) || 'Could not sign out. Try again.');
-  }
-  function chResetAsk() {
-    cePop('Reset Claude on this computer?', '<p>Use this when the sign-in is stuck or shows the wrong thing. It will:</p><ol><li>Close every Claude program on this computer. <b>This ends any Claude chat that is open, including the one in VS Code.</b></li><li>Clear the saved Claude sign-in on this computer.</li><li>Check that Claude is really signed out.</li></ol><p>Your Amit login and your Claude account are not touched. Afterwards, press <b>Sign in to Claude</b>.</p>',
-      [['Reset', chResetGo, true], ['Cancel', function () { cePop(null); }]]);
-  }
-  async function chResetGo() {
-    cePop('Resetting...', '<p>Closing Claude and clearing its saved sign-in. This takes about 10 seconds.</p>', []);
-    var j = await claudeHere('claude-signout'); cePop(null);
-    renderClaudeHere(j && j.ok ? 'Reset done. Claude is signed out on this computer. Press Sign in to Claude when you are ready.' : ((j && j.plain) || 'Could not reset. Close Claude windows and try again.'));
   }
   /* after any sign-in the page ASKS CLAUDE CODE who is signed in and says so (never an assumption); a wrong account is one button away from switching again */
   async function chAfterSignIn() {
