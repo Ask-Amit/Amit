@@ -69,6 +69,10 @@ Log ($(if ($Resume) { 'reload continues with the updated script' } else { 'reloa
 
 try {
     if (-not $Resume) {
+        # 0. (2.64) hand the mouse and keyboard back cleanly if they are on another computer, so the other computer is never left waiting for a Helper that is about to stop
+        if (-not $DryRun) {
+            try { Invoke-RestMethod -Uri ("http://localhost:$Port/api/cross/do") -Method Post -Body '{"action":"handback"}' -ContentType 'text/plain' -TimeoutSec 6 -ErrorAction Stop | Out-Null; Log 'handed the mouse and keyboard back before stopping'; Start-Sleep -Milliseconds 900 } catch {}
+        }
         # 1. stop
         $procs = @()
         $procs += @(Get-Process -Name AmitBar -ErrorAction SilentlyContinue | ForEach-Object { ,@('bar', $_.Id) })

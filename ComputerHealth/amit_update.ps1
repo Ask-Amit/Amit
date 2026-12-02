@@ -189,6 +189,12 @@ try {
         if (Test-Path $p) { Copy-Item $p (Join-Path $backupDir $f.name) -Force; $had[$f.name] = $true } else { $had[$f.name] = $false }
     }
 
+    # 5a. (2.64) hand the mouse and keyboard back cleanly if they are on another computer: the swap restarts this helper, and the other computer must never be left waiting for it
+    if (-not $TestMode) {
+        try { Invoke-RestMethod -Uri ("http://localhost:$Port/api/cross/do") -Method Post -Body '{"action":"handback"}' -ContentType 'text/plain' -TimeoutSec 6 -ErrorAction Stop | Out-Null; Log 'mouse and keyboard handed back before the restart'; Start-Sleep -Milliseconds 900 }
+        catch { Log ('hand-back not needed or not available: ' + $_.Exception.Message) }
+    }
+
     # 5b. (2.61) Computer Health's background recording is running: stop it cleanly now (its watchers save the finished session), so nothing is cut off by the swap.
     #     It sets no "turned off" marker, so the new helper starts it again by itself. If this helper is too old to have the route, carry on: the swap leaves the recorders alone either way.
     if (-not $TestMode -and $pauseTracking) {

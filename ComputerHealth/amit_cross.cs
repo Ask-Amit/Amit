@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Net;
@@ -34,7 +35,13 @@ public static class AmitCross
     [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
     [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
     [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern int GetMessage(out XMSG m, IntPtr hwnd, uint min, uint max);
+    [DllImport("user32.dll")] static extern bool TranslateMessage(ref XMSG m);
+    [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref XMSG m);
+    [DllImport("user32.dll")] static extern bool PostThreadMessage(uint tid, uint msg, IntPtr w, IntPtr l);
     [StructLayout(LayoutKind.Sequential)] struct XPOINT { public int X; public int Y; }
+    [StructLayout(LayoutKind.Sequential)] struct XMSG { public IntPtr hwnd; public uint message; public IntPtr wParam; public IntPtr lParam; public uint time; public int px; public int py; }
 
     // ---------------------------------------------------------------- what is remembered
     class Pair
@@ -166,7 +173,8 @@ public static class AmitCross
 
     // ---------------------------------------------------------------- packets (same format as the prototype)
     static long lastTicks = 0;
-    static long NextSeq() { long t = DateTime.UtcNow.Ticks; if (t <= lastTicks) t = lastTicks + 1; lastTicks = t; return t; }
+    static readonly object seqLock = new object();
+    static long NextSeq() { lock (seqLock) { long t = DateTime.UtcNow.Ticks; if (t <= lastTicks) t = lastTicks + 1; lastTicks = t; return t; } }
     static string MacOf(byte[] key, string body)
     {
         using (HMACSHA256 h = new HMACSHA256(key))
@@ -324,6 +332,13 @@ public static class AmitCross
         return Status();
     }
 
+    // 2.64: hand the mouse and keyboard back cleanly (called by the updater and the reload just before the Helper restarts, so the other computer is never left waiting)
+    public static string HandBack()
+    {
+        handBackReq = true;
+        return "{\"ok\":true,\"handBack\":true}";
+    }
+
     public static string Remove(string id)
     {
         Load();
@@ -362,19 +377,31 @@ public static class AmitCross
 
     // state of the engine thread
     static UdpClient udp;
-    static Form cover;
     static HashSet<int> pressed = new HashSet<int>();
     static string lastClip = null;
     static long lastSeqIn = 0;
 
-    // leading
-    static bool leading;
+    // leading (read by the hook thread and the engine thread, so it is volatile)
+    static volatile bool leading;
     static Pair leadPair;
     static string leadSide;
     static bool gotAck;
     static DateTime lastPong = DateTime.UtcNow, lastPingOut = DateTime.UtcNow, cooldown = DateTime.MinValue;
     static double returnFrac = -1;
-    static bool quitCombo, ctrlDown, altDown;
+    static bool ctrlDown, altDown, shiftDown;
+    static volatile bool escapeQuit;            // Ctrl+Alt+Q: end the crossing and switch the engine off
+    static volatile bool handBackNow;           // Ctrl+Alt+Shift+M, or a request from the updater: end the crossing, keep the engine on
+    static volatile bool handBackReq;           // asked from outside (updater, reload): hand the mouse back cleanly, whichever side this computer is
+    static volatile bool swL, swR, swM;         // a press was swallowed: its release must be swallowed too, so the system never sees a release without its press
+    static DateTime leadStarted = DateTime.UtcNow;
+    static int mismatchCount;
+    // 2.64: the hooks live on a thread of their own that does nothing but pass input along. They only capture while the other computer has answered
+    // within the last 2 seconds, so even if the rest of the engine is stuck they let go by themselves and the person's mouse and keyboard come back.
+    static long lastContactTs = 0;
+    static readonly object sendLock = new object();
+    static Thread hookThread;
+    static uint hookThreadId;
+    static readonly ManualResetEvent hookReady = new ManualResetEvent(false);
     static IntPtr kbHook = IntPtr.Zero, msHook = IntPtr.Zero;
     static HookProc kbDel = new HookProc(KbProc);
     static HookProc msDel = new HookProc(MsProc);
@@ -385,6 +412,11 @@ public static class AmitCross
     static IPEndPoint recvFrom;
     static int overshoot;
     static DateTime lastLeaderPacket = DateTime.MinValue;
+    // 2.64: the "I am handing the mouse back" message is repeated until the leader confirms it (it was a single message; if it was lost the leader kept holding the mouse)
+    static string pendingLeavePayload = null;
+    static Pair pendingLeavePair;
+    static IPEndPoint pendingLeaveTo;
+    static DateTime pendingLeaveUntil = DateTime.MinValue, nextLeaveSend = DateTime.MinValue;
 
     static bool KeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
     static int Clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -441,7 +473,8 @@ public static class AmitCross
 
     static void SendTo(Pair p, IPEndPoint ep, string type, string payload)
     {
-        try { byte[] b = Build(type, payload, p.Keys); udp.Send(b, b.Length, ep); } catch { }
+        // building and sending under one lock keeps the numbers in the order the messages leave: two threads (the engine and the hooks) send, and the other side drops a message that arrives "older" than one it already took
+        lock (sendLock) { try { byte[] b = Build(type, payload, p.Keys); udp.Send(b, b.Length, ep); } catch { } }
     }
     static void SendLead(string type, string payload)
     {
@@ -557,10 +590,12 @@ public static class AmitCross
         catch (Exception ex) { Log("picture not received: " + ex.Message); }
     }
 
-    // the keyboard and mouse hooks, only while this computer is leading
+    // ---- the keyboard and mouse hooks (2.64: on their own thread; capture only while the other computer has answered in the last 2 seconds)
+    static bool Live() { return leading && (Stopwatch.GetTimestamp() - Interlocked.Read(ref lastContactTs)) < 2 * Stopwatch.Frequency; }
+
     static IntPtr KbProc(int code, IntPtr w, IntPtr l)
     {
-        if (code >= 0 && leading)
+        if (code >= 0)
         {
             int vk = Marshal.ReadInt32(l, 0), scan = Marshal.ReadInt32(l, 4), fl = Marshal.ReadInt32(l, 8);
             if ((fl & 0x10) == 0)
@@ -569,19 +604,26 @@ public static class AmitCross
                 bool up = (msg == 0x101 || msg == 0x105);
                 if (vk == 0xA2 || vk == 0xA3 || vk == 0x11) ctrlDown = !up;
                 if (vk == 0xA4 || vk == 0xA5 || vk == 0x12) altDown = !up;
-                if (!up && vk == 0x51 && ctrlDown && altDown) { quitCombo = true; return (IntPtr)1; }
-                SendLead("KEY", vk + "," + scan + "," + ((fl & 1) != 0 ? 1 : 0) + "," + (up ? 1 : 0));
-                return (IntPtr)1;
+                if (vk == 0xA0 || vk == 0xA1 || vk == 0x10) shiftDown = !up;
+                if (Live())
+                {
+                    // two keys that ALWAYS work, never sent across: Ctrl+Alt+Q ends the crossing and switches the engine off; Ctrl+Alt+Shift+M hands the mouse and keyboard back at once
+                    if (!up && vk == 0x51 && ctrlDown && altDown) { escapeQuit = true; return (IntPtr)1; }
+                    if (!up && vk == 0x4D && ctrlDown && altDown && shiftDown) { handBackNow = true; return (IntPtr)1; }
+                    SendLead("KEY", vk + "," + scan + "," + ((fl & 1) != 0 ? 1 : 0) + "," + (up ? 1 : 0));
+                    return (IntPtr)1;
+                }
             }
         }
         return CallNextHookEx(IntPtr.Zero, code, w, l);
     }
     static IntPtr MsProc(int code, IntPtr w, IntPtr l)
     {
-        if (code >= 0 && leading)
+        if (code >= 0)
         {
             int msg = w.ToInt32();
-            if (msg == 0x20A || msg == 0x20E)
+            bool live = Live();
+            if (live && (msg == 0x20A || msg == 0x20E))
             {
                 int delta = (short)((Marshal.ReadInt32(l, 8) >> 16) & 0xFFFF);
                 SendLead(msg == 0x20A ? "WHEEL" : "HWHEEL", delta.ToString());
@@ -591,9 +633,57 @@ public static class AmitCross
             if (msg == 0x201) { bt = "L"; bdown = true; } else if (msg == 0x202) { bt = "L"; }
             else if (msg == 0x204) { bt = "R"; bdown = true; } else if (msg == 0x205) { bt = "R"; }
             else if (msg == 0x207) { bt = "M"; bdown = true; } else if (msg == 0x208) { bt = "M"; }
-            if (bt != null) { SendLead(bdown ? "DOWN" : "UP", bt); return (IntPtr)1; }   // swallowed here, so the Helper's own Aurora/bar/menu on THIS computer never see them
+            if (bt != null)
+            {
+                if (live)
+                {
+                    if (bt == "L") swL = bdown; else if (bt == "R") swR = bdown; else swM = bdown;
+                    SendLead(bdown ? "DOWN" : "UP", bt);
+                    return (IntPtr)1;     // swallowed here, so the Helper's own Aurora/bar/menu on THIS computer never see them
+                }
+                // not capturing any more (handing back, or the other side went quiet): a press that was swallowed still has its RELEASE swallowed,
+                // so Windows and the Helper never see a release without its press (that confused the Helper's mouse handling after a hand-back)
+                if (!bdown)
+                {
+                    if (bt == "L" && swL) { swL = false; return (IntPtr)1; }
+                    if (bt == "R" && swR) { swR = false; return (IntPtr)1; }
+                    if (bt == "M" && swM) { swM = false; return (IntPtr)1; }
+                }
+            }
         }
         return CallNextHookEx(IntPtr.Zero, code, w, l);
+    }
+
+    static void HookMain()
+    {
+        hookThreadId = GetCurrentThreadId();
+        IntPtr kh = SetWindowsHookEx(13, kbDel, GetModuleHandle(null), 0);
+        IntPtr mh = SetWindowsHookEx(14, msDel, GetModuleHandle(null), 0);
+        kbHook = kh; msHook = mh;
+        hookReady.Set();
+        if (kh == IntPtr.Zero || mh == IntPtr.Zero)
+        {
+            if (kh != IntPtr.Zero) UnhookWindowsHookEx(kh);
+            if (mh != IntPtr.Zero) UnhookWindowsHookEx(mh);
+            return;
+        }
+        XMSG m;
+        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref m); DispatchMessage(ref m); }
+        UnhookWindowsHookEx(kh); UnhookWindowsHookEx(mh);
+    }
+    static void StartHooks()
+    {
+        hookReady.Reset(); kbHook = IntPtr.Zero; msHook = IntPtr.Zero;
+        hookThread = new Thread(HookMain); hookThread.IsBackground = true; hookThread.Name = "AmitCrossHooks";
+        hookThread.Start();
+        hookReady.WaitOne(1500);
+    }
+    static void StopHooks()
+    {
+        uint id = hookThreadId; Thread t = hookThread;
+        if (id != 0) PostThreadMessage(id, 0x0012, IntPtr.Zero, IntPtr.Zero);
+        if (t != null) { try { t.Join(1500); } catch { } }
+        kbHook = IntPtr.Zero; msHook = IntPtr.Zero; hookThread = null; hookThreadId = 0;
     }
 
     static void StopLeading(Rectangle scr, double frac, bool sendRelease)
@@ -601,12 +691,30 @@ public static class AmitCross
         if (!leading) return;
         leading = false; returnFrac = -1;
         if (sendRelease) SendLead("RELEASE", "");
-        if (kbHook != IntPtr.Zero) { UnhookWindowsHookEx(kbHook); kbHook = IntPtr.Zero; }
-        if (msHook != IntPtr.Zero) { UnhookWindowsHookEx(msHook); msHook = IntPtr.Zero; }
-        try { cover.Hide(); Cursor.Show(); } catch { }
+        // a button that was swallowed on its way down: give its release a moment to arrive (and be swallowed) before the hooks go
+        for (int i = 0; i < 40 && (swL || swR || swM); i++) Thread.Sleep(20);
+        StopHooks();
+        swL = false; swR = false; swM = false;
         if (frac >= 0) PlaceAt(leadSide, frac, scr, 3);
         stateWord = "idle"; stateNote = "";
         Thread.Sleep(250);
+    }
+
+    // hand the mouse back to the leader and keep saying so until it confirms (a single message could be lost)
+    static void BeginLeave(Pair p, IPEndPoint to, double frac)
+    {
+        pendingLeavePair = p; pendingLeaveTo = to; pendingLeavePayload = Inv(frac);
+        pendingLeaveUntil = DateTime.UtcNow.AddSeconds(3); nextLeaveSend = DateTime.UtcNow.AddMilliseconds(300);
+        SendTo(p, to, "LEAVE", pendingLeavePayload);
+    }
+
+    // the receiving computer moves the pointer with an ABSOLUTE mouse event, not SetCursorPos: it is a real mouse move that programs (and the Helper's Aurora ring,
+    // which lights the wedge under the pointer) are told about, and it is not made faster or slower by the pointer-speed setting
+    static void MovePointerTo(int x, int y, Rectangle scr)
+    {
+        int w = Math.Max(1, scr.Width - 1), h = Math.Max(1, scr.Height - 1);
+        int ax = (int)((x - scr.Left) * 65535.0 / w), ay = (int)((y - scr.Top) * 65535.0 / h);
+        mouse_event(0x8001u, ax, ay, 0, UIntPtr.Zero);     // MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE
     }
 
     static void Loop()
@@ -615,8 +723,6 @@ public static class AmitCross
         try { udp = new UdpClient(); udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true); udp.Client.Bind(new IPEndPoint(IPAddress.Any, PORT)); udp.EnableBroadcast = true; try { udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { } }
         catch (Exception ex) { stateWord = "off"; stateNote = "could not open the network port: " + ex.Message; Log(stateNote); return; }
         Thread tcpThread = new Thread(TcpLoop); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
-        cover = new Form();
-        cover.FormBorderStyle = FormBorderStyle.None; cover.StartPosition = FormStartPosition.Manual; cover.TopMost = true; cover.ShowInTaskbar = false; cover.Opacity = 0.02; cover.BackColor = Color.Black;
         stateWord = "idle"; stateNote = "";
         DateTime nextHello = DateTime.MinValue, nextHouse = DateTime.MinValue;
         int cx = 0, cy = 0;
@@ -627,8 +733,22 @@ public static class AmitCross
             try
             {
                 Rectangle scr = Screen.PrimaryScreen.Bounds;
-                cover.Bounds = scr; cx = scr.Left + scr.Width / 2; cy = scr.Top + scr.Height / 2;
+                cx = scr.Left + scr.Width / 2; cy = scr.Top + scr.Height / 2;
                 Application.DoEvents();
+
+                // asked from outside (the updater before it restarts the Helper, the reload): hand the mouse back cleanly, whichever side this computer is
+                if (handBackReq)
+                {
+                    handBackReq = false;
+                    if (receiving) { BeginLeave(recvPair, recvFrom, 0.5); receiving = false; ReleaseAll(); stateWord = "idle"; stateNote = ""; Log("handed the mouse back on request"); }
+                    else if (leading) handBackNow = true;
+                }
+                // keep telling the leader we handed the mouse back until it confirms
+                if (pendingLeavePayload != null)
+                {
+                    if (DateTime.UtcNow > pendingLeaveUntil) pendingLeavePayload = null;
+                    else if (DateTime.UtcNow >= nextLeaveSend) { SendTo(pendingLeavePair, pendingLeaveTo, "LEAVE", pendingLeavePayload); nextLeaveSend = DateTime.UtcNow.AddMilliseconds(300); }
+                }
 
                 // a picture that arrived from the other computer goes onto this computer's clipboard (it must be done on this STA thread)
                 Bitmap pi = null;
@@ -697,15 +817,19 @@ public static class AmitCross
                             while (DateTime.UtcNow < until && !gotAck) { while (udp.Client.Available > 0) { IPEndPoint f2 = new IPEndPoint(IPAddress.Any, 0); byte[] d2; try { d2 = udp.Receive(ref f2); } catch { break; } HandlePacket(d2, f2, scr); } Thread.Sleep(8); }
                             if (gotAck)
                             {
-                                kbHook = SetWindowsHookEx(13, kbDel, GetModuleHandle(null), 0);
-                                msHook = SetWindowsHookEx(14, msDel, GetModuleHandle(null), 0);
-                                if (kbHook == IntPtr.Zero) { SendLead("RELEASE", ""); Log("could not capture the keyboard"); cooldown = DateTime.UtcNow.AddSeconds(5); }
+                                // 2.64: the clipboard goes FIRST, before anything is captured, so a slow clipboard can never hold the person's mouse and keyboard
+                                try { SendClip(leadPair, new IPEndPoint(leadPair.Ip, PORT)); } catch { }
+                                StartHooks();
+                                if (kbHook == IntPtr.Zero || msHook == IntPtr.Zero) { StopHooks(); SendLead("RELEASE", ""); Log("could not capture the keyboard and mouse"); cooldown = DateTime.UtcNow.AddSeconds(5); }
                                 else
                                 {
-                                    leading = true; lastPong = DateTime.UtcNow; lastPingOut = DateTime.UtcNow; returnFrac = -1; quitCombo = false; ctrlDown = false; altDown = false;
-                                    cover.Show(); Cursor.Hide(); SetCursorPos(cx, cy);
+                                    returnFrac = -1; escapeQuit = false; handBackNow = false; ctrlDown = false; altDown = false; shiftDown = false; swL = false; swR = false; swM = false;
+                                    lastPong = DateTime.UtcNow; lastPingOut = DateTime.UtcNow; leadStarted = DateTime.UtcNow; mismatchCount = 0;
+                                    Interlocked.Exchange(ref lastContactTs, Stopwatch.GetTimestamp());
+                                    leading = true;
+                                    SetCursorPos(cx, cy);
                                     stateWord = "leading"; stateNote = "mouse and keyboard are on " + target.Peer;
-                                    SendClip(leadPair, new IPEndPoint(leadPair.Ip, PORT));
+                                    Log("capturing: the mouse and keyboard are on " + target.Peer);
                                 }
                             }
                             else { PlaceAt(Opposite(target.Side), EdgeFrac(target.Side, p, scr), scr, 40); cooldown = DateTime.UtcNow.AddSeconds(5); }
@@ -717,20 +841,20 @@ public static class AmitCross
                 }
 
                 // ---- leading
-                if (quitCombo) { StopLeading(scr, 0.5, true); quitCombo = false; lock (sync) { enabled = false; } Save(); stopFlag = true; continue; }
+                if (escapeQuit) { StopLeading(scr, 0.5, true); escapeQuit = false; Log("Ctrl+Alt+Q: crossing ended and the engine switched off"); lock (sync) { enabled = false; } Save(); stopFlag = true; continue; }
+                if (handBackNow) { handBackNow = false; StopLeading(scr, 0.5, true); Log("mouse and keyboard handed back (emergency keys or a restart is coming)"); continue; }
                 if (returnFrac >= 0) { StopLeading(scr, returnFrac, false); continue; }
                 if ((DateTime.UtcNow - lastPong).TotalMilliseconds > 3000) { StopLeading(scr, 0.5, false); Log("lost contact, mouse is back here"); continue; }
                 GetCursorPos(out p);
                 int dx = p.X - cx, dy = p.Y - cy;
                 if (dx != 0 || dy != 0) { SetCursorPos(cx, cy); SendLead("MOVE", dx + "," + dy); }
-                if ((DateTime.UtcNow - lastPingOut).TotalMilliseconds > 1000) { SendLead("PING", myName); lastPingOut = DateTime.UtcNow; }
+                if ((DateTime.UtcNow - lastPingOut).TotalMilliseconds > 500) { SendLead("PING", myName); lastPingOut = DateTime.UtcNow; }      // twice a second: one lost message can never drop the capture (the window is 2 seconds)
                 Thread.Sleep(2);
             }
             catch (Exception ex) { Log("loop error: " + ex.Message); Thread.Sleep(200); }
         }
         try { if (leading) StopLeading(Screen.PrimaryScreen.Bounds, 0.5, true); } catch { }
-        try { if (receiving) { receiving = false; ReleaseAll(); } } catch { }
-        try { cover.Close(); } catch { }
+        try { if (receiving) { SendTo(recvPair, recvFrom, "LEAVE", "0.5"); receiving = false; ReleaseAll(); } } catch { }
         try { udp.Close(); } catch { }
         stateWord = enabled ? "idle" : "off";
         Log("engine stopped");
@@ -774,17 +898,32 @@ public static class AmitCross
         if (seq <= lastSeqIn && type != "PING") return;
         if (type != "PING") lastSeqIn = seq;
         hit.LastSeen = DateTime.UtcNow; hit.Ip = from.Address;
+        if (leading && hit == leadPair) Interlocked.Exchange(ref lastContactTs, Stopwatch.GetTimestamp());     // the other computer is alive: the hooks may keep capturing for 2 more seconds
 
-        if (type == "PING") { SendTo(hit, from, "PONG", "ok|" + hit.Expires + "|" + (hit.Session ? "1" : "0")); return; }
+        // 2.64: every answer also says whether THIS computer believes it is being controlled by that peer (4th field)
+        if (type == "PING") { SendTo(hit, from, "PONG", "ok|" + hit.Expires + "|" + (hit.Session ? "1" : "0") + "|" + (receiving && recvPair == hit ? "1" : "0")); return; }
         if (type == "PONG")
         {
             lastPong = DateTime.UtcNow;
             string[] pp = payload.Split('|');
             if (!hit.Confirmed && pp.Length >= 3 && pp[0] == "ok") { long.TryParse(pp[1], out hit.Expires); hit.Session = pp[2] == "1"; hit.Confirmed = true; Save(); Log("guest pairing confirmed by " + hit.Peer); }
+            // a mismatch: this computer is holding the mouse and keyboard but the other one says it is NOT being controlled (its hand-back message was lost, or it ended on its own).
+            // Two such answers in a row and the mouse and keyboard come back at once instead of waiting for the other side to go quiet.
+            if (leading && leadPair == hit && pp.Length >= 4 && (DateTime.UtcNow - leadStarted).TotalSeconds > 2)
+            {
+                if (pp[3] == "1") mismatchCount = 0;
+                else if (++mismatchCount >= 2) { returnFrac = 0.5; Log("the other computer says it is not being controlled: taking the mouse and keyboard back"); }
+            }
             return;
         }
         if (type == "ACK") { gotAck = true; lastPong = DateTime.UtcNow; return; }
-        if (type == "LEAVE") { if (leading && leadPair == hit) returnFrac = ParseD(payload); return; }
+        if (type == "LEAVE")
+        {
+            SendTo(hit, from, "LEAVEACK", "");                 // always confirm, even if this side already let go
+            if (leading && leadPair == hit) returnFrac = ParseD(payload);
+            return;
+        }
+        if (type == "LEAVEACK") { pendingLeavePayload = null; return; }
         if (type == "CLIP") { SetClip(payload); return; }
 
         // everything below means "the peer is controlling THIS computer"
@@ -813,11 +952,11 @@ public static class AmitCross
             if (overshoot > 25)
             {
                 receiving = false; overshoot = 0; ReleaseAll();
-                SendTo(hit, recvFrom, "LEAVE", Inv(EdgeFrac(entrySide, p, scr)));
-                SendClip(hit, recvFrom);
+                BeginLeave(hit, recvFrom, EdgeFrac(entrySide, p, scr));      // repeated until the leader confirms it
                 stateWord = "idle"; stateNote = "";
+                SendClip(hit, recvFrom);                                      // after the hand-back message, so a slow clipboard never delays it
             }
-            else SetCursorPos(Clamp(p.X + dx, scr.Left, scr.Right - 1), Clamp(p.Y + dy, scr.Top, scr.Bottom - 1));
+            else MovePointerTo(Clamp(p.X + dx, scr.Left, scr.Right - 1), Clamp(p.Y + dy, scr.Top, scr.Bottom - 1), scr);
         }
         else if (type == "DOWN") ClickButton(payload, true);
         else if (type == "UP") ClickButton(payload, false);

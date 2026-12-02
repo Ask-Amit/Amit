@@ -1,14 +1,14 @@
 ﻿{
     "manifestFormat":  1,
-    "helperVersion":  "2.63",
+    "helperVersion":  "2.64",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T23:12:35Z",
-    "notes":  "2.63: the updater can no longer freeze (time limits, two addresses, and a stuck earlier update is replaced). 2.62: pictures follow the mouse to your other computer too.",
+    "generated":  "2026-12-01T23:32:32Z",
+    "notes":  "2.64: the mouse and keyboard can never be lost on the other computer (hand-back is confirmed, capture lets go by itself, Ctrl+Alt+Q and Ctrl+Alt+Shift+M always work), and the Aurora ring lights the wedge under the pointer on the other computer. 2.63: the updater cannot freeze.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "140ff902a1417f11d24768432333f6e99f9a6e2347e9a329836aedfddd57c8cb",
-                      "bytes":  276812
+                      "sha256":  "4a4431228f9b9213b30cc995fe01a260a2df5040eb52b1448459d8aa6f2719e9",
+                      "bytes":  276920
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "b184c0f18b789019409a8b6a157c176bdc4b210f21ac1f090217146a3e59a670",
-                      "bytes":  796605
+                      "sha256":  "db1f36f30f28794ceb268fa4810dbf0e98e049afcf377cf0728e1e8f30eb75f9",
+                      "bytes":  797778
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -87,13 +87,13 @@
                   },
                   {
                       "name":  "amit_update.ps1",
-                      "sha256":  "fc0746ba4bb41c75c1a580f7aa5fd669826b0d8bcecc45e6ca4457aad1248df7",
-                      "bytes":  18245
+                      "sha256":  "c09c034d4e7ef84ae293823289c80c1ab8ba0b3cb246cbea6a295c2b4ab37571",
+                      "bytes":  18825
                   },
                   {
                       "name":  "amit_reload.ps1",
-                      "sha256":  "b66a1c28d61846924e4577373a943d1c71423de3c03a1860e727149444f74c43",
-                      "bytes":  9552
+                      "sha256":  "88bbd93b05b17a9b62d2293638f20e5ce378fd21aa13239559e1ff72a00cc0fc",
+                      "bytes":  10056
                   },
                   {
                       "name":  "amit_crash_check.ps1",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "cc7a848df7e722110eb297814c7dcc93d743dc122960c8bc0a6b9d573d2071ff",
-                      "bytes":  43576
+                      "sha256":  "6028810534269565d922208f2f8425fa216fffaf0fe2df6ad4195c014bb4f25a",
+                      "bytes":  53281
                   },
                   {
                       "name":  "AmitBar.cs",
