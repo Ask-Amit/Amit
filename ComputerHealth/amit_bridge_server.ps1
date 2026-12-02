@@ -2268,6 +2268,8 @@ try {
                         elseif ($crAct -eq 'accept') { Send-JsonRaw $response ([AmitCross]::AcceptCode([string]$crReq['peer'], [string]$crReq['code'], [string]$crReq['side'])) }
                         elseif ($crAct -eq 'remove') { Send-JsonRaw $response ([AmitCross]::Remove([string]$crReq['id'])) }
                         elseif ($crAct -eq 'handback') { Send-JsonRaw $response ([AmitCross]::HandBack()) }
+                        elseif ($crAct -eq 'viewstart') { Send-JsonRaw $response ([AmitCross]::ViewStart([string]$crReq['peer'])) }
+                        elseif ($crAct -eq 'viewstop') { Send-JsonRaw $response ([AmitCross]::ViewStop()) }
                         else { Send-JsonRaw $response '{"ok":false,"error":"unknown action"}' 400 }
                     } catch { Send-JsonRaw $response '{"ok":false,"error":"could not do that"}' }
                 }

@@ -267,7 +267,7 @@ public static class AmitCross
                 if (!first) sb.Append(","); first = false;
                 sb.Append("\"" + J(kv.Key) + "\"");
             }
-            sb.Append("]}");
+            sb.Append("],\"viewing\":\"" + J(viewingPeer) + "\",\"viewedBy\":\"" + J(beingViewedPair != null ? viewedBy : "") + "\"}");
         }
         return sb.ToString();
     }
@@ -368,6 +368,7 @@ public static class AmitCross
     {
         stopFlag = true;
         Log("stopping: " + why);
+        try { ViewEnd(true); beingViewedPair = null; } catch { }
         Thread t = engine;
         if (t != null && t.IsAlive) { try { t.Join(2500); } catch { } }
         stateWord = "off"; stateNote = why;
@@ -573,8 +574,9 @@ public static class AmitCross
                 int len = BitConverter.ToInt32(ReadN(ns, 4), 0);
                 if (len <= 0 || len > 40 * 1024 * 1024) return;
                 byte[] data = ReadN(ns, len);
-                string type = "", payload = ""; long seq = 0; bool ok = false;
-                lock (sync) { foreach (Pair x in pairs) { if (Open(data, x.Keys, out type, out seq, out payload)) { ok = true; break; } } }
+                string type = "", payload = ""; long seq = 0; bool ok = false; Pair hitp = null;
+                lock (sync) { foreach (Pair x in pairs) { if (Open(data, x.Keys, out type, out seq, out payload)) { ok = true; hitp = x; break; } } }
+                if (ok && type == "SCR") { HandleScr(hitp, payload, seq); return; }       // 2.67: a picture of the other computer's screen
                 if (!ok || type != "IMG") return;             // nothing is looked at until the signature and the decryption check out
                 if (seq <= lastImgSeq) return;
                 lastImgSeq = seq;
@@ -588,6 +590,282 @@ public static class AmitCross
             }
         }
         catch (Exception ex) { Log("picture not received: " + ex.Message); }
+    }
+
+    // ---------------------------------------------------------------- 2.67 VIEW SCREEN (Ryan, 2026-12-01)
+    // The computer that may LEAD asks to see the other computer's screens. The other computer (only if its pairing allows being controlled, so a guest
+    // pairing works one way) sends one picture per monitor over the same secured connection (TCP 48732, type SCR), a few times a second, for as long as the
+    // request is repeated (every 2 seconds). Each monitor of the other computer opens here as its own window; double-click a window for full screen (put it on a
+    // second monitor for a dual-monitor feel). The mouse crossing then controls that computer. The watched computer shows a red bar the whole time.
+    // Not captured by Windows: the lock screen, password screen and permission prompts. Protected video may come out black.
+    const int VIEWMAXW = 1600;
+    static readonly object viewLock = new object();
+    static string viewingPeer = "";                 // THIS computer is watching that computer
+    static Pair viewPair; static IPAddress viewIp;
+    static volatile bool viewAskStop;
+    static readonly Dictionary<int, ViewForm> viewForms = new Dictionary<int, ViewForm>();
+    static long lastScrSeq = 0;
+    static Pair beingViewedPair; static IPAddress beingViewedIp;   // THIS computer is being watched by that computer
+    static string viewedBy = "";
+    static long viewLastReqTicks = 0;
+    static Thread viewSend;
+    static bool badgeUp = false;
+
+    public static string ViewStart(string peer)
+    {
+        Load();
+        if (!enabled) return "{\"ok\":false,\"reason\":\"switch My Computers on first\"}";
+        Pair p = null;
+        lock (sync) { foreach (Pair x in pairs) if (x.Peer == peer && x.Role != "receive" && x.Confirmed) p = x; }
+        if (p == null) return "{\"ok\":false,\"reason\":\"this computer cannot look at that one (it is not paired, or the pairing only lets that computer look at this one)\"}";
+        if (p.Ip == null) return "{\"ok\":false,\"reason\":\"that computer has not answered yet; wait a few seconds and try again\"}";
+        ViewEnd(true);
+        viewPair = p; viewIp = p.Ip; viewingPeer = p.Peer; viewAskStop = false;
+        Thread t = new Thread(ViewAskLoop); t.IsBackground = true; t.Start();
+        Log("view screen: asking " + p.Peer + " for its screens");
+        return Status();
+    }
+    public static string ViewStop() { ViewEnd(true); return Status(); }
+
+    static void ViewEnd(bool tell)
+    {
+        viewAskStop = true;
+        Pair p = viewPair; IPAddress ip = viewIp;
+        viewingPeer = ""; viewPair = null;
+        if (tell && p != null && ip != null) SendTo(p, new IPEndPoint(ip, PORT), "VIEW", "stop");
+        List<ViewForm> fs;
+        lock (viewForms) { fs = new List<ViewForm>(viewForms.Values); viewForms.Clear(); }
+        foreach (ViewForm f in fs) { if (f != null) f.CloseFromEngine(); }
+    }
+
+    static void ViewAskLoop()
+    {
+        while (!viewAskStop && !stopFlag)
+        {
+            Pair p = viewPair; IPAddress ip = viewIp;
+            if (p == null || ip == null) break;
+            SendTo(p, new IPEndPoint(ip, PORT), "VIEW", "start");
+            for (int i = 0; i < 20 && !viewAskStop; i++) Thread.Sleep(100);
+        }
+    }
+
+    // the watched computer: a request arrived (already authenticated, and this pairing allows being controlled)
+    static void HandleViewRequest(Pair hit, IPEndPoint from, string payload)
+    {
+        if (payload == "stop") { if (beingViewedPair == hit) beingViewedPair = null; return; }
+        if (payload != "start") return;
+        Interlocked.Exchange(ref viewLastReqTicks, DateTime.UtcNow.Ticks);
+        lock (viewLock)
+        {
+            beingViewedPair = hit; beingViewedIp = from.Address; viewedBy = hit.Peer;
+            if (viewSend != null && viewSend.IsAlive) return;
+            viewSend = new Thread(ViewSendLoop); viewSend.IsBackground = true; viewSend.Start();
+        }
+        Log("view screen: " + hit.Peer + " is looking at this computer's screens");
+    }
+
+    static void ViewSendLoop()
+    {
+        ShowViewBadge();
+        Dictionary<int, string> lastHash = new Dictionary<int, string>();
+        Dictionary<int, DateTime> lastSent = new Dictionary<int, DateTime>();
+        int fails = 0;
+        try
+        {
+            while (!stopFlag && beingViewedPair != null && (DateTime.UtcNow.Ticks - Interlocked.Read(ref viewLastReqTicks)) < 6 * TimeSpan.TicksPerSecond)
+            {
+                Pair p = beingViewedPair; IPAddress ip = beingViewedIp;
+                if (p == null || ip == null) break;
+                bool still; lock (sync) { still = pairs.Contains(p); }
+                if (!still) break;                                   // the pairing ended (a guest code ran out): the looking ends with it
+                Screen[] all = Screen.AllScreens;
+                for (int i = 0; i < all.Length && fails < 5; i++)
+                {
+                    byte[] jpg = CaptureScreenJpeg(all[i]);
+                    if (jpg == null) continue;
+                    string h; using (MD5 md = MD5.Create()) { h = Hex(md.ComputeHash(jpg)); }
+                    string prev; DateTime at;
+                    if (lastHash.TryGetValue(i, out prev) && prev == h && lastSent.TryGetValue(i, out at) && (DateTime.UtcNow - at).TotalSeconds < 3) continue;   // unchanged: nothing to send
+                    lastHash[i] = h; lastSent[i] = DateTime.UtcNow;
+                    Rectangle b = all[i].Bounds;
+                    string pl = i + "|" + all.Length + "|" + b.Width + "|" + b.Height + "|" + (all[i].Primary ? "1" : "0") + "|" + Convert.ToBase64String(jpg);
+                    if (SendScr(p, ip, pl)) fails = 0; else fails++;
+                }
+                if (fails >= 5) { Log("view screen: stopped, the pictures are not arriving at the other computer"); break; }
+                Thread.Sleep(250);
+            }
+        }
+        catch (Exception ex) { Log("view screen error: " + ex.Message); }
+        finally { beingViewedPair = null; Log("view screen: no longer being looked at"); }
+    }
+
+    static bool SendScr(Pair p, IPAddress ip, string payload)
+    {
+        try
+        {
+            byte[] pkt = Build("SCR", payload, p.Keys);
+            using (TcpClient c = new TcpClient())
+            {
+                c.SendTimeout = 3000;
+                IAsyncResult ar = c.BeginConnect(ip, TCPPORT, null, null);
+                if (!ar.AsyncWaitHandle.WaitOne(3000)) return false;
+                c.EndConnect(ar);
+                NetworkStream ns = c.GetStream();
+                byte[] len = BitConverter.GetBytes(pkt.Length);
+                ns.Write(len, 0, 4); ns.Write(pkt, 0, pkt.Length); ns.Flush();
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // one monitor as a JPEG, scaled down to at most VIEWMAXW wide, with the pointer drawn in (a screen capture has no pointer)
+    static byte[] CaptureScreenJpeg(Screen s)
+    {
+        try
+        {
+            Rectangle b = s.Bounds;
+            if (b.Width < 1 || b.Height < 1) return null;
+            using (Bitmap full = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb))
+            {
+                using (Graphics g = Graphics.FromImage(full))
+                {
+                    g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size, CopyPixelOperation.SourceCopy);
+                    try { Point pt = Cursor.Position; if (b.Contains(pt)) Cursors.Arrow.Draw(g, new Rectangle(pt.X - b.X, pt.Y - b.Y, 24, 24)); } catch { }
+                }
+                int w = Math.Min(VIEWMAXW, b.Width); int hg = (int)((long)b.Height * w / b.Width);
+                using (Bitmap small = new Bitmap(w, hg, PixelFormat.Format24bppRgb))
+                {
+                    using (Graphics g2 = Graphics.FromImage(small)) { g2.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear; g2.DrawImage(full, 0, 0, w, hg); }
+                    ImageCodecInfo jc = null;
+                    foreach (ImageCodecInfo ci in ImageCodecInfo.GetImageEncoders()) if (ci.MimeType == "image/jpeg") jc = ci;
+                    if (jc == null) return null;
+                    using (EncoderParameters ep = new EncoderParameters(1))
+                    {
+                        ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 55L);
+                        using (MemoryStream ms = new MemoryStream()) { small.Save(ms, jc, ep); return ms.ToArray(); }
+                    }
+                }
+            }
+        }
+        catch { return null; }
+    }
+
+    // the watching computer: a picture arrived over TCP (already authenticated by HandleTcp, from the pair it is watching)
+    static void HandleScr(Pair from, string payload, long seq)
+    {
+        if (viewPair == null || from != viewPair) return;
+        if (seq <= lastScrSeq) return;
+        lastScrSeq = seq;
+        string[] f = payload.Split(new char[] { '|' }, 6);
+        if (f.Length != 6) return;
+        int idx, count, w, h;
+        if (!int.TryParse(f[0], out idx) || !int.TryParse(f[1], out count) || !int.TryParse(f[2], out w) || !int.TryParse(f[3], out h)) return;
+        if (idx < 0 || idx > 15 || count < 1 || count > 16 || w < 1 || h < 1) return;
+        Bitmap bmp;
+        using (MemoryStream ms = new MemoryStream(Convert.FromBase64String(f[5]))) { using (Bitmap tmp = new Bitmap(ms)) { bmp = new Bitmap(tmp); } }
+        ViewForm vf = null; bool make = false;
+        lock (viewForms)
+        {
+            if (viewAskStop) { bmp.Dispose(); return; }
+            if (!viewForms.TryGetValue(idx, out vf)) { viewForms[idx] = null; make = true; }
+        }
+        if (make)
+        {
+            string peer = viewingPeer; bool primary = f[4] == "1";
+            Bitmap first = bmp;
+            Thread t = new Thread(delegate()
+            {
+                ViewForm nf = new ViewForm(idx, count, peer, w, h, primary);
+                lock (viewForms) { if (viewAskStop) { first.Dispose(); nf.Dispose(); return; } viewForms[idx] = nf; }     // the looking ended while this window was being made
+                nf.SetFrame(first);
+                Application.Run(nf);
+            });
+            t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
+            return;
+        }
+        if (vf == null) { bmp.Dispose(); return; }                   // its window is still opening: this picture is dropped, the next one follows
+        vf.SetFrame(bmp);
+    }
+
+    static void ShowViewBadge()
+    {
+        lock (viewLock) { if (badgeUp) return; badgeUp = true; }
+        Thread t = new Thread(delegate() { try { Application.Run(new ViewBadgeForm("This screen is being viewed from " + viewedBy)); } catch { lock (viewLock) { badgeUp = false; } } });
+        t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
+    }
+
+    // a red bar at the top of the watched computer: nobody is ever looked at in secret. It closes itself when the looking ends.
+    class ViewBadgeForm : Form
+    {
+        readonly System.Windows.Forms.Timer tick;
+        public ViewBadgeForm(string text)
+        {
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(176, 32, 32); Size = new Size(440, 30);
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y);
+            Label l = new Label(); l.Text = text; l.ForeColor = Color.White; l.Font = new Font("Segoe UI", 10f, FontStyle.Bold); l.Dock = DockStyle.Fill; l.TextAlign = ContentAlignment.MiddleCenter;
+            Controls.Add(l);
+            tick = new System.Windows.Forms.Timer(); tick.Interval = 1000;
+            tick.Tick += delegate { if (beingViewedPair == null) { tick.Stop(); Close(); } };
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override void OnShown(EventArgs e) { base.OnShown(e); tick.Start(); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { try { tick.Stop(); tick.Dispose(); } catch { } lock (viewLock) { badgeUp = false; } base.OnFormClosed(e); }
+    }
+
+    // one window per monitor of the other computer
+    class ViewForm : Form
+    {
+        readonly int idx;
+        readonly object frameLock = new object();
+        Bitmap frame;
+        bool full; Rectangle savedBounds; FormBorderStyle savedStyle;
+        public ViewForm(int index, int total, string peer, int w, int h, bool primary)
+        {
+            idx = index;
+            Text = "Screen " + (index + 1) + " of " + total + " on " + peer + (primary ? " (main screen)" : "");
+            DoubleBuffered = true; BackColor = Color.Black; StartPosition = FormStartPosition.CenterScreen; KeyPreview = true;
+            int cw = Math.Min(960, w); ClientSize = new Size(cw, Math.Max(120, (int)((long)h * cw / w)));
+            savedStyle = FormBorderStyle;
+        }
+        public void SetFrame(Bitmap b)
+        {
+            lock (frameLock) { Bitmap old = frame; frame = b; if (old != null) old.Dispose(); }
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(delegate { Invalidate(); })); } catch { }
+        }
+        bool byEngine;
+        public void CloseFromEngine()
+        {
+            byEngine = true;
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(delegate { Close(); })); } catch { }
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            lock (frameLock)
+            {
+                if (frame == null) return;
+                float sc = Math.Min((float)ClientSize.Width / frame.Width, (float)ClientSize.Height / frame.Height);
+                int dw = (int)(frame.Width * sc), dh = (int)(frame.Height * sc);
+                e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+                e.Graphics.DrawImage(frame, (ClientSize.Width - dw) / 2, (ClientSize.Height - dh) / 2, dw, dh);
+            }
+        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
+        protected override void OnDoubleClick(EventArgs e) { base.OnDoubleClick(e); ToggleFull(); }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape && full) ToggleFull(); }
+        void ToggleFull()
+        {
+            if (!full) { savedBounds = Bounds; savedStyle = FormBorderStyle; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; Bounds = Screen.FromControl(this).Bounds; full = true; }
+            else { FormBorderStyle = savedStyle; Bounds = savedBounds; full = false; }
+        }
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            bool none; lock (viewForms) { ViewForm me; if (viewForms.TryGetValue(idx, out me) && me == this) viewForms.Remove(idx); none = viewForms.Count == 0; }
+            lock (frameLock) { if (frame != null) { frame.Dispose(); frame = null; } }
+            if (none && !byEngine && !viewAskStop) ThreadPool.QueueUserWorkItem(delegate(object o) { ViewEnd(true); });     // the last window was closed: stop looking
+            base.OnFormClosed(e);
+        }
     }
 
     // ---- the keyboard and mouse hooks (2.64: on their own thread; capture only while the other computer has answered in the last 2 seconds)
@@ -929,7 +1207,8 @@ public static class AmitCross
         if (type == "CLIP") { SetClip(payload); return; }
 
         // everything below means "the peer is controlling THIS computer"
-        if (hit.Role == "lead") return;                       // a pairing where this computer only leads never accepts input
+        if (hit.Role == "lead") return;                       // a pairing where this computer only leads never accepts input (nor lets its screen be looked at)
+        if (type == "VIEW") { HandleViewRequest(hit, from, payload); return; }
         if (type == "ENTER")
         {
             if (leading) return;

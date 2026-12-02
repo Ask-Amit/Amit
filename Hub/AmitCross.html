@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Computers</title>
-<!-- AmitCross.html v1.01 (2026-12-01; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
+<!-- AmitCross.html v1.02 (2026-12-01; v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
      The Hub (the parent page) holds the login and the database; this page asks it for the person's row (messages tagged amitCross) and talks to the Helper on THIS computer at localhost:8710. -->
 <style>
   :root{--gold:#c9a84c;--ink:#e9e4d6;--muted:#9a9484;--card:rgba(255,255,255,.05);--line:rgba(201,168,76,.28);--ok:#6cc08b;--bad:#e07a6a}
@@ -105,6 +105,7 @@
   <h3>Connected now</h3>
   <table><thead><tr><th></th><th>Computer</th><th>How</th><th>Ends</th><th></th></tr></thead><tbody id="list"></tbody></table>
   <div class="note" id="none">Nothing is connected yet.</div>
+  <div class="msg" id="msgV"></div>
 </div>
 
 <script>
@@ -198,6 +199,16 @@ function toggleMain(){
   });
 }
 function stopOne(id){ hp('/api/cross/do',{action:'remove',id:id}).then(refresh); }
+// v1.02: View screen. Each monitor of the other computer opens as its own window here (double-click one for full screen, on a second monitor for a dual-monitor feel).
+function viewOne(peer){
+  var m=$('msgV'); m.className='msg'; m.textContent='Asking '+peer+' for its screens...';
+  hp('/api/cross/do',{action:'viewstart',peer:peer}).then(function(r){
+    if(r&&r.ok===false){ m.className='msg bad'; m.textContent=r.reason||r.error||'Could not start.'; }
+    else { m.className='msg ok'; m.textContent='Looking at '+peer+'. Its screens open here in a moment, one window for each monitor.'; }
+    refresh();
+  }).catch(function(){ m.className='msg bad'; m.textContent='The Helper did not answer.'; });
+}
+function viewStopOne(){ var m=$('msgV'); m.className='msg'; m.textContent=''; hp('/api/cross/do',{action:'viewstop'}).then(refresh); }
 
 function fmtEnds(p){
   if(p.session) return 'When this session ends';
@@ -213,11 +224,11 @@ function draw(){
   tg.className='tog'+(st.enabled?' on':'');
   $('togLabel').textContent=st.enabled?'On':'Off';
   var nm={leading:'Your mouse and keyboard are on '+(st.note||'the other computer'),receiving:st.note||'Another computer is controlling this one',idle:(st.pairs&&st.pairs.length)?'Ready. Push the mouse off the edge of the screen toward the other computer.':'Listening. This computer can now be found by your other computers. Connect one below.',off:st.enabled?'Starting up...':(st.note||'Nothing runs until you turn it on.')};
-  $('togNote').textContent=nm[st.state]||'';
+  $('togNote').textContent=(nm[st.state]||'')+(st.viewedBy?' '+st.viewedBy+' is looking at this computer\'s screens (a red bar shows at the top of the screen).':'');
   var h='', n=0;
   (st.pairs||[]).forEach(function(p){
     n++;
-    h+='<tr><td><span class="dot'+(p.online?' on':'')+'"></span></td><td>'+esc(p.peer)+(p.confirmed?'':' <span class="note">(waiting for the other side)</span>')+'</td><td>'+(p.kind==='account'?'My computer':(p.role==='receive'?'Guest controls this computer':'I control it (code)'))+'</td><td>'+fmtEnds(p)+'</td><td><button class="stop" onclick="stopOne(\''+p.id+'\')">Stop</button></td></tr>';
+    h+='<tr><td><span class="dot'+(p.online?' on':'')+'"></span></td><td>'+esc(p.peer)+(p.confirmed?'':' <span class="note">(waiting for the other side)</span>')+'</td><td>'+(p.kind==='account'?'My computer':(p.role==='receive'?'Guest controls this computer':'I control it (code)'))+'</td><td>'+fmtEnds(p)+'</td><td>'+(p.confirmed&&p.online&&p.role!=='receive'?(st.viewing===p.peer?'<button class="stop" onclick="viewStopOne()">Stop viewing</button> ':'<button onclick="viewOne(\''+esc(p.peer).replace(/'/g,'')+'\')">View screen</button> '):'')+'<button class="stop" onclick="stopOne(\''+p.id+'\')">Stop</button></td></tr>';
   });
   (st.offers||[]).forEach(function(o){
     n++;

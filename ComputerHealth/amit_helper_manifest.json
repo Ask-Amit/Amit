@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.66",
+    "helperVersion":  "2.67",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T01:37:26Z",
-    "notes":  "2.66: Show Amit\u0027s picker forces itself above a full-screen window and the Helper record says what was in front. 2.65: a still mouse is no longer taken for a dead leader. 2.64: the mouse and keyboard can never be lost on the other computer. 2.63: the updater cannot freeze.",
+    "generated":  "2026-12-02T03:24:51Z",
+    "notes":  "2.67: View screen - look at the other computer\u0027s screens, one window per monitor, with a red bar on the watched computer. 2.66: Show Amit\u0027s picker forces itself above a full-screen window. 2.65: a still mouse is no longer taken for a dead leader. 2.64: the mouse and keyboard can never be lost on the other computer.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "4a4431228f9b9213b30cc995fe01a260a2df5040eb52b1448459d8aa6f2719e9",
-                      "bytes":  276920
+                      "sha256":  "db6711182a0d52381c6cbb356e06f217574d8bc0dbf5253a8c9bdda061cc510f",
+                      "bytes":  277160
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "9690ebc31209ab1f53c2e648cdae86ae7918ea6e05d783f300cb7bcea0f290af",
-                      "bytes":  801366
+                      "sha256":  "e4c71ae49eeff40bdb69fb3e3acef062fb42fef40fccdc5198bf07588364a92d",
+                      "bytes":  802038
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "1d0649d009b48845dab9f4463679724ef2cefedbd9bd8c4ad84927dd5fe65865",
-                      "bytes":  53654
+                      "sha256":  "de681607e995986423604912188f6d3097e98b6203ff4da7f12527bf24b3a0da",
+                      "bytes":  69452
                   },
                   {
                       "name":  "AmitBar.cs",
