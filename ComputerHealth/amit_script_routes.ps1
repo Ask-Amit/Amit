@@ -285,7 +285,22 @@ function global:As-ClaudeSignOut($u) {
         if ($st.signedIn) { break }
         if ($ck -lt 2) { Start-Sleep -Milliseconds 2000 }
     }
-    if ($st.signedIn) { $st.ok = $false; $st.error = 'still_signed_in'; $st.plain = 'Claude Code still says it is signed in, because a Claude program on this computer signed itself back in. Close any Claude window or chat (including the one in VS Code), then press the button again.' }
+    # 2.77 (2026-12-02, Ryan: "make it work... a person without VS Code would be stuck"): if the normal sign-out did not hold, escalate by itself. Close the Claude programs again and delete the one saved
+    # sign-in file Claude Code itself reads (inside its own config folder, nothing else), then look again. Only if that also fails does the person get a message.
+    if ($st.signedIn) {
+        try {
+            foreach ($rp in @(Get-Process -Name claude -ErrorAction SilentlyContinue)) { try { $rp.Kill(); $stopped++ } catch { } }
+            Start-Sleep -Milliseconds 1200
+            $cfgDir = ''; try { $cs0 = As-ClaudeStatus; if ($null -ne $cs0) { $cfgDir = [string](As-Get $cs0 'configDirectory' '') } } catch { }
+            if (-not $cfgDir) { $cfgDir = Join-Path $env:USERPROFILE '.claude' }
+            $credFile = Join-Path $cfgDir '.credentials.json'
+            if ((Split-Path -Leaf $credFile) -eq '.credentials.json' -and (Test-Path $credFile)) { Remove-Item -LiteralPath $credFile -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Milliseconds 800
+        } catch { }
+        $st = $null
+        for ($ck = 0; $ck -lt 3; $ck++) { $st = As-ClaudeAccountState $u; if ($st.signedIn) { break }; if ($ck -lt 2) { Start-Sleep -Milliseconds 1500 } }
+    }
+    if ($st.signedIn) { $st.ok = $false; $st.error = 'still_signed_in'; $st.plain = 'Claude Code still says it is signed in, even after the Helper closed Claude and cleared its saved sign-in. Close any Claude window or chat (including the one in VS Code), then press the button again.' }
     else { $st.stopped = $stopped }
     return $st
 }
@@ -302,6 +317,8 @@ function global:As-ClaudeSignIn($u) {
         "Write-Host ''",
         "Write-Host 'Amit: signing in to Claude' -ForegroundColor Yellow",
         "Write-Host '  1. A web page opens. Sign in with the Claude account you want to use.'",
+        "Write-Host '     IF THE PAGE ALREADY SHOWS A CLAUDE ACCOUNT, IT WILL USE THAT ONE. If it is the wrong one, close the page,' -ForegroundColor Cyan",
+        "Write-Host '     sign OUT of Claude on that page (your account menu, then Log out), then press Ctrl+C here and press Switch account again.' -ForegroundColor Cyan",
         "Write-Host '  2. If the page shows a code, copy it, click in this window, paste it and press Enter.'",
         "Write-Host '  3. When it says Login successful, this window closes by itself.'",
         "Write-Host ''",
