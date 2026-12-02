@@ -650,7 +650,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.21</div>
+      <div class="page-version" id="pageVersion">v3.22</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -11029,7 +11029,7 @@ function renderPageActionBar(detailNum,tabNum){
     // explicit correction that company/book creation must not be coupled
     // to Import.
     if(!USER_COMPANIES.length){
-      bar.innerHTML=`<button class="page-action-btn page-action-btn-pulse" onclick="openCompanyEditPopup(null,null,'')" data-tip="Start here — in case you run more than one company, each gets its own dashboard, books, and reports, all under one login."><span class="page-action-step-badge">1</span><span>+</span>Add New Company</button>`;
+      bar.innerHTML=`<button class="page-action-btn page-action-btn-pulse" onclick="openCompanyEditPopup(null,null,'')" data-tip="Start here — in case you run more than one company, each gets its own dashboard, books, and reports, all under one login."><span class="page-action-step-badge">1</span><span>+</span>Add New Company</button>${abBookId?`<button class="page-action-btn" onclick="abBooksCheck()" data-tip="Prove this book adds up: debits equal credits, every entry balances, and assets equal liabilities plus equity plus net income.">✓ Check Books</button>`:''}`;
     } else {
       // Import moved off this tab to the Accounts tab header, 2026-08-12
       // (Ryan's direct instruction) — Chart of Accounts is what actually
