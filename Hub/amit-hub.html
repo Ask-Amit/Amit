@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.36</div>
+      <div class="page-version" id="hubVersionBadge">v9.37</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4051,6 +4051,7 @@ function amShowRecoveryPassword(){
 if(db){
   db.auth.onAuthStateChange((event,session)=>{
     if(event==='PASSWORD_RECOVERY') setTimeout(amShowRecoveryPassword,400);
+    if(session&&!window._avmOpenCheck){ window._avmOpenCheck=true; setTimeout(function(){ try{ avmCheckUpdate(); }catch(e){} },6000); }   // Hub v9.37: check this computer's Helper once per Hub open and update it by itself (unless switched off for this browser)
     const wasSignedIn=!!currentUser;
     currentUser=session?session.user:null;
     _updateSyncUI();
@@ -7465,7 +7466,9 @@ function avmCompareHelper(manifest,status){
   return {outdated:outdated,latest:(manifest&&manifest.helperVersion)||'',installed:(status&&status.helperVersion)||''};
 }
 async function avmCheckUpdate(){
-  const el=amwEl('amwUpdateNote'); if(!el) return;
+  // Hub v9.37 (2026-12-02, Ryan: "finish that so it automatically updates on open"): this used to stop here unless the Amit Phone panel was open, so the automatic update only ran when someone happened to
+  // look at that panel. It now runs on its own at every Hub open (see the sign-in handler) and just has no place to write its note when that panel is closed.
+  const el=amwEl('amwUpdateNote') || {style:{},set textContent(v){}};
   let m=null, s=null, statusAnswered=false;
   try{ const r=await fetch(AVM_MANIFEST_URL,{cache:'no-store'}); if(!r.ok) return; m=await r.json(); }catch(e){ return; }      // nothing published yet: say nothing
   try{ const r2=await fetch('http://localhost:8710/api/helper/status'); if(r2.ok){ s=await r2.json(); statusAnswered=!!(s&&s.ok); } }catch(e){ return; }
