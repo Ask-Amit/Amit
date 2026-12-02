@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.29</div>
+      <div class="page-version" id="hubVersionBadge">v9.30</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -7455,6 +7455,13 @@ const AVM_MANIFEST_URL='https://askamit.org/ComputerHealth/amit_helper_manifest.
 function avmCompareHelper(manifest,status){
   const have={}; ((status&&status.files)||[]).forEach(function(f){ have[f.name]=f.sha256; });
   const outdated=[]; ((manifest&&manifest.files)||[]).forEach(function(f){ if(have[f.name]!==f.sha256) outdated.push(f.name); });
+  // Hub v9.30 (2026-12-02): the files can already be the new ones while the RUNNING Helper is still the old one (files copied by hand, a half-finished update). Comparing files alone said
+  // "up to date" and never asked the updater to restart it. If the running version is older than the published one, count that as an update to do (the updater restarts the Helper onto the files).
+  if(!outdated.length && status && status.helperVersion && manifest && manifest.helperVersion){
+    const x=String(status.helperVersion).split('.').map(Number), y=String(manifest.helperVersion).split('.').map(Number); let behind=false;
+    for(let i=0;i<Math.max(x.length,y.length);i++){ const p=x[i]||0, q=y[i]||0; if(p!==q){ behind=p<q; break; } }
+    if(behind) outdated.push('(the running Helper is older than its files)');
+  }
   return {outdated:outdated,latest:(manifest&&manifest.helperVersion)||'',installed:(status&&status.helperVersion)||''};
 }
 async function avmCheckUpdate(){
