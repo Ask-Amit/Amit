@@ -5,5 +5,5 @@
 [assembly: AssemblyProduct("Amit Installer")]
 [assembly: AssemblyCompany("Amit")]
 [assembly: AssemblyCopyright("Amit")]
-[assembly: AssemblyVersion("5.72.0.0")]
-[assembly: AssemblyFileVersion("5.72.0.0")]
+[assembly: AssemblyVersion("5.73.0.0")]
+[assembly: AssemblyFileVersion("5.73.0.0")]

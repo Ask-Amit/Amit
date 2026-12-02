@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.65",
+    "helperVersion":  "2.66",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T01:02:51Z",
-    "notes":  "2.65: a still mouse is no longer taken for a dead leader (Show Amit on the other computer could be handed back before it worked). 2.64: the mouse and keyboard can never be lost on the other computer, and the Aurora ring lights the wedge under the pointer there. 2.63: the updater cannot freeze.",
+    "generated":  "2026-12-02T01:37:26Z",
+    "notes":  "2.66: Show Amit\u0027s picker forces itself above a full-screen window and the Helper record says what was in front. 2.65: a still mouse is no longer taken for a dead leader. 2.64: the mouse and keyboard can never be lost on the other computer. 2.63: the updater cannot freeze.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "d72b0e798beb26bea57d96fe31a1e12c20c7d937599122fc582d4c2c2fb46778",
-                      "bytes":  798267
+                      "sha256":  "9690ebc31209ab1f53c2e648cdae86ae7918ea6e05d783f300cb7bcea0f290af",
+                      "bytes":  801366
                   },
                   {
                       "name":  "amit_whisper.html",
