@@ -640,7 +640,7 @@ public static class AmitCross
         if (p == null) return "{\"ok\":false,\"reason\":\"this computer cannot look at that one (it is not paired, or the pairing only lets that computer look at this one)\"}";
         if (p.Ip == null) return "{\"ok\":false,\"reason\":\"that computer has not answered yet; wait a few seconds and try again\"}";
         ViewEnd(true);
-        viewPair = p; viewIp = p.Ip; viewingPeer = p.Peer; viewAskStop = false;
+        viewPair = p; viewIp = p.Ip; viewingPeer = p.Peer; viewAskStop = false; viewWholeAll = true; viewNextArea = AREAID0; lock (viewAreaWant) { viewAreaWant.Clear(); }
         Thread t = new Thread(ViewAskLoop); t.IsBackground = true; t.Start();
         Log("view screen: asking " + p.Peer + " for its screens");
         return Status();
@@ -656,6 +656,62 @@ public static class AmitCross
         List<ViewForm> fs;
         lock (viewForms) { fs = new List<ViewForm>(viewForms.Values); viewForms.Clear(); }
         foreach (ViewForm f in fs) { if (f != null) f.CloseFromEngine(); }
+        lock (viewAreaWant) { viewAreaWant.Clear(); }
+    }
+
+    // 2.69 AREA WINDOWS (Ryan, 2026-12-01): stream numbers 0..15 are whole screens; 100 and up are AREAS the viewer dragged on a whole-screen window.
+    // The viewer repeats what it wants every 2 seconds ("start|whole screens|areas"), so a lost message never matters. An area is a box given as fractions of one screen.
+    const int AREAID0 = 100;
+    static bool viewWholeAll = true;                                                        // viewer: want every whole screen (false once one of those windows was closed: then only the open ones)
+    static int viewNextArea = AREAID0;
+    static readonly Dictionary<int, double[]> viewAreaWant = new Dictionary<int, double[]>();    // viewer: area number -> screen, x, y, width, height (fractions)
+    static readonly object viewWantLock = new object();                                     // the watched computer's copy of what the viewer wants
+    static bool wantAll = true; static HashSet<int> wantWhole = new HashSet<int>();
+    static Dictionary<int, double[]> wantAreas = new Dictionary<int, double[]>();
+
+    static string F4(double v) { return v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture); }
+
+    static string ViewRequestText()
+    {
+        string whole;
+        if (viewWholeAll) whole = "*";
+        else
+        {
+            List<string> ids = new List<string>();
+            lock (viewForms) { foreach (int k in viewForms.Keys) if (k < AREAID0) ids.Add(k.ToString()); }
+            whole = ids.Count > 0 ? string.Join(",", ids.ToArray()) : "-";
+        }
+        StringBuilder sb = new StringBuilder();
+        lock (viewAreaWant)
+        {
+            foreach (KeyValuePair<int, double[]> kv in viewAreaWant)
+            {
+                if (sb.Length > 0) sb.Append(";");
+                double[] a = kv.Value;
+                sb.Append(kv.Key + ":" + (int)a[0] + ":" + F4(a[1]) + ":" + F4(a[2]) + ":" + F4(a[3]) + ":" + F4(a[4]));
+            }
+        }
+        return "start|" + whole + "|" + sb.ToString();
+    }
+
+    // send what the viewer wants right now (an area was added or a window closed) instead of waiting for the next 2 second repeat
+    static void ViewNudge()
+    {
+        ThreadPool.QueueUserWorkItem(delegate(object o)
+        {
+            try { Pair p = viewPair; IPAddress ip = viewIp; if (p != null && ip != null && !viewAskStop) SendTo(p, new IPEndPoint(ip, PORT), "VIEW", ViewRequestText()); } catch { }
+        });
+    }
+
+    // the viewer dragged a box on whole-screen window number `screen`: fractions of that screen
+    static void ViewAddArea(int screen, double fx, double fy, double fw, double fh)
+    {
+        lock (viewAreaWant)
+        {
+            if (viewAreaWant.Count >= 12) return;
+            viewAreaWant[viewNextArea++] = new double[] { screen, fx, fy, fw, fh };
+        }
+        ViewNudge();
     }
 
     static void ViewAskLoop()
@@ -664,7 +720,7 @@ public static class AmitCross
         {
             Pair p = viewPair; IPAddress ip = viewIp;
             if (p == null || ip == null) break;
-            SendTo(p, new IPEndPoint(ip, PORT), "VIEW", "start");
+            SendTo(p, new IPEndPoint(ip, PORT), "VIEW", ViewRequestText());
             for (int i = 0; i < 20 && !viewAskStop; i++) Thread.Sleep(100);
         }
     }
@@ -673,7 +729,28 @@ public static class AmitCross
     static void HandleViewRequest(Pair hit, IPEndPoint from, string payload)
     {
         if (payload == "stop") { if (beingViewedPair == hit) beingViewedPair = null; return; }
-        if (payload != "start") return;
+        if (payload != "start" && !payload.StartsWith("start|")) return;
+        string[] pp = payload.Split('|');
+        bool all = pp.Length < 2 || pp[1] == "*";
+        HashSet<int> wh = new HashSet<int>();
+        if (!all && pp[1] != "-") { foreach (string s in pp[1].Split(',')) { int v; if (int.TryParse(s, out v) && v >= 0 && v < AREAID0) wh.Add(v); } }
+        Dictionary<int, double[]> ar = new Dictionary<int, double[]>();
+        if (pp.Length >= 3 && pp[2].Length > 0)
+        {
+            foreach (string s in pp[2].Split(';'))
+            {
+                string[] q = s.Split(':');
+                if (q.Length != 6 || ar.Count >= 12) continue;
+                int id, sc; double fx, fy, fw, fh;
+                System.Globalization.NumberStyles ns = System.Globalization.NumberStyles.Float; System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+                if (!int.TryParse(q[0], out id) || id < AREAID0 || id > AREAID0 + 999 || !int.TryParse(q[1], out sc) || sc < 0 || sc > 15) continue;
+                if (!double.TryParse(q[2], ns, ci, out fx) || !double.TryParse(q[3], ns, ci, out fy) || !double.TryParse(q[4], ns, ci, out fw) || !double.TryParse(q[5], ns, ci, out fh)) continue;
+                fx = Math.Max(0, Math.Min(1, fx)); fy = Math.Max(0, Math.Min(1, fy)); fw = Math.Min(fw, 1 - fx); fh = Math.Min(fh, 1 - fy);
+                if (fw < 0.02 || fh < 0.02) continue;
+                ar[id] = new double[] { sc, fx, fy, fw, fh };
+            }
+        }
+        lock (viewWantLock) { wantAll = all; wantWhole = wh; wantAreas = ar; }
         Interlocked.Exchange(ref viewLastReqTicks, DateTime.UtcNow.Ticks);
         lock (viewLock)
         {
@@ -706,23 +783,58 @@ public static class AmitCross
         return still;                                  // the pairing ended (a guest code ran out): the looking ends with it
     }
 
+    // the streams the viewer wants right now: whole screens and dragged areas
+    static List<int> WantedStreams()
+    {
+        List<int> ids = new List<int>();
+        int n = Screen.AllScreens.Length;
+        lock (viewWantLock)
+        {
+            if (wantAll) { for (int i = 0; i < n; i++) ids.Add(i); }
+            else { foreach (int i in wantWhole) if (i < n) ids.Add(i); }
+            foreach (int k in wantAreas.Keys) ids.Add(k);
+        }
+        return ids;
+    }
+
+    // where on this computer's screens is stream `id`? whole screen: its bounds; area: the box inside its screen. false = not wanted any more (or the screen is gone)
+    static bool ResolveTile(int id, out Rectangle src, out bool whole, out bool primary, out int screenCount)
+    {
+        src = Rectangle.Empty; primary = false; whole = id < AREAID0;
+        Screen[] all = Screen.AllScreens; screenCount = all.Length;
+        if (whole)
+        {
+            if (id >= all.Length) return false;
+            lock (viewWantLock) { if (!wantAll && !wantWhole.Contains(id)) return false; }
+            src = all[id].Bounds; primary = all[id].Primary;
+            return src.Width >= 1 && src.Height >= 1;
+        }
+        double[] a;
+        lock (viewWantLock) { if (!wantAreas.TryGetValue(id, out a)) return false; }
+        int sc = (int)a[0]; if (sc >= all.Length) return false;
+        Rectangle b = all[sc].Bounds;
+        Rectangle r = Rectangle.Intersect(new Rectangle(b.X + (int)(a[1] * b.Width), b.Y + (int)(a[2] * b.Height), Math.Max(8, (int)(a[3] * b.Width)), Math.Max(8, (int)(a[4] * b.Height))), b);
+        if (r.Width < 8 || r.Height < 8) return false;
+        src = r; return true;
+    }
+
     static void ViewSendLoop()
     {
         ShowViewBadge();
         int gen = Interlocked.Increment(ref viewGen);
         Interlocked.Exchange(ref viewFails, 0);
-        List<Thread> workers = new List<Thread>();
-        int started = 0;
+        Dictionary<int, Thread> workers = new Dictionary<int, Thread>();
         DateTime statAt = DateTime.UtcNow; long lastPics = 0, lastBytes = 0, lastCap = 0;
         try
         {
             while (ViewAlive())
             {
-                int n = Screen.AllScreens.Length;
-                while (started < n)
+                foreach (int id in WantedStreams())
                 {
-                    int idx = started++;
-                    Thread w = new Thread(delegate() { ViewScreenWorker(idx, gen); }); w.IsBackground = true; w.Start(); workers.Add(w);
+                    Thread ex;
+                    if (workers.TryGetValue(id, out ex) && ex.IsAlive) continue;
+                    int sid = id;
+                    Thread w = new Thread(delegate() { ViewScreenWorker(sid, gen); }); w.IsBackground = true; w.Start(); workers[id] = w;
                 }
                 if (Interlocked.Read(ref viewFails) >= 20) { Log("view screen: stopped, the pictures are not arriving at the other computer"); break; }
                 double secs = (DateTime.UtcNow - statAt).TotalSeconds;
@@ -730,7 +842,7 @@ public static class AmitCross
                 {
                     long pics = Interlocked.Read(ref viewPicsSent), bytes = Interlocked.Read(ref viewBytesSent), cap = Interlocked.Read(ref viewCapTicks);
                     long dp = pics - lastPics;
-                    if (dp > 0) Log("view screen: sending " + (dp / secs).ToString("N1") + " pictures a second in all, " + ((bytes - lastBytes) / secs / 1048576.0).ToString("N2") + " MB a second, capture and shrink " + ((cap - lastCap) * 1000.0 / Stopwatch.Frequency / dp).ToString("N0") + " ms each");
+                    if (dp > 0) Log("view screen: sending " + (dp / secs).ToString("N1") + " pictures a second in all (" + workers.Count + " windows), " + ((bytes - lastBytes) / secs / 1048576.0).ToString("N2") + " MB a second, capture and shrink " + ((cap - lastCap) * 1000.0 / Stopwatch.Frequency / dp).ToString("N0") + " ms each");
                     lastPics = pics; lastBytes = bytes; lastCap = cap; statAt = DateTime.UtcNow;
                 }
                 Thread.Sleep(300);
@@ -741,14 +853,14 @@ public static class AmitCross
         {
             beingViewedPair = null;
             Interlocked.Increment(ref viewGen);             // every worker sees a new number and ends
-            foreach (Thread w in workers) { try { w.Join(1500); } catch { } }
+            foreach (Thread w in workers.Values) { try { w.Join(1500); } catch { } }
             lock (viewConnLock) { try { if (viewConn != null) viewConn.Close(); } catch { } viewConn = null; }
             Log("view screen: no longer being looked at");
         }
     }
 
-    // one thread per monitor: capture and shrink, skip if unchanged, compress, send
-    static void ViewScreenWorker(int idx, int gen)
+    // one thread per window (a whole screen or a dragged area): capture and shrink, skip if unchanged, compress, send. It ends by itself when the viewer no longer wants it.
+    static void ViewScreenWorker(int id, int gen)
     {
         Bitmap small = null; byte[] prev = null, cur = null; int sw = 0, sh = 0; DateTime lastSend = DateTime.MinValue;
         try
@@ -756,10 +868,8 @@ public static class AmitCross
             while (gen == Volatile.Read(ref viewGen) && ViewAlive())
             {
                 long t0 = Stopwatch.GetTimestamp();
-                Screen[] all = Screen.AllScreens;
-                if (idx >= all.Length) { Thread.Sleep(500); continue; }
-                Rectangle b = all[idx].Bounds;
-                if (b.Width < 1 || b.Height < 1) { Thread.Sleep(500); continue; }
+                Rectangle b; bool whole, primary; int count;
+                if (!ResolveTile(id, out b, out whole, out primary, out count)) return;
                 int w = Math.Min(VIEWMAXW, b.Width); int h = Math.Max(1, (int)((long)b.Height * w / b.Width));
                 if (small == null || sw != w || sh != h) { if (small != null) small.Dispose(); small = new Bitmap(w, h, PixelFormat.Format24bppRgb); sw = w; sh = h; prev = null; }
                 if (!CaptureSmall(b, small, w, h)) { Thread.Sleep(200); continue; }
@@ -772,7 +882,7 @@ public static class AmitCross
                     Pair p = beingViewedPair; IPAddress ip = beingViewedIp;
                     if (jpg != null && p != null && ip != null)
                     {
-                        string head = idx + "|" + all.Length + "|" + b.Width + "|" + b.Height + "|" + (all[idx].Primary ? "1" : "0");
+                        string head = id + "|" + (whole ? count : 0) + "|" + b.Width + "|" + b.Height + "|" + (primary ? "1" : "0");
                         if (SendViewFrame(p, ip, head, jpg)) { lastSend = DateTime.UtcNow; byte[] tmp = prev; prev = cur; cur = tmp; Interlocked.Exchange(ref viewFails, 0); Interlocked.Increment(ref viewPicsSent); Interlocked.Add(ref viewBytesSent, jpg.Length); }
                         else Interlocked.Increment(ref viewFails);
                     }
@@ -781,7 +891,7 @@ public static class AmitCross
                 if (ms < VIEWFRAMEMS) Thread.Sleep((int)(VIEWFRAMEMS - ms));
             }
         }
-        catch (Exception ex) { Log("view screen worker " + idx + " error: " + ex.Message); }
+        catch (Exception ex) { Log("view screen worker " + id + " error: " + ex.Message); }
         finally { if (small != null) small.Dispose(); }
     }
 
@@ -923,7 +1033,7 @@ public static class AmitCross
         lastScrSeq = seq;
         int idx, count, w, h;
         if (!int.TryParse(f[0], out idx) || !int.TryParse(f[1], out count) || !int.TryParse(f[2], out w) || !int.TryParse(f[3], out h)) return;
-        if (idx < 0 || idx > 15 || count < 1 || count > 16 || w < 1 || h < 1) return;
+        if (idx < 0 || idx > AREAID0 + 999 || count < 0 || count > 16 || w < 1 || h < 1) return;
         Bitmap bmp;
         try { bmp = new Bitmap(new MemoryStream(jpg)); } catch { return; }      // the stream stays open on purpose: the bitmap reads from it, and both are collected together
         recvPics++; recvBytes += jpg.Length;
@@ -935,6 +1045,9 @@ public static class AmitCross
             Log("view screen: receiving " + (recvPics / secs).ToString("N1") + " pictures a second in all, " + (recvBytes / secs / 1048576.0).ToString("N2") + " MB a second");
             recvPics = 0; recvBytes = 0; recvStatTicks = nowT;
         }
+        // pictures that were already on their way for a window the person just closed must not open it again
+        if (idx >= AREAID0) { bool want; lock (viewAreaWant) { want = viewAreaWant.ContainsKey(idx); } if (!want) { bmp.Dispose(); return; } }
+        else if (!viewWholeAll) { bool open; lock (viewForms) { open = viewForms.ContainsKey(idx); } if (!open) { bmp.Dispose(); return; } }
         ViewForm vf = null; bool make = false;
         lock (viewForms)
         {
@@ -985,56 +1098,115 @@ public static class AmitCross
         protected override void OnFormClosed(FormClosedEventArgs e) { try { tick.Stop(); tick.Dispose(); } catch { } lock (viewLock) { badgeUp = false; } base.OnFormClosed(e); }
     }
 
-    // one window per monitor of the other computer
+    // one window per monitor of the other computer, and one per area the viewer dragged
     class ViewForm : Form
     {
         readonly int idx;
         readonly object frameLock = new object();
         Bitmap frame;
         bool full; Rectangle savedBounds; FormBorderStyle savedStyle;
+        readonly Panel bar; readonly Button pickBtn;
+        bool picking, dragging; Point p0, p1;
+        int fitX, fitY, fitW, fitH;                    // where the picture sits inside the window (set at paint time, used by the mouse)
+        bool byEngine;
         public ViewForm(int index, int total, string peer, int w, int h, bool primary)
         {
             idx = index;
-            Text = "Screen " + (index + 1) + " of " + total + " on " + peer + (primary ? " (main screen)" : "");
+            bool area = index >= AREAID0;
+            Text = area ? "Area " + (index - AREAID0 + 1) + " on " + peer : "Screen " + (index + 1) + " of " + total + " on " + peer + (primary ? " (main screen)" : "");
             DoubleBuffered = true; BackColor = Color.Black; StartPosition = FormStartPosition.CenterScreen; KeyPreview = true;
-            int cw = Math.Min(960, w); ClientSize = new Size(cw, Math.Max(120, (int)((long)h * cw / w)));
+            int cw = Math.Min(area ? 640 : 960, w); int ch = Math.Max(120, (int)((long)h * cw / w));
+            if (!area)
+            {
+                bar = new Panel(); bar.Height = 30; bar.Dock = DockStyle.Top; bar.BackColor = Color.FromArgb(24, 26, 32);
+                pickBtn = new Button(); pickBtn.Text = "New window from an area"; pickBtn.Location = new Point(4, 3); pickBtn.Size = new Size(190, 24);
+                pickBtn.FlatStyle = FlatStyle.Flat; pickBtn.BackColor = Color.FromArgb(212, 175, 55); pickBtn.ForeColor = Color.FromArgb(18, 20, 26); pickBtn.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+                pickBtn.TabStop = false;
+                pickBtn.Click += delegate { StartPick(); };
+                bar.Controls.Add(pickBtn); Controls.Add(bar);
+                ch += 30;
+            }
+            ClientSize = new Size(cw, ch);
             savedStyle = FormBorderStyle;
         }
+        int TopPad() { return (bar != null && bar.Visible) ? bar.Height : 0; }
         public void SetFrame(Bitmap b)
         {
             lock (frameLock) { Bitmap old = frame; frame = b; if (old != null) old.Dispose(); }
             try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(delegate { Invalidate(); })); } catch { }
         }
-        bool byEngine;
         public void CloseFromEngine()
         {
             byEngine = true;
             try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(delegate { Close(); })); } catch { }
         }
+        void StartPick() { picking = true; dragging = false; Cursor = Cursors.Cross; Invalidate(); Focus(); }
+        void EndPick() { picking = false; dragging = false; Cursor = Cursors.Default; Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
             lock (frameLock)
             {
                 if (frame == null) return;
-                float sc = Math.Min((float)ClientSize.Width / frame.Width, (float)ClientSize.Height / frame.Height);
+                int top = TopPad(); int aw = ClientSize.Width, ah = ClientSize.Height - top;
+                if (aw < 1 || ah < 1) return;
+                float sc = Math.Min((float)aw / frame.Width, (float)ah / frame.Height);
                 int dw = (int)(frame.Width * sc), dh = (int)(frame.Height * sc);
-                e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
-                e.Graphics.DrawImage(frame, (ClientSize.Width - dw) / 2, (ClientSize.Height - dh) / 2, dw, dh);
+                fitX = (aw - dw) / 2; fitY = top + (ah - dh) / 2; fitW = dw; fitH = dh;
+                e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.Bilinear;
+                e.Graphics.DrawImage(frame, fitX, fitY, dw, dh);
+            }
+            if (picking)
+            {
+                using (SolidBrush dim = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) e.Graphics.FillRectangle(dim, fitX, fitY, fitW, fitH);
+                if (dragging)
+                {
+                    Rectangle r = new Rectangle(Math.Min(p0.X, p1.X), Math.Min(p0.Y, p1.Y), Math.Abs(p0.X - p1.X), Math.Abs(p0.Y - p1.Y));
+                    r.Intersect(new Rectangle(fitX, fitY, fitW, fitH));
+                    using (SolidBrush lite = new SolidBrush(Color.FromArgb(50, 255, 255, 255))) e.Graphics.FillRectangle(lite, r);
+                    using (Pen pen = new Pen(Color.FromArgb(212, 175, 55), 2f)) e.Graphics.DrawRectangle(pen, r);
+                }
+                using (Font f = new Font("Segoe UI", 11f, FontStyle.Bold)) { e.Graphics.DrawString("Drag a box around the part you want in its own window.  Esc cancels.", f, Brushes.White, fitX + 10, fitY + 8); }
             }
         }
         protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
-        protected override void OnDoubleClick(EventArgs e) { base.OnDoubleClick(e); ToggleFull(); }
-        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape && full) ToggleFull(); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (picking && e.Button == MouseButtons.Left && fitW > 0 && new Rectangle(fitX, fitY, fitW, fitH).Contains(e.Location)) { dragging = true; p0 = e.Location; p1 = e.Location; Invalidate(); }
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (dragging) { p1 = e.Location; Invalidate(); } }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (!dragging) return;
+            double x0 = (Math.Min(p0.X, p1.X) - fitX) / (double)fitW, y0 = (Math.Min(p0.Y, p1.Y) - fitY) / (double)fitH;
+            double x1 = (Math.Max(p0.X, p1.X) - fitX) / (double)fitW, y1 = (Math.Max(p0.Y, p1.Y) - fitY) / (double)fitH;
+            x0 = Math.Max(0, Math.Min(1, x0)); y0 = Math.Max(0, Math.Min(1, y0)); x1 = Math.Max(0, Math.Min(1, x1)); y1 = Math.Max(0, Math.Min(1, y1));
+            EndPick();
+            if (x1 - x0 >= 0.02 && y1 - y0 >= 0.02) ViewAddArea(idx, x0, y0, x1 - x0, y1 - y0);      // a stray click or a tiny box makes nothing
+        }
+        protected override void OnDoubleClick(EventArgs e) { base.OnDoubleClick(e); if (!picking) ToggleFull(); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Escape) { if (picking) EndPick(); else if (full) ToggleFull(); }
+        }
         void ToggleFull()
         {
-            if (!full) { savedBounds = Bounds; savedStyle = FormBorderStyle; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; Bounds = Screen.FromControl(this).Bounds; full = true; }
-            else { FormBorderStyle = savedStyle; Bounds = savedBounds; full = false; }
+            if (!full) { savedBounds = Bounds; savedStyle = FormBorderStyle; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; if (bar != null) bar.Visible = false; Bounds = Screen.FromControl(this).Bounds; full = true; }
+            else { FormBorderStyle = savedStyle; if (bar != null) bar.Visible = true; Bounds = savedBounds; full = false; }
         }
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             bool none; lock (viewForms) { ViewForm me; if (viewForms.TryGetValue(idx, out me) && me == this) viewForms.Remove(idx); none = viewForms.Count == 0; }
             lock (frameLock) { if (frame != null) { frame.Dispose(); frame = null; } }
-            if (none && !byEngine && !viewAskStop) ThreadPool.QueueUserWorkItem(delegate(object o) { ViewEnd(true); });     // the last window was closed: stop looking
+            if (!byEngine && !viewAskStop)
+            {
+                if (idx >= AREAID0) { lock (viewAreaWant) { viewAreaWant.Remove(idx); } }       // the area is no longer wanted
+                else viewWholeAll = false;                                                       // a whole-screen window was closed: only the open ones from now on
+                if (none) ThreadPool.QueueUserWorkItem(delegate(object o) { ViewEnd(true); });   // the last window was closed: stop looking
+                else ViewNudge();
+            }
             base.OnFormClosed(e);
         }
     }
