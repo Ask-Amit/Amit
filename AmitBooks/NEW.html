@@ -650,7 +650,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.19</div>
+      <div class="page-version" id="pageVersion">v3.20</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4639,7 +4639,7 @@ function abRenderVendorsRv(){
 // Contact popup, pre-selects (creating if needed) the Vendor label.
 async function openAddVendorPopup(){
   if(!abBookId){ abAlert('Select a book first (Books tab).'); return; }
-  if(!abContactLabels.length) await abLoadContactLabels();
+  if(!abContactLabels.length||abContactLabels[0].book_id!==abBookId) await abLoadContactLabels();
   let vendorLabel=abContactLabels.find(l=>l.label.toLowerCase()==='vendor');
   if(!vendorLabel){
     const{data,error}=await db.from('contact_labels').insert({book_id:abBookId,label:'Vendor',sort_order:abContactLabels.length}).select().single();
@@ -4789,7 +4789,7 @@ function openContactDetailPopup(contactId,iconOverride,typeLabelOverride){
   // guarantees the standard set shows up regardless of session history —
   // doesn't block the popup opening; just re-renders the chip row once
   // the fresh (and now-seeded) list comes back.
-  if(!abContactLabels.length) abLoadContactLabels().then(contactFormRenderLabelChips);
+  if(!abContactLabels.length||abContactLabels[0].book_id!==abBookId) abLoadContactLabels().then(contactFormRenderLabelChips);
   const existing=contactId?abContacts.find(c=>c.id===contactId):null;
   contactFormSelectedLabels=new Set(existing?(abContactLabelMap[existing.id]||[]):[]);
   const v=key=>existing?(existing[key]||''):'';
@@ -5631,7 +5631,7 @@ async function loadClientsIntoRowView(){
   // header) will show nothing here even if real rows exist in the old
   // `clients` table — that's the real, expected state until migrated,
   // not silently hidden data.
-  if(!abContactLabels.length) await abLoadContactLabels();
+  if(!abContactLabels.length||abContactLabels[0].book_id!==abBookId) await abLoadContactLabels();
   const customerLabel=abContactLabels.find(l=>l.label.toLowerCase()==='customer');
   if(!customerLabel){
     mount.innerHTML='<div class="detail-empty">No "Customer" label exists yet for this book — add one on the Defaults tab, or press "+ Add Client" to create it automatically.</div>';
