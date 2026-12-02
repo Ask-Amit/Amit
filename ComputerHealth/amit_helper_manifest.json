@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.77",
+    "helperVersion":  "2.78",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T20:57:34Z",
-    "notes": "2.77: signing out of Claude on a computer no longer gets stuck: if the normal sign-out does not hold, the Helper closes Claude, clears its saved sign-in and checks again by itself. The Hub (About Me, Security) has a Reset Claude on this computer button, says which Claude account is really signed in after every sign-in, and warns when the browser is already signed in to a different Claude account.",
+    "generated":  "2026-12-02T21:33:18Z",
+    "notes":  "2.78: Switch account opens Claude\u0027s sign-in in a private browser window so the person always chooses the account (before, it used whatever account the normal browser was already signed in to). 2.77: signing out of Claude no longer gets stuck: the Helper closes Claude, clears its saved sign-in and checks again by itself.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "987e2867c50d1e17a24b2af6ede9adb7d83f3f5ae7d56916db80811ff7cb1a96",
-                      "bytes":  804788
+                      "sha256":  "34c2b9bd975c2b07552444cb062c5eb9960e451b0a8a59101199b2564dff454f",
+                      "bytes":  805020
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "56ba6d2bbf4647283c00c342b15accdb4c83c1d4c6349e3bb7e7077cb97b6d45",
-                      "bytes":  80615
+                      "sha256":  "a02f589e2020cf35f62428b26449b1e3fb88a3dc419f2645b45bd9218c4e35db",
+                      "bytes":  83983
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

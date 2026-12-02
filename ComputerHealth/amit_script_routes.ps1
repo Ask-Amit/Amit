@@ -304,6 +304,41 @@ function global:As-ClaudeSignOut($u) {
     else { $st.stopped = $stopped }
     return $st
 }
+# 2.78 (2026-12-02, Ryan: "if the web page decides the account, how can we switch to a different one?"). Claude's sign-in opens the person's NORMAL browser, and a browser already signed in to Claude approves that account
+# without asking. Claude Code honors the BROWSER setting, so the Helper points it at a tiny program that opens the sign-in link in a PRIVATE window (Edge InPrivate, else Chrome incognito), which is never signed in.
+# It must be a real program, not a .cmd: Windows cuts a .cmd's link at the first & (tested: 45 of 450 characters arrived). It is compiled here with the .NET compiler every Windows PC has; nothing is downloaded.
+# It only opens addresses on claude.com, claude.ai or anthropic.com. If it cannot be built, the sign-in simply opens the normal browser and the window says to sign out of Claude on that page first.
+function global:As-PrivateBrowserExe {
+    $exe = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\amit_private_browser.exe'
+    $ver = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\amit_private_browser.ver'
+    if ((Test-Path $exe) -and (Test-Path $ver) -and ([System.IO.File]::ReadAllText($ver).Trim() -eq '2')) { return $exe }
+    $src = @'
+using System; using System.Diagnostics; using System.IO;
+public static class AmitPrivateBrowser {
+    public static int Main(string[] a) {
+        string url = a.Length > 0 ? a[0].Trim().Trim('"').Trim() : "";
+        Uri u; if (!Uri.TryCreate(url, UriKind.Absolute, out u) || u.Scheme != "https") return 1;
+        string h = u.Host.ToLowerInvariant();
+        if (!(h == "claude.com" || h.EndsWith(".claude.com") || h == "claude.ai" || h.EndsWith(".claude.ai") || h == "anthropic.com" || h.EndsWith(".anthropic.com"))) return 1;
+        string dry = Environment.GetEnvironmentVariable("AMIT_PB_DRYRUN");
+        if (!string.IsNullOrEmpty(dry)) { File.WriteAllText(dry, url); return 0; }
+        string pf = Environment.GetEnvironmentVariable("ProgramFiles"), pf86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)");
+        string[] edge = { Path.Combine(pf86 ?? "", @"Microsoft\Edge\Application\msedge.exe"), Path.Combine(pf ?? "", @"Microsoft\Edge\Application\msedge.exe") };
+        string[] chrome = { Path.Combine(pf ?? "", @"Google\Chrome\Application\chrome.exe"), Path.Combine(pf86 ?? "", @"Google\Chrome\Application\chrome.exe") };
+        foreach (string p in edge) if (File.Exists(p)) { Process.Start(p, "--inprivate \"" + url + "\""); return 0; }
+        foreach (string p in chrome) if (File.Exists(p)) { Process.Start(p, "--incognito \"" + url + "\""); return 0; }
+        ProcessStartInfo psi = new ProcessStartInfo(url); psi.UseShellExecute = true; Process.Start(psi); return 0;
+    }
+}
+'@
+    try {
+        New-Item -ItemType Directory -Force (Split-Path $exe) | Out-Null
+        if (Test-Path $exe) { Remove-Item $exe -Force -ErrorAction SilentlyContinue }
+        Add-Type -TypeDefinition $src -OutputType WindowsApplication -OutputAssembly $exe -ErrorAction Stop
+        if (Test-Path $exe) { [System.IO.File]::WriteAllText($ver, '2'); return $exe }
+    } catch { }
+    return $null
+}
 # opens a VISIBLE window running Claude Code's own sign-in; the person signs in on the web page and pastes the code it shows into that window. The Helper never sees the code or a password.
 function global:As-ClaudeSignIn($u) {
     $exe = As-ClaudeExe
@@ -312,13 +347,14 @@ function global:As-ClaudeSignIn($u) {
     if ($null -ne $now -and (As-Get $now 'loggedIn' $false) -eq $true) { return @{ ok = $false; error = 'already_signed_in'; plain = 'Claude is already signed in on this computer. Sign out first to switch accounts.' } }
     $q = $exe.Replace("'", "''")
     $call = if ($exe -like '*.exe') { "& '" + $q + "' auth login --claudeai" } else { "cmd /d /s /c `"`"" + $exe + "`" auth login --claudeai`"" }
+    $pb = As-PrivateBrowserExe
+    $pbLines = if ($pb) { @("`$env:BROWSER = '" + $pb.Replace("'", "''") + "'", "Write-Host '  1. A PRIVATE browser window opens, so you choose the account. Sign in with the Claude account you want to use.'") }
+               else { @("Write-Host '  1. A web page opens. Sign in with the Claude account you want to use.'", "Write-Host '     IF THE PAGE ALREADY SHOWS A CLAUDE ACCOUNT, IT WILL USE THAT ONE. If it is the wrong one, close the page,' -ForegroundColor Cyan", "Write-Host '     sign OUT of Claude on that page (your account menu, then Log out), then press Ctrl+C here and press Switch account again.' -ForegroundColor Cyan") }
     $script = @(
         "`$Host.UI.RawUI.WindowTitle = 'Amit - sign in to Claude'",
         "Write-Host ''",
-        "Write-Host 'Amit: signing in to Claude' -ForegroundColor Yellow",
-        "Write-Host '  1. A web page opens. Sign in with the Claude account you want to use.'",
-        "Write-Host '     IF THE PAGE ALREADY SHOWS A CLAUDE ACCOUNT, IT WILL USE THAT ONE. If it is the wrong one, close the page,' -ForegroundColor Cyan",
-        "Write-Host '     sign OUT of Claude on that page (your account menu, then Log out), then press Ctrl+C here and press Switch account again.' -ForegroundColor Cyan",
+        "Write-Host 'Amit: signing in to Claude' -ForegroundColor Yellow"
+    ) + $pbLines + @(
         "Write-Host '  2. If the page shows a code, copy it, click in this window, paste it and press Enter.'",
         "Write-Host '  3. When it says Login successful, this window closes by itself.'",
         "Write-Host ''",
