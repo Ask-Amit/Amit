@@ -69,7 +69,7 @@
     if (note) h += '<div style="' + words + ';margin-top:8px">' + esc(note) + '</div>';
     el.innerHTML = h;
     renderClaudeHere();
-    var add = document.getElementById('amvCAdd'); if (add) add.onclick = function () { CE = { email: '', request: '', temp: null, busy: false }; ceAsk(''); };
+    var add = document.getElementById('amvCAdd'); if (add) add.onclick = function () { CE = { email: '', request: '', temp: null, busy: false }; ceStart(); };
     [].forEach.call(el.querySelectorAll('[data-ce-remove]'), function (x) { x.onclick = async function () {
       if (!root.confirm('Remove this Claude email?')) return;
       var d = await DB().from('hel_claude_emails').delete().eq('id', x.getAttribute('data-ce-remove'));
@@ -108,7 +108,7 @@
       var until = st.expires ? new Date(st.expires) : null, untilText = until && !isNaN(until) ? ', signed in until ' + until.toLocaleDateString() : '';
       h += '<div style="' + words + ';margin-bottom:6px">Claude is signed in on this computer' + (st.plan ? ' (' + esc(st.plan) + ' plan' + esc(untilText) + ')' : '') + '.</div>';
       h += '<div style="' + words + ';margin-bottom:10px">' + (st.matches ? 'It matches your Hub login, so Amit Coder can use it.' : 'It does NOT match your Hub login, so Amit Coder will not run. Add that Claude email above, or switch accounts.') + '</div>';
-      btn = '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Sign out of Claude</button>';
+      btn = (st.matches ? '' : '<button class="btn" type="button" id="amvCHLink" style="font-size:15px;padding:12px 18px;margin-right:10px">Link this Claude account</button>') + '<button class="btn" type="button" id="amvCHOut" style="font-size:15px;padding:12px 18px">Switch account</button>';
     } else {
       h += '<div style="' + words + ';margin-bottom:10px">Claude is not signed in on this computer. Amit Coder cannot run until someone signs in.</div>';
       btn = '<button class="btn" type="button" id="amvCHIn" style="font-size:15px;padding:12px 18px">Sign in to Claude</button>';
@@ -117,15 +117,17 @@
     here.innerHTML = h + '<div>' + btn + '</div>';
     var c = document.getElementById('amvCHCheck'); if (c) c.onclick = function () { renderClaudeHere(); };
     var o = document.getElementById('amvCHOut'); if (o) o.onclick = chSignOutAsk;
+    var lk = document.getElementById('amvCHLink'); if (lk) lk.onclick = function () { CE = { email: '', request: '', temp: null, busy: false }; ceStart(); };
     var i = document.getElementById('amvCHIn'); if (i) i.onclick = chSignInAsk;
   }
   function chSignOutAsk() {
-    cePop('Sign out of Claude?', '<p>This signs Claude out on <b>this computer</b>. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>After this, the button changes to <b>Sign in to Claude</b>, ready for the next person.</p>',
-      [['Sign out', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
+    cePop('Switch Claude account?', '<p>This signs Claude out on <b>this computer</b> and then opens the sign-in for the next account, in one go. What it affects:</p><ol><li>Amit Coder stops working here until someone signs in again. A job that is running will stop.</li><li><b>It ends any Claude chat that is open on this computer, including the one in VS Code.</b> Save what you are doing first. (A chat that is still open would sign itself straight back in, so the Helper closes it before signing out.)</li><li>Claude Code forgets its saved sign-in here. Your Amit login and your Claude account itself are not touched.</li></ol><p>Then a window and a web page open: sign in with the account you want and paste the code into the window. If that account is not linked to your Hub login yet, this page offers to link it for you.</p>',
+      [['Switch account', chSignOutGo, true], ['Cancel', function () { cePop(null); }]]);
   }
   async function chSignOutGo() {
     var j = await claudeHere('claude-signout'); cePop(null);
-    renderClaudeHere(j && j.ok ? 'Signed out. The next person can press Sign in to Claude.' : ((j && j.plain) || 'Could not sign out. Try again.'));
+    if (j && j.ok) { renderClaudeHere('Signed out. Opening the sign-in...'); chSignInGo(); return; }
+    renderClaudeHere((j && j.plain) || 'Could not sign out. Try again.');
   }
   function chSignInAsk() {
     cePop('Sign in to Claude', '<p>Here is what is about to happen:</p><ol><li>A window opens on this computer.</li><li>A web page opens. Sign in with the Claude account you want to use (the email link or code step may ask you to open your email).</li><li>If the page shows a code, copy it, click in the window, paste it and press Enter.</li><li>The window says Login successful and closes. This page then updates by itself.</li></ol>',
@@ -135,7 +137,7 @@
     var j = await claudeHere('claude-signin');
     if (!j || !j.ok) { cePop('Could not start the sign-in', '<p>' + esc((j && j.plain) || 'The Amit Helper on this computer did not answer.') + '</p>', [['Close', function () { cePop(null); renderClaudeHere(); }, true]]); return; }
     var tries = 0; chStopPoll();
-    var done = function () { chStopPoll(); cePop(null); renderClaudeHere('Signed in.'); };
+    var done = function () { chStopPoll(); cePop(null); renderClaudeHere('Signed in.'); claudeHere('claude-account').then(function (s2) { if (s2 && s2.signedIn && !s2.matches) { CE = { email: '', request: '', temp: null, busy: false }; ceStart(); } }); };
     CH.poll = setInterval(async function () { tries++; if (tries > 75) { chStopPoll(); return; } var s = await claudeHere('claude-account'); if (s && s.signedIn === true) done(); }, 4000);
     cePop('Finish signing in', '<p>A window opened on this computer. Follow the steps in it. This page updates by itself when you are signed in.</p><div class="ceerr"></div><div class="cesmall">If you do not see the window, look in the taskbar.</div>',
       [['I am done, check now', async function () { var s = await claudeHere('claude-account'); if (s && s.signedIn === true) done(); else ceError('Not signed in yet. Finish the steps in the window.'); }, true], ['Close', function () { chStopPoll(); cePop(null); renderClaudeHere(); }]]);
@@ -158,6 +160,32 @@
   function ceError(text) { var e = document.querySelector('#amvCPop .ceerr'); if (e) e.textContent = text || ''; }
   function ceBusy(on, text) { CE.busy = on; [].forEach.call(document.querySelectorAll('#amvCPop .cerow button.go'), function (k) { k.disabled = on; }); ceError(text); }
   function ceClose() { var quit = CE.cancel; CE = { email: '', request: '', temp: null, busy: false }; cePop(null); if (quit) quit(); }
+  /* 2026-12-02 (Ryan: "the process of connecting the Claude account is horrible"): the person never types the Claude email. If Claude is signed in on this computer, the Helper tells this page which email it is
+     and ONE button links it; typing is only the fallback when Claude is not signed in here. */
+  function ceStart() {
+    var me = CE;
+    claudeHere('claude-email').then(function (r) {
+      if (CE !== me) return;
+      if (r && r.signedIn && r.email) ceConfirmEmail(String(r.email).trim().toLowerCase()); else ceAsk('');
+    });
+  }
+  function ceConfirmEmail(mail) {
+    var hubMail = String((ME() && ME().email) || '').toLowerCase();
+    cePop('Link your Claude account', '<p>Claude on this computer is signed in as:</p><div class="cemail">' + esc(mail) + '</div>' +
+      (mail === hubMail ? '<p>That is the same email as your Hub login, so nothing needs linking.</p>' : '<p>Link it to your Hub login (' + esc(hubMail) + ')? We send <b>one</b> code to that Claude email, to prove it is yours.</p>') + '<div class="ceerr"></div>',
+      mail === hubMail ? [['Close', ceClose, true]] : [['Link it', function () { ceSend(mail); }, true], ['Use a different email', function () { ceAsk(''); }], ['Cancel', ceClose]]);
+  }
+  function ceWaitThenSend(sec, mail) {
+    var me = CE; me.retries = (me.retries || 0) + 1;
+    if (me.retries > 2) return ceBusy(false, 'The email service is busy. Wait a minute, then press the button again.');
+    var left = Math.max(1, sec); ceBusy(true, 'The email service asks us to wait. Sending your code again in ' + left + ' seconds...');
+    var t = setInterval(function () {
+      if (CE !== me) { clearInterval(t); return; }
+      left--;
+      if (left <= 0) { clearInterval(t); ceBusy(false, ''); ceSend(mail); return; }
+      ceError('The email service asks us to wait. Sending your code again in ' + left + ' seconds...');
+    }, 1000);
+  }
   function ceAsk(err) {
     cePop('Add your Claude email', '<p>Here is what is about to happen:</p><ol><li>Type the email you use for Claude.</li><li>We send a code to that email.</li><li>You get the code from your email.</li><li>You come back here and type it in.</li></ol><input id="amvCEmail" type="email" placeholder="Your Claude email" value="' + esc(CE.email) + '"><div class="ceerr"></div>',
       [['Send my code', ceSend, true], ['Cancel', ceClose]]);
@@ -167,18 +195,18 @@
     cePop('Now check your email', '<div class="cemail">' + esc(CE.email) + '</div><ol><li>Open that inbox. Look in spam if you do not see it.</li><li>Find the email from <b>Amit</b>.</li><li><b>Come back here</b> and type the code below.</li></ol><input class="code" id="amvCCode" inputmode="numeric" autocomplete="one-time-code" placeholder="code"><div class="ceerr"></div><div class="cesmall">Keep this window open. The code works for 15 minutes.</div>',
       [['Link my Claude account', ceConfirm, true], ['Use a different email', function () { ceAsk(''); }], ['Cancel', ceClose]]);
   }
-  async function ceSend() {
+  async function ceSend(mailOverride) {
     if (CE.busy) return;
-    var me = CE, i = document.getElementById('amvCEmail'), mail = String(i ? i.value : '').trim().toLowerCase();
+    var me = CE, i = document.getElementById('amvCEmail'), mail = String(typeof mailOverride === 'string' && mailOverride ? mailOverride : (i ? i.value : '')).trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return ceError('Please type your email address.');
     me.email = mail; ceBusy(true, 'Sending...');
     var s = await DB().rpc('hel_claude_email_start', { p_email: mail });
     if (CE !== me) return;
-    if (s.error) return ceBusy(false, s.error.message);
+    if (s.error) { var w1 = /after (d+) second/i.exec(s.error.message || ''); if (w1) return ceWaitThenSend(+w1[1] + 1, mail); return ceBusy(false, s.error.message); }
     me.temp = ceTemp();
     var o = await me.temp.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: true, emailRedirectTo: 'https://askamit.org/claude-email-code' } });   // this address is the mark the email template reads to send the CODE-ONLY version (no sign-in button)
     if (CE !== me) return;
-    if (o.error) return ceBusy(false, 'The email could not be sent: ' + o.error.message);
+    if (o.error) { var w2 = /after (d+) second/i.exec(o.error.message || ''); if (w2) return ceWaitThenSend(+w2[1] + 1, mail); return ceBusy(false, 'The email could not be sent: ' + o.error.message); }
     me.request = s.data; me.busy = false; ceCodeStep();
   }
   async function ceConfirm() {
@@ -209,7 +237,7 @@
       function end(v) { if (over) return; over = true; CE = { email: '', request: '', temp: null, busy: false }; cePop(null); done(v); }
       function free(list) { if (allowFree && FREE_OK.indexOf(last.reason) >= 0) list.splice(list.length - 1, 0, ['Use the free copy version', function () { end('free'); }]); return list; }
       function connected() { cePop('Your Claude is connected', '<p>Amit checked again and it matches. You can carry on.</p>', [['Continue', function () { end('ok'); }, true]]); }
-      function addEmail() { CE = { email: '', request: '', temp: null, busy: false, after: recheck, cancel: function () { end(null); } }; ceAsk(''); }
+      function addEmail() { CE = { email: '', request: '', temp: null, busy: false, after: recheck, cancel: function () { end(null); } }; ceStart(); }
       async function recheck() {
         cePop('One moment', '<p>Checking your Claude account...</p>', []);
         var d = await claudeCheck(); if (over) return; await loadShortcuts(true); last = d;

@@ -698,7 +698,7 @@ function global:Invoke-AmitScriptRoute {
     }
 
     # ---- HUB routes: Claude on THIS computer (state, sign out, sign in). Any signed-in Amit login may use them: the point is switching people on a shared computer. ----
-    if ($route -eq 'claude-account' -or $route -eq 'claude-signout' -or $route -eq 'claude-signin') {
+    if ($route -eq 'claude-account' -or $route -eq 'claude-signout' -or $route -eq 'claude-signin' -or $route -eq 'claude-email') {
         if ($kind -ne 'site' -or $ok -ne 'POST') { As-Send $Response @{ ok = $false; error = 'forbidden' } 403; return }
         $body = As-Body $Request; if ($null -eq $body) { As-Send $Response @{ ok = $false; error = 'too big' } 413; return }
         try { $in = (As-Js).DeserializeObject($body) } catch { As-Send $Response @{ ok = $false; error = 'not readable' } 400; return }
@@ -706,6 +706,13 @@ function global:Invoke-AmitScriptRoute {
         if ($null -eq $u) { As-Send $Response @{ ok = $false; error = 'hub_sign_in'; plain = 'The Helper could not confirm your Hub login. Sign in to the Hub again, then try once more.' } 401; return }
         if ($route -eq 'claude-account') { As-Send $Response (As-ClaudeAccountState $u); return }
         if ($route -eq 'claude-signout') { As-Send $Response (As-ClaudeSignOut $u); return }
+        if ($route -eq 'claude-email') {
+            # 2026-12-02 (Ryan: the person typed the wrong Claude email and looped for an hour). The Claude email is returned ONLY here, only to a confirmed Hub login, and only so the Hub can offer
+            # "link this email" (root CLAUDE.md premium rule 5: the email is shown or sent only to set up the link). It is not logged and not stored by the Helper.
+            $cs = As-ClaudeStatus
+            if ($null -eq $cs -or (As-Get $cs 'failed' $false) -eq $true -or (As-Get $cs 'loggedIn' $false) -ne $true) { As-Send $Response @{ ok = $true; signedIn = $false; plain = 'Claude is not signed in on this computer.' }; return }
+            As-Send $Response @{ ok = $true; signedIn = $true; email = [string](As-Get $cs 'email' ''); plan = ([string](As-Get $cs 'subscriptionType' '')).ToLowerInvariant() }; return
+        }
         As-Send $Response (As-ClaudeSignIn $u); return
     }
 

@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.75",
+    "helperVersion":  "2.76",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T20:22:54Z",
-    "notes": "2.75: the Claude sign-out button in the Hub (About Me, Security) now works while a Claude chat is open on the computer: it closes running Claude programs first, signs out, and confirms the sign-out stays, instead of the open chat signing itself straight back in.",
+    "generated":  "2026-12-02T20:42:28Z",
+    "notes": "2.76: switching Claude accounts on a computer is one button in the Hub (About Me, Security): it signs out, opens the sign-in, and when the new account is not linked yet it names the signed-in Claude email and links it with one button and one emailed code, waiting out the email service limit by itself. No more typing the Claude email.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "1a927d77dd82c89cd868d8f010a93c6fcdc395f25d383cea444ce8d64c04c305",
-                      "bytes":  804465
+                      "sha256":  "cd884a479bd26ef1f6cd3982f4fbc88da96ae4077dca4e3a2195124910dedf55",
+                      "bytes":  804603
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "71405e89880ab5567ac9ba59ac8c8b533ba8ed6ea2aca4bc53cdfa2d411ebcbe",
-                      "bytes":  78101
+                      "sha256":  "1161207c3de27947c751679625e2352468aa5e4dcb3b9a6cf8eb23be7c006a05",
+                      "bytes":  79000
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
