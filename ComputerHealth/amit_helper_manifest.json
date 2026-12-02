@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.73",
+    "helperVersion":  "2.74",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T19:21:52Z",
-    "notes": "2.73: the crossing connects by code more reliably: entering a code clears any earlier stuck pairing with that computer first, the picture port is released when the crossing is switched off, and a pairing started before the other computer was found keeps looking for it. 2.72: a button in the Hub (About Me, Security, \"Claude on this computer\") signs Claude out and in on this computer, for people who share a computer. 2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
+    "generated":  "2026-12-02T19:43:11Z",
+    "notes": "2.74: the mouse crossing can no longer be blocked by a leftover copy of itself: its network sockets are opened exclusively and never handed to programs the Helper starts, and the page shows the real reason when it cannot start. The Update my Helper button no longer says up to date while an older Helper is still running: it restarts onto the new files.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "f28f1d1dd9f9ee658245d36e5d501f0c78aef6c11c231c02f1411b4962a3980d",
-                      "bytes":  804202
+                      "sha256":  "d60cea7da21e53caca3fc383772f249bcf91ea7d7d2727d15dceaf6faa6f18fe",
+                      "bytes":  804352
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -87,8 +87,8 @@
                   },
                   {
                       "name":  "amit_update.ps1",
-                      "sha256":  "c09c034d4e7ef84ae293823289c80c1ab8ba0b3cb246cbea6a295c2b4ab37571",
-                      "bytes":  18825
+                      "sha256":  "4434fc1848104a0f6ee9ee7e3332d537e4894ffc5d7280fc33edfddad6431b6a",
+                      "bytes":  19704
                   },
                   {
                       "name":  "amit_reload.ps1",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "245e213379880f9dae720977e282e4d8858200ca7635cd41f7740de38bd68aef",
-                      "bytes":  97368
+                      "sha256":  "3f0a644fb2087efdb80c8fe094b7df5625c564a9f476d6b5eb998264c91ac2fd",
+                      "bytes":  98409
                   },
                   {
                       "name":  "AmitBar.cs",

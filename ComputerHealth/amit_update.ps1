@@ -142,8 +142,18 @@ try {
     # NEVER GO BACKWARDS (2026-11-04): a computer that already runs a NEWER helper than the published one (the developer's own work, or a newer install) is left alone.
     # Seen in real use: the version on Ryan's computer was replaced by the older published one because its files merely "differed" from the published ones.
     try { if ($fromVer -and $toVer -and ([version]$fromVer) -gt ([version]$toVer)) { Write-Result 'current' ('This computer runs version ' + $fromVer + ', which is newer than the published ' + $toVer + ': nothing is replaced') $fromVer $toVer; exit 0 } } catch {}
-    if ($todo.Count -eq 0) { Write-Result 'current' 'Already the current version' $fromVer $toVer; exit 0 }
-    Log ('differing files: ' + (($todo | ForEach-Object { $_.name }) -join ', '))
+    # 2.74 (2026-12-02): the files can already be the new ones while the RUNNING program is still the old one (files copied by hand, a half-finished update, a crash-restart).
+    # "Already the current version" was then a lie: the button said up to date and nothing ever restarted. If the running version is older than the published one, restart onto the files.
+    if ($todo.Count -eq 0) {
+        $runVer = ''
+        if (-not $TestMode) { $rs = Get-Json ("http://localhost:$Port/api/whisper/status"); if ($rs) { $runVer = [string]$rs.version } }
+        $restartOnly = $false
+        try { if ($runVer -and $toVer -and ([version]$runVer) -lt ([version]$toVer)) { $restartOnly = $true } } catch {}
+        if (-not $restartOnly) { Write-Result 'current' 'Already the current version' $fromVer $toVer; exit 0 }
+        $fromVer = $runVer
+        Log ('the files are already version ' + $toVer + ' but the running helper is ' + $runVer + ': restarting it onto the files')
+    }
+    else { Log ('differing files: ' + (($todo | ForEach-Object { $_.name }) -join ', ')) }
 
     # 3. never interrupt the person
     if (-not $TestMode) {

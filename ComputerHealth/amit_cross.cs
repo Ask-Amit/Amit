@@ -35,6 +35,9 @@ public static class AmitCross
     [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
     [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
     [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetHandleInformation(IntPtr h, uint mask, uint flags);
+    // 2.74: mark a socket "not inherited" so no program this helper starts (recorders, the AmitCoder engine, anything) can keep it alive after the helper is gone
+    static void NoInherit(Socket s) { try { SetHandleInformation(s.Handle, 1u, 0u); } catch { } }
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern int GetMessage(out XMSG m, IntPtr hwnd, uint min, uint max);
     [DllImport("user32.dll")] static extern bool TranslateMessage(ref XMSG m);
@@ -577,7 +580,7 @@ public static class AmitCross
         TcpListener l = null; string why = "";
         for (int i = 0; i < 20 && !stopFlag && engineGen == gen; i++)
         {
-            try { l = new TcpListener(IPAddress.Any, TCPPORT); l.Start(); break; }
+            try { l = new TcpListener(IPAddress.Any, TCPPORT); l.ExclusiveAddressUse = true; l.Start(); NoInherit(l.Server); break; }
             catch (Exception ex) { why = ex.Message; l = null; Thread.Sleep(250); }
         }
         if (l == null) { if (!stopFlag && engineGen == gen) Log("picture port not available: " + why); return; }
@@ -588,6 +591,7 @@ public static class AmitCross
             {
                 if (!l.Pending()) { Thread.Sleep(100); continue; }
                 TcpClient c = l.AcceptTcpClient();
+                NoInherit(c.Client);
                 ThreadPool.QueueUserWorkItem(delegate(object o) { HandleTcp((TcpClient)o); }, c);
             }
             catch { Thread.Sleep(200); }
@@ -1429,8 +1433,15 @@ public static class AmitCross
     static void Loop()
     {
         Log("engine started");
-        try { udp = new UdpClient(); udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true); udp.Client.Bind(new IPEndPoint(IPAddress.Any, PORT)); udp.EnableBroadcast = true; try { udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { } }
-        catch (Exception ex) { stateWord = "off"; stateNote = "could not open the network port: " + ex.Message; Log(stateNote); return; }
+        // 2.74: the port is opened EXCLUSIVELY (no ReuseAddress) and never handed to a program this helper starts. Before, a leftover copy of the socket kept inside a recorder
+        // or the AmitCoder engine from the previous helper sat beside the new one and swallowed the other computer's replies, with no error anywhere.
+        string bindWhy = ""; bool bound = false;
+        for (int bi = 0; bi < 20 && !stopFlag && !bound; bi++)
+        {
+            try { udp = new UdpClient(); udp.Client.Bind(new IPEndPoint(IPAddress.Any, PORT)); NoInherit(udp.Client); udp.EnableBroadcast = true; try { udp.Client.IOControl(-1744830452, new byte[] { 0 }, null); } catch { } bound = true; }
+            catch (Exception ex) { bindWhy = ex.Message; try { udp.Close(); } catch { } udp = null; Thread.Sleep(250); }
+        }
+        if (!bound) { stateWord = "off"; stateNote = "could not open the network port (an old copy of Amit may still be holding it): " + bindWhy; Log(stateNote); return; }
         int myGen = engineGen;
         tcpThread = new Thread(delegate() { TcpLoop(myGen); }); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
         stateWord = "idle"; stateNote = "";

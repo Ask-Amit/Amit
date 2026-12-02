@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Computers</title>
-<!-- AmitCross.html v1.04 (2026-12-02; v1.04: entering a code now makes the Helper clear any earlier stuck pairing with that computer first, then this page CHECKS that the connection is real, says plainly why it failed, and shows a "fix it here" button (no more "it becomes active in a few seconds if the code is right"); v1.03: the View screen button shows for every confirmed pairing, not only while the dot is green (an idle pairing is quiet, so the dot goes grey after 15 seconds); v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
+<!-- AmitCross.html v1.05 (2026-12-02; v1.05: when the crossing cannot start, the page shows the Helper's own reason (for example an old copy holding the port); v1.04: entering a code now makes the Helper clear any earlier stuck pairing with that computer first, then this page CHECKS that the connection is real, says plainly why it failed, and shows a "fix it here" button (no more "it becomes active in a few seconds if the code is right"); v1.03: the View screen button shows for every confirmed pairing, not only while the dot is green (an idle pairing is quiet, so the dot goes grey after 15 seconds); v1.02: View screen button, each monitor of the other computer opens as its own window; v1.01: clearer words when no same-login computer exists, the On switch says what it is doing, pictures mentioned). Shown inside the Hub's "My Computers" tab. One mouse and keyboard across two computers on the same network.
      The Hub (the parent page) holds the login and the database; this page asks it for the person's row (messages tagged amitCross) and talks to the Helper on THIS computer at localhost:8710. -->
 <style>
   :root{--gold:#c9a84c;--ink:#e9e4d6;--muted:#9a9484;--card:rgba(255,255,255,.05);--line:rgba(201,168,76,.28);--ok:#6cc08b;--bad:#e07a6a}
@@ -207,7 +207,7 @@ function verifyConnect(peer,n){
 }
 function whyNot(peer,r,p){
   if(!r||!r.ok) return 'The Amit Helper on this computer did not answer.';
-  if(!r.enabled||r.state==='off') return 'The crossing is switched off or stopped on this computer.';
+  if(!r.enabled||r.state==='off') return r.note?('The crossing could not start on this computer: '+r.note):'The crossing is switched off or stopped on this computer.';
   if((r.nearby||[]).indexOf(peer)<0) return 'I cannot see '+peer+' on the network right now. Is Amit running there, on the same network? Press Look again.';
   if(!p) return 'The connection to '+peer+' was dropped before it answered.';
   return peer+' is there but did not accept the code. The code may have been used already, typed wrong, or timed out. Make a new code on '+peer+' and try again.';
