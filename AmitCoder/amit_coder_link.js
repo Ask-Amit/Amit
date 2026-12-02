@@ -1,4 +1,5 @@
-/* amit_coder_link.js v0.10 (2026-11-28): permissions() sends the session's permission set.
+/* amit_coder_link.js v0.11 (2026-12-02): owner-only gate switched OFF (OWNER_ONLY = false; reasons and how to restore are written beside it).
+   v0.10 (2026-11-28): permissions() sends the session's permission set.
    Was v0.08 (2026-11-27: a message can carry attachments) - the ONE connection layer of Amit Coder.
    The coding screen talks only to AmitCoderLink. How the messages travel is a ROUTE behind it:
      local : this computer, through the shared Amit Helper at http://localhost:8710 (routes /api/coder/*)
@@ -39,7 +40,20 @@
       var r = await client.auth.getSession(); return (r && r.data && r.data.session && r.data.session.access_token) || null;
     } catch (e) { return null; }
   }
-  // While the coding connection is being built it is for the owner only. For anyone else this page looks for no Helper and sends nothing.
+  /* OWNER-ONLY SWITCH (v0.11, 2026-12-02, Ryan's instruction).
+     WHY IT EXISTED: added in v0.03 (2026-11-26) while the coding connection was being built. A login that failed the database's cha_is_owner()
+       check was treated as signed out: the page looked for no Helper and sent nothing to localhost. Reasons given that day: (1) this page sends
+       the sign-in token to whatever answers on localhost:8710 once it claims to have the coding routes, and there is no way yet to confirm it is
+       the real Helper; (2) /api/device lets any website read the computer name and id. The gate shrank WHO was exposed to those two items; it
+       did not fix them.
+     WHY IT WAS TURNED OFF: AmitCoder is meant for anyone signed in to Amit with their own Claude account. Robin (bossconstruct@yahoo.com, her own
+       Hub login, her own Claude account) saw no "On this computer" line, no Coding tab and no Permissions tab on the accounting computer, because her
+       login is not the owner login. The Helper already checks the sign-in, the person's own Claude account and the Amit folder, so the owner gate was
+       not needed for identity. The two localhost items above were STILL OPEN when it was turned off.
+     TO TURN IT BACK ON: set OWNER_ONLY to true here AND set CODING_OWNER_ONLY to true in AmitCoder.html (search "CODING_OWNER_ONLY"). NOTE: the amitcoder
+       text in Amit_Ask_Live.js (PAGE_CONTEXTS) still says the coding screen is owner only; it was NOT changed on 2026-12-02, so update it when this ships. If a future error shows a stranger's page reaching the wrong local program,
+       or a token leaking to a local listener, start there. */
+  var OWNER_ONLY = false;
   var ownerMemo = { token: null, yes: false };
   async function isOwner(tok) {
     if (ownerMemo.token === tok) return ownerMemo.yes;
@@ -110,7 +124,7 @@
   async function lookNow() {
     var tok = await token();
     if (!tok) { disconnect(); return set('signed-out'); }
-    if (!(await isOwner(tok))) { disconnect(); return set('signed-out'); }
+    if (OWNER_ONLY && !(await isOwner(tok))) { disconnect(); return set('signed-out'); }   // see OWNER-ONLY SWITCH above
     if (stateNow.code === 'signed-out') set('checking');
     for (var i = 0; i < ROUTES.length; i++) {
       if (route && route === ROUTES[i] && session) {   // already connected: only make sure it still answers

@@ -1,4 +1,5 @@
-# amit_coder_routes.ps1 v0.01 (Amit Helper, 2026-11-26). The Helper bridge's Amit Coder routes, everything under /api/coder/.
+# amit_coder_routes.ps1 v0.02 (2026-12-02): the owner-only gate on connect is removed (reasons and how to restore are written beside the connect check).
+# v0.01 (Amit Helper, 2026-11-26). The Helper bridge's Amit Coder routes, everything under /api/coder/.
 # Dot-sourced by amit_bridge_server.ps1 only when such a request arrives. Uses the account checks already in amit_script_routes.ps1. Plain ASCII (Windows PowerShell 5.1).
 # Who may call:
 #   status                : anyone local; it says only that the coding routes exist.
@@ -90,14 +91,19 @@ function global:Invoke-AmitCoderRoute {
         $user = As-HubUser $token
         if ($null -eq $user) { [void]$missing.Add('The Helper could not confirm your Amit sign-in.') }
         else {
-            $owner = $false
-            try { $r = Invoke-RestMethod -Method Post -Uri 'https://hleqtjqojksurvkyqixt.supabase.co/rest/v1/rpc/cha_is_owner' -Headers @{ apikey = 'sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF'; Authorization = ('Bearer ' + $token) } -ContentType 'application/json' -Body '{}' -TimeoutSec 15; $owner = ($r -eq $true) } catch { }
-            if (-not $owner) { [void]$missing.Add('The coding connection is open to the owner only while it is being built.') }
-            else {
-                $checks.user = $true
-                $d = As-ClaudeChoose $token
-                if ((As-Get $d 'allowed' $false) -eq $true) { $checks.claude = $true } else { [void]$missing.Add([string](As-Get $d 'plain' 'Your Claude account could not be checked.')) }
-            }
+            # OWNER-ONLY GATE REMOVED (2026-12-02, Ryan's instruction).
+            # WHY IT WAS HERE: from v0.01 (2026-11-26) the connect step asked the database (rpc cha_is_owner) and refused every login but the owner's
+            #   ("open to the owner only while it is being built"), because two things were still open: the page sends the sign-in token to whatever
+            #   answers on localhost:8710 once it claims the coding routes (no way yet to confirm it is the real Helper), and /api/device lets any
+            #   website read the computer name and id. The gate limited WHO was exposed to those two items; it did not fix them.
+            # WHY IT WAS REMOVED: AmitCoder is for anyone signed in to Amit with their own paid Claude account. Robin (her own Hub login and her own
+            #   Claude account) was refused on the accounting computer only because her login is not the owner login. The real checks stay below:
+            #   the Amit sign-in (As-HubUser above), the person's OWN Claude account (As-ClaudeChoose), the Amit folder and Node.js.
+            # THE TWO OPEN ITEMS ARE STILL OPEN. TO PUT THE GATE BACK: restore the cha_is_owner call here (see git history of this file, v0.01),
+            #   and set OWNER_ONLY = true in AmitCoder\amit_coder_link.js and CODING_OWNER_ONLY = true in AmitCoder\AmitCoder.html.
+            $checks.user = $true
+            $d = As-ClaudeChoose $token
+            if ((As-Get $d 'allowed' $false) -eq $true) { $checks.claude = $true } else { [void]$missing.Add([string](As-Get $d 'plain' 'Your Claude account could not be checked.')) }
         }
         $folder = Ac-Folder; $node = Ac-Node; $claude = As-ClaudeExe
         if ($folder) { $checks.folder = $true } else { [void]$missing.Add('The Helper does not know where your Amit folder is on this computer.') }

@@ -434,7 +434,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitCoder</div>
-      <div class="page-version" id="pageVersion">v7.26</div>
+      <div class="page-version" id="pageVersion">v7.27</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1836,8 +1836,13 @@ function renderAllPages(){
     <div class="sc-page">${shortcutsPageHtml()}</div>
   </div>`;
 
-  // AmitCoder page 7: Coding — shown to the owner only while the coding connection is being built
-  if(isAdminUser()){
+  // AmitCoder page 7: Coding, and page 8: Permissions.
+  // OWNER-ONLY SWITCH (v7.27, 2026-12-02, Ryan's instruction). These two tabs were shown to the owner only while the coding connection was
+  // being built (added 2026-11-26 with amit_coder_link.js v0.03). Turned off so anyone signed in to Amit with their own Claude account sees
+  // them; the Helper does the real checks. The two localhost items that made it owner-only were still open when it was turned off. The full
+  // reasons and how to restore are written beside OWNER_ONLY in amit_coder_link.js. To turn back on: set CODING_OWNER_ONLY to true.
+  const CODING_OWNER_ONLY=false;
+  if(!CODING_OWNER_ONLY||isAdminUser()){
     navHtml+=`<div class="page-nav" id="page-7" onclick="openPage(7)" data-tip="Coding">
       <div class="page-icon">💻</div>
       <div class="page-info"><div class="page-name">Coding</div><div class="page-sub">On your computer</div></div>

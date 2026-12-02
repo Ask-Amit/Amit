@@ -566,7 +566,7 @@ The left side has two pages: Overview and Shortcuts. Amit's Builds is the last t
 
 **Amit's Builds** — Amit's latest completed AmitCoder entries. The round "+" button holds the future ideas list.
 
-**Not ready yet:** a coding screen inside this page that works with Claude Code on the person's computer is still being built and is open to the owner only. Do not tell anyone else it works for them.`,
+**Coding and Permissions** (two tabs on the left, shown when the person is signed in to Amit): a coding screen inside this page that works with Claude Code on the person's own computer, using their own Claude account. It needs the Amit Helper running on that computer, and Claude Code installed and signed in there (on Windows, Claude Code also needs Git for Windows). It is still being built and has not been tested on every setup, so do not promise it works for everyone yet. If the person does not see "On this computer" under the version number, the page has not found the Helper or Claude Code on that computer; ask them to check those two things.`,
 
   hub: `## WHERE THIS CONVERSATION STARTED — The Amit Hub
 

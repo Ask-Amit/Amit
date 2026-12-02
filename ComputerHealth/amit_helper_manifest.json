@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.70",
+    "helperVersion":  "2.71",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T04:32:21Z",
-    "notes":  "2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen. 2.66: Show Amit\u0027s picker forces itself above a full-screen window.",
+    "generated":  "2026-12-02T13:24:51Z",
+    "notes":  "2.71: the coding connection no longer refuses everyone but the owner; any signed-in person with their own Claude account can use it. 2.70: View screen windows cannot hide - they step across the main monitor and come to the front. 2.69: area windows. 2.68: a smoother View screen. 2.67: View screen.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "eb76315aba37f29f2a7257a545fa5dada0d1fa86a37c6c7bad701f223fb8cb5f",
+                      "sha256":  "0762016050a4dccc52447c2821040a7469dd9266afb9f4f692afb00dfe0ef109",
                       "bytes":  804202
                   },
                   {
@@ -157,8 +157,8 @@
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
-                      "sha256":  "9fe877c96ce8dcb3537641108cc444991ee34275d9aa4e47d1a2ba61323dbbac",
-                      "bytes":  13525
+                      "sha256":  "653399f5342bd27ae992dd2ed192123bab4d5425136c54e043eb9100d73f3c03",
+                      "bytes":  14475
                   },
                   {
                       "name":  "amit_coder_engine.js",
