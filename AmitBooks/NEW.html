@@ -650,7 +650,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.20</div>
+      <div class="page-version" id="pageVersion">v3.21</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -10943,6 +10943,70 @@ function showChTab(detailNum,n,btnEl){
 // every other tab/page gets an empty bar, which :empty then hides
 // entirely via CSS. Add more per-tab cases here as real actions arrive;
 // this is the one place that decides what shows, not scattered per-view.
+// ══════════════════════════════════════════════
+// THE ONE DOOR FOR POSTING AN ENTRY (2026-12-02, Ryan: "it has to balance, it has to match").
+// Every screen that records money calls abPostJournalEntry and nothing else. It
+// never throws; it returns {ok:true,id} or {ok:false,error}. All the lines go to
+// the database in ONE call (ab_post_journal_entry), saved together or not at all,
+// and the database itself refuses an unbalanced entry. Amounts are checked here
+// in whole cents so a rounding quirk can never slip through.
+//   lines: [{accountId, debit, credit, contactId?, jobId?, memo?}]  (one of debit/credit per line)
+// ══════════════════════════════════════════════
+function abCents(v){ return Math.round(Number(v||0)*100); }
+async function abPostJournalEntry({bookId,date,memo,source,sourceRefId,lines}){
+  if(!db||!currentUser) return {ok:false,error:'Not signed in.'};
+  if(!bookId) return {ok:false,error:'No book selected.'};
+  if(!date) return {ok:false,error:'The entry needs a date.'};
+  if(!Array.isArray(lines)||lines.length<2) return {ok:false,error:'An entry needs at least two lines.'};
+  let d=0,c=0;
+  for(const l of lines){
+    const dc=abCents(l.debit), cc=abCents(l.credit);
+    if(!l.accountId) return {ok:false,error:'Every line needs an account.'};
+    if(!(dc>=0&&cc>=0)||(dc>0&&cc>0)||(dc===0&&cc===0)) return {ok:false,error:'Each line must be a debit or a credit, with an amount above zero.'};
+    d+=dc; c+=cc;
+  }
+  if(d!==c) return {ok:false,error:'Does not balance: debits $'+(d/100).toFixed(2)+' but credits $'+(c/100).toFixed(2)+'. Nothing was saved.'};
+  const{data,error}=await db.rpc('ab_post_journal_entry',{
+    p_book_id:bookId,p_entry_date:date,p_memo:memo||null,p_source:source||'manual',p_source_ref_id:sourceRefId||null,
+    p_lines:lines.map(l=>({account_id:l.accountId,debit:Number(l.debit||0),credit:Number(l.credit||0),contact_id:l.contactId||null,job_id:l.jobId||null,memo:l.memo||null}))
+  });
+  if(error) return {ok:false,error:error.message};
+  return {ok:true,id:data};
+}
+
+// The plain proof, on demand: does everything in this book add up?
+async function abBooksCheck(){
+  if(!abBookId){ abAlert('Select a book first (Books tab).'); return; }
+  const fmt=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+  const rows=[]; let from=0;
+  for(;;){
+    const{data,error}=await db.from('journal_lines').select('journal_entry_id,account_id,debit,credit,journal_entries!inner(book_id,status)').eq('journal_entries.book_id',abBookId).eq('journal_entries.status','posted').range(from,from+999);
+    if(error){ abAlert('Could not run the check: '+error.message); return; }
+    rows.push(...data); if(data.length<1000) break; from+=1000;
+  }
+  const{data:accts}=await db.from('chart_of_accounts').select('id,account_type').eq('book_id',abBookId);
+  const type={}; (accts||[]).forEach(a=>type[a.id]=a.account_type);
+  const perEntry={}; let D=0,C=0,foreign=0; const by={asset:0,liability:0,equity:0,income:0,expense:0};
+  for(const l of rows){
+    const dc=abCents(l.debit), cc=abCents(l.credit);
+    D+=dc; C+=cc; (perEntry[l.journal_entry_id]=perEntry[l.journal_entry_id]||[0,0]); perEntry[l.journal_entry_id][0]+=dc; perEntry[l.journal_entry_id][1]+=cc;
+    const t=type[l.account_id]; if(!t) foreign++; else if(t in by) by[t]+=(t==='asset'||t==='expense')?dc-cc:cc-dc;
+  }
+  const entries=Object.keys(perEntry).length;
+  const bad=Object.values(perEntry).filter(v=>v[0]!==v[1]).length;
+  const net=by.income-by.expense, right=by.liability+by.equity+net;
+  const ok=(D===C)&&bad===0&&foreign===0&&(by.asset===right);
+  const line=(t,good)=>'<div style="margin:5px 0">'+(good?'✅ ':'❌ ')+t+'</div>';
+  popupOpen('<div class="dv-sub-h" style="font-size:15px;margin-bottom:8px">Books check — '+abEsc(document.querySelector('#books-page-heading')?.textContent||'this book')+'</div>'+
+    '<div style="margin-bottom:8px;color:var(--text2)">'+entries+' posted entries, '+rows.length+' lines</div>'+
+    line('Debits '+fmt(D)+' and credits '+fmt(C)+(D===C?' — match':' — DO NOT MATCH'),D===C)+
+    line(bad===0?'Every entry balances on its own':bad+' entries do not balance on their own',bad===0)+
+    line(foreign===0?'Every line uses an account from this book':foreign+' lines use an account from another book',foreign===0)+
+    line('Assets '+fmt(by.asset)+' = Liabilities '+fmt(by.liability)+' + Equity '+fmt(by.equity)+' + Net income '+fmt(net)+(by.asset===right?' — match':' — DO NOT MATCH'),by.asset===right)+
+    '<div style="margin-top:12px;font-weight:700;color:'+(ok?'#6fcf8f':'#e07a7a')+'">'+(ok?'All checks pass.':'Something is wrong. Do not continue entering until it is fixed.')+'</div>'+
+    '<button class="fv-save" style="margin-top:14px" onclick="popupClose()">OK</button>');
+}
+
 function renderPageActionBar(detailNum,tabNum){
   const bar=document.getElementById('page-action-bar-'+detailNum);
   if(!bar)return;
@@ -10972,7 +11036,8 @@ function renderPageActionBar(detailNum,tabNum){
       // gets imported, so the button belongs where that screen lives, not
       // here alongside company/book management.
       bar.innerHTML=`<button class="page-action-btn" onclick="openCompanyEditPopup(null,null,'')" data-tip="Add another company — useful if you run more than one, each gets its own dashboard, books, and reports."><span>+</span>Add New Company</button>
-        ${abBookId?`<button class="page-action-btn" onclick="abRunSetupHealthCheck()" data-tip="Scan the current book for real gaps — accounts missing a Tax Category, Scopes missing a Cost or Billable account — before moving on to Bills and Invoices."><span>✓</span>Check Readiness</button>`:''}
+        ${abBookId?`<button class="page-action-btn" onclick="abBooksCheck()" data-tip="Prove this book adds up: debits equal credits, every entry balances, and assets equal liabilities plus equity plus net income.">✓ Check Books</button>
+        <button class="page-action-btn" onclick="abRunSetupHealthCheck()" data-tip="Scan the current book for real gaps — accounts missing a Tax Category, Scopes missing a Cost or Billable account — before moving on to Bills and Invoices."><span>✓</span>Check Readiness</button>`:''}
         <button class="page-action-btn" onclick="openBackupPicker()" data-tip="Download a full copy of a company or book right now — a real safety net you can keep, not just something that happens when deleting."><span>⬇</span>Backup</button>
         <button class="page-action-btn" onclick="openRestorePopup()" data-tip="Bring a downloaded backup back in — as a new book or company, named however you want (a tax year, a fresh copy, whatever fits)."><span>⬆</span>Restore From Backup</button>
         <span style="cursor:pointer;color:#c97a7a;opacity:.7;font-size:11px;margin-left:14px;align-self:center" onclick="openDeleteEverythingPopup()" title="Wipe every company, book, and contact under your account — for starting fresh">Reset — Clear Everything</span>`;
