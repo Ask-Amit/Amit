@@ -1,9 +1,9 @@
-﻿{
+{
     "manifestFormat":  1,
-    "helperVersion":  "2.64",
+    "helperVersion":  "2.65",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-01T23:32:32Z",
-    "notes":  "2.64: the mouse and keyboard can never be lost on the other computer (hand-back is confirmed, capture lets go by itself, Ctrl+Alt+Q and Ctrl+Alt+Shift+M always work), and the Aurora ring lights the wedge under the pointer on the other computer. 2.63: the updater cannot freeze.",
+    "generated":  "2026-12-02T01:02:51Z",
+    "notes":  "2.65: a still mouse is no longer taken for a dead leader (Show Amit on the other computer could be handed back before it worked). 2.64: the mouse and keyboard can never be lost on the other computer, and the Aurora ring lights the wedge under the pointer there. 2.63: the updater cannot freeze.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "db1f36f30f28794ceb268fa4810dbf0e98e049afcf377cf0728e1e8f30eb75f9",
-                      "bytes":  797778
+                      "sha256":  "d72b0e798beb26bea57d96fe31a1e12c20c7d937599122fc582d4c2c2fb46778",
+                      "bytes":  798267
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "6028810534269565d922208f2f8425fa216fffaf0fe2df6ad4195c014bb4f25a",
-                      "bytes":  53281
+                      "sha256":  "1d0649d009b48845dab9f4463679724ef2cefedbd9bd8c4ad84927dd5fe65865",
+                      "bytes":  53654
                   },
                   {
                       "name":  "AmitBar.cs",

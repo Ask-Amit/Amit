@@ -901,6 +901,8 @@ public static class AmitCross
         if (leading && hit == leadPair) Interlocked.Exchange(ref lastContactTs, Stopwatch.GetTimestamp());     // the other computer is alive: the hooks may keep capturing for 2 more seconds
 
         // 2.64: every answer also says whether THIS computer believes it is being controlled by that peer (4th field)
+        // 2.65: a PING from the computer that is controlling this one is proof it is alive (a still mouse sends no MOVE, and used to look like a dead leader after 4 s)
+        if (type == "PING" && receiving && recvPair == hit && hit.Role != "lead") lastLeaderPacket = DateTime.UtcNow;
         if (type == "PING") { SendTo(hit, from, "PONG", "ok|" + hit.Expires + "|" + (hit.Session ? "1" : "0") + "|" + (receiving && recvPair == hit ? "1" : "0")); return; }
         if (type == "PONG")
         {
@@ -937,6 +939,7 @@ public static class AmitCross
             PlaceAt(entrySide, ep.Length > 1 ? ParseD(ep[1]) : 0.5, scr, 1);
             receiving = true; recvPair = hit; recvFrom = from; overshoot = 0; lastLeaderPacket = DateTime.UtcNow;
             stateWord = "receiving"; stateNote = "controlled from " + hit.Peer;
+            Log("receiving: the mouse and keyboard are controlled from " + hit.Peer);
             SendTo(hit, from, "ACK", "");
             return;
         }
