@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.36</div>
+      <div class="page-version" id="pageVersion">v3.37</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -6879,8 +6879,14 @@ async function saveNewJobForm(){
 async function openEditJobPopup(jobId){
   const{data:job,error}=await db.from('jobs').select('*').eq('id',jobId).single();
   if(error||!job){ abAlert('Could not load that job.'); return; }
+  // AmitFill on Edit Job too (Ryan, 2026-12-04): fills only the empty fields (job site address, ZIP); anything already typed is never overwritten.
+  if(window.amitFillRegister) amitFillRegister('editjob',[
+    {key:'job_name',id:'jobForm-name',label:'Job name',hint:'what this job is called, such as the project or building name'},
+    {key:'street_address',id:'contactForm-jobaddress',label:'Street address',hint:'the job site street number and street name only, no city, state or zip'},
+    {key:'zip',id:'contactForm-jobzip',label:'ZIP',hint:'the 5-digit (or ZIP+4) code of the job site'}
+  ]);
   popupOpen(`
-    <div class="dv-sub-h">Edit Job</div>
+    <div class="dv-sub-h">Edit Job${window.amitFillIcon?amitFillIcon('editjob'):''}</div>
     <div class="fv-field"><label class="fv-label">Job Name</label><input class="fv-input" id="jobForm-name" value="${abEsc(job.name)}"></div>
     <div class="dv-sub-h" style="font-size:10px;opacity:.75;margin:14px 0 8px">Job Site Address — may be different from the client's own address</div>
     <div class="company-form-grid">
