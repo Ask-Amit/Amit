@@ -1,5 +1,13 @@
 # AmitBooks - Sessions_Start
 
+## RESUME: AmitBooks - Sales and Bills rethink, v3.47 (2026-12-04, newest; read this first)
+- Robin: the automatic split of a scanned page into receipts (v3.43 + Helper 2.92) does not work well enough; the process is being rebuilt in small segments, one at a time. Do not build ahead.
+- v3.47: main tiles renamed Sales (was Clients) and Bills (was Vendors). Sales page: new first tab Sales (empty) before Clients. Bills page: tab order Bills, Vendors, Process; opens on Bills.
+- Bills tab has two buttons: Enter a bill (by hand, as before) and Capture bill, which opens Show Amit EMPTY with the tag amit-books-bill:<book id> (existing Helper route /api/menu/open?id=show-amit&origin=).
+- NOT built: AmitBooks does not yet take a picture back from Show Amit. ComputerHealth/AmitLive.html skips only the amit-coder tag, so an open, signed-in Amit Live window would take a bill picture into its chat: fix with the next segment.
+- Proposed Show Amit additions (not approved): Scan / Open file, box each receipt, rotate a box, Send bills (one picture per bill; Claude reads only that).
+- Not tested on screen: the new tabs and the two buttons.
+
 ## HOW TO READ
 Read this file first; it is all a new session needs. Read Sessions_ToDo.md only when asked about to-dos. Read the Daily Sessions folder (one text file per session) or the original Claude session only when asked. the backup files in Backups\AmitBooks\Sessions_backup_2026-11-13.md are for research only.
 

@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.43</div>
+      <div class="page-version" id="pageVersion">v3.47</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -982,20 +982,22 @@ function renderAllPages(){
   // (added this session, both plain placeholders — Jobs has a real table
   // already (migration_2026-08-07_004) but no screen built yet; Documents
   // has neither. See TODO_ITEMS.
-  navHtml+=`<div class="page-nav" id="page-4" onclick="openPage(4)" data-tip="Clients">
+  navHtml+=`<div class="page-nav" id="page-4" onclick="openPage(4)" data-tip="Sales">
     <div class="page-icon">${CLIENT_ICON_SVG}</div>
-    <div class="page-info"><div class="page-name" id="clients-nav-label">Clients</div><div class="page-sub">—</div></div>
+    <div class="page-info"><div class="page-name" id="clients-nav-label">Sales</div><div class="page-sub">—</div></div>
   </div>`;
   detailHtml+=`<div class="detail" id="detail-4" style="flex-direction:column">
-    <div class="detail-head"><span class="detail-heading" id="clients-page-heading">Clients</span><div class="page-action-bar" id="page-action-bar-4"></div></div>
+    <div class="detail-head"><span class="detail-heading" id="clients-page-heading">Sales</span><div class="page-action-bar" id="page-action-bar-4"></div></div>
     <div class="ch-tab-nav" id="ch-tab-nav-4" style="margin-top:10px">
-      <button class="ch-tab-btn active" id="clients-tab-label" onclick="showChTab(4,1)">Clients</button>
+      <button class="ch-tab-btn active" onclick="showChTab(4,6)">Sales</button>
+      <button class="ch-tab-btn" id="clients-tab-label" onclick="showChTab(4,1)">Clients</button>
       <button class="ch-tab-btn" onclick="showChTab(4,2)">Jobs</button>
       <button class="ch-tab-btn" id="invoices-tab-label" onclick="showChTab(4,3)">Invoices</button>
       <button class="ch-tab-btn" onclick="showChTab(4,5)">Documents</button>
     </div>
     <div class="ch-tab-main">
-      <div class="ch-tab-content active ch-tab-flex" id="ch-tab-4-1">
+      <div class="ch-tab-content active" id="ch-tab-4-6" style="margin:24px"><div class="detail-empty">Sales: nothing here yet.</div></div>
+      <div class="ch-tab-content ch-tab-flex" id="ch-tab-4-1">
         <div class="rv-wrap" id="rv-mount-clients"></div>
       </div>
       <div class="ch-tab-content ch-tab-flex" id="ch-tab-4-2"><div id="jobs-tab-mount" style="display:flex;flex-direction:column;min-height:0;flex:1">Select a book on the Books tab first.</div></div>
@@ -1017,22 +1019,22 @@ function renderAllPages(){
   // (master_fields, migration_2026-08-13_005) — abApplyVendorTerminology
   // pushes a renamed label onto the nav tile/heading/tab, same as Clients'
   // own abApplyClientTerminology.
-  navHtml+=`<div class="page-nav" id="page-5" onclick="openPage(5)" data-tip="Vendors">
+  navHtml+=`<div class="page-nav" id="page-5" onclick="openPage(5)" data-tip="Bills">
     <div class="page-icon">${CONTACT_ICON_SVG}</div>
-    <div class="page-info"><div class="page-name" id="vendors-nav-label">Vendors</div><div class="page-sub">—</div></div>
+    <div class="page-info"><div class="page-name" id="vendors-nav-label">Bills</div><div class="page-sub">—</div></div>
   </div>`;
   detailHtml+=`<div class="detail" id="detail-5" style="flex-direction:column">
-    <div class="detail-head"><span class="detail-heading" id="vendors-page-heading">Vendors</span><div class="page-action-bar" id="page-action-bar-5"></div></div>
+    <div class="detail-head"><span class="detail-heading" id="vendors-page-heading">Bills</span><div class="page-action-bar" id="page-action-bar-5"></div></div>
     <div class="ch-tab-nav" id="ch-tab-nav-5" style="margin-top:10px">
-      <button class="ch-tab-btn active" id="vendors-tab-label" onclick="showChTab(5,1)">Vendors</button>
-      <button class="ch-tab-btn" onclick="showChTab(5,3)">Bills</button>
+      <button class="ch-tab-btn active" onclick="showChTab(5,3)">Bills</button>
+      <button class="ch-tab-btn" id="vendors-tab-label" onclick="showChTab(5,1)">Vendors</button>
       <button class="ch-tab-btn" onclick="showChTab(5,2)">Process</button>
     </div>
     <div class="ch-tab-main">
-      <div class="ch-tab-content active ch-tab-flex" id="ch-tab-5-1">
+      <div class="ch-tab-content ch-tab-flex" id="ch-tab-5-1">
         <div id="ab-vendors-rv" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="rv-wrap" id="rv-mount-vendors"></div></div>
       </div>
-      <div class="ch-tab-content ch-tab-flex" id="ch-tab-5-3"><div id="bd-bills" style="display:flex;flex-direction:column;min-height:0;flex:1">Select a book on the Books tab first.</div></div>
+      <div class="ch-tab-content active ch-tab-flex" id="ch-tab-5-3"><div id="bd-bills" style="display:flex;flex-direction:column;min-height:0;flex:1">Select a book on the Books tab first.</div></div>
       <div class="ch-tab-content ch-tab-flex" id="ch-tab-5-2"><div id="bd-mount" style="display:flex;flex-direction:column;min-height:0;flex:1">Select a book on the Books tab first.</div></div>
     </div>
   </div>`;
@@ -3510,7 +3512,7 @@ async function refreshClientsPageNavPulse(){
   if(!db||!currentUser||!abBookId){
     _clientsShouldPulse=false;
     nav.classList.remove('page-nav-pulse');
-    if(label) label.textContent='Clients';
+    if(label) label.textContent='Sales';
     refreshInvoicesTabPulse();
     return;
   }
@@ -3518,8 +3520,8 @@ async function refreshClientsPageNavPulse(){
   const shouldPulse=!!totalContacts&&(await abLiveClientCount())===0;
   _clientsShouldPulse=shouldPulse;
   nav.classList.toggle('page-nav-pulse',shouldPulse);
-  if(label) label.innerHTML=shouldPulse?'<span class="page-action-step-badge" style="margin-right:5px;vertical-align:middle">6</span>Clients':'Clients';
-  if(document.getElementById('ch-tab-nav-4')) renderPageActionBar(4,1);
+  if(label) label.innerHTML=shouldPulse?'<span class="page-action-step-badge" style="margin-right:5px;vertical-align:middle">6</span>Sales':'Sales';
+  if(document.getElementById('ch-tab-nav-4')) renderPageActionBar(4,abActiveTabNum(4));
   refreshInvoicesTabPulse();
 }
 // Step 7 — Invoices — Ryan's direct instruction, 2026-08-14: "the jobs
@@ -5565,6 +5567,15 @@ function abBdReset(){ abBdOutFor=null; abBdBookFor=null; abBdBills=[]; abBdSelId
 // ── Bills tab: every bill, waiting or in the books ──
 function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else if(kind==='scan') abBdScanNow(); else abBdPhoneOpen(); }
 function abBdOpenDraft(id){ abBdSelId=id; showChTab(5,2); }
+// Capture bill (Robin, 2026-12-04): opens Show Amit EMPTY (no screen drag). The Helper's menu route already does that. The origin tag travels with the picture and says
+// where it goes back to: 'amit-books-bill:<book id>' (the Helper keeps at most 80 characters).
+async function abBdCaptureBill(){
+  if(!abBookId){ abBdMsg='Select a book first (Books tab).'; abRenderVendorBillsTab(); return; }
+  const tag='amit-books-bill:'+abBookId;
+  const open=async()=>{ const r=await fetch(AB_BD_BRIDGE+'/api/menu/open?id=show-amit&origin='+encodeURIComponent(tag),{signal:AbortSignal.timeout(8000)}); const j=await r.json(); if(!j||!j.ok) throw new Error((j&&j.error)||('HTTP '+r.status)); };
+  try{ await abBdPing(); }catch(e){ window.location.href='amit-tracker://start'; for(let i=0;i<6;i++){ await new Promise(r=>setTimeout(r,1500)); try{ await abBdPing(); break; }catch(x){} } }
+  try{ await open(); abBdMsg=''; }catch(e){ abBdMsg='Show Amit did not open: '+((e&&e.message)||e)+'. Check that the Amit Helper is running.'; abRenderVendorBillsTab(); }
+}
 async function abRenderVendorBillsTab(){
   const el=document.getElementById('bd-bills'); if(!el) return; abBdStyle(); el.className='bdv'; el.style.overflow='auto';
   if(!abBookId){ el.innerHTML='<div class="ab-signin-notice">Select a book first (Books tab).</div>'; return; }
@@ -5579,7 +5590,7 @@ async function abRenderVendorBillsTab(){
   const rows=posted.map(b=>{ const v=abBdVendor(b.contact_id), paid=b.status==='paid'; return `<tr><td>${abEsc(v?v.name:'—')}</td><td>${abEsc(b.doc_date||'')}</td><td style="font:12.5px system-ui">${lineTxt(b.invoice_bill_lines)}</td><td class="r">${abBdM(Math.round(Number(b.total_amount||0)*100))}</td><td><span class="tag ok">${paid?'Paid':'In the books'}</span></td></tr>`; }).join('');
   const tot=posted.reduce((s,b)=>s+Math.round(Number(b.total_amount||0)*100),0);
   let tm=0; posted.forEach(b=>(b.invoice_bill_lines||[]).forEach(l=>{ if(l.job_id&&l.bill_treatment==='tm') tm+=Math.round(Number(l.amount||0)*100); }));
-  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'scan\')"><span class="e">&#128438;</span><b>Scan bills</b><span>Choose a stack of scanned pictures or PDFs. Each becomes a bill waiting in Process.</span></div><div class="way" onclick="abBdGoProcess(\'cam\')"><span class="e">&#128241;</span><b>Photo bill</b><span>Use your camera. One bill per photo.</span></div><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div></div>';
+  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div><div class="way" onclick="abBdCaptureBill()"><span class="e">&#128248;</span><b>Capture bill</b><span>Opens Show Amit, empty, ready for your bills.</span></div></div>';
   el.innerHTML=(abBdMsg?'<div class="good">'+abEsc(abBdMsg)+'</div>':'')+ways+(drafts||rows?'<table><tr><th>Vendor</th><th>Date</th><th>Charged to</th><th class="r">Amount</th><th>Status</th></tr>'+drafts+rows+'</table>':'<div class="mini" style="padding:10px">No bills yet. Bring one in above.</div>')
    +(posted.length?'<div class="note" style="margin-top:12px">'+posted.length+' bill'+(posted.length===1?'':'s')+' in the books: '+abBdM(tot)+'. Debits equal credits ✓</div>':'')
    +(tm?'<div class="good" style="margin-top:10px"><b>T&amp;M waiting to bill the client: '+abBdM(tm)+'</b><br>T&amp;M costs on jobs, not yet on an invoice. When you bill them and the money arrives, it offsets the expense in the ledger.</div>':'');
@@ -5614,9 +5625,6 @@ async function openAddVendorPopup(){
 function abApplyVendorTerminology(){
   const label=abFieldLabel('vendor','Vendor');
   const plural=abPluralize(label);
-  const navLabel=document.getElementById('vendors-nav-label'); if(navLabel)navLabel.textContent=plural;
-  const navTile=document.getElementById('page-5'); if(navTile)navTile.dataset.tip=plural;
-  const heading=document.getElementById('vendors-page-heading'); if(heading)heading.textContent=plural;
   const tabBtn=document.getElementById('vendors-tab-label'); if(tabBtn)tabBtn.textContent=plural;
 }
 async function openBulkDeleteContactsPopup(ids){
@@ -6340,9 +6348,7 @@ function abPluralize(w){ return /s$/i.test(w)?w:w+'s'; }
 function abApplyClientTerminology(){
   const label=abFieldLabel('client','Client');
   const plural=abPluralize(label);
-  const navLabel=document.getElementById('clients-nav-label'); if(navLabel)navLabel.textContent=plural;
-  const navTile=document.getElementById('page-4'); if(navTile)navTile.dataset.tip=plural;
-  const heading=document.getElementById('clients-page-heading'); if(heading)heading.textContent=plural;
+  refreshClientsPageHeading();
   const tabBtn=document.getElementById('clients-tab-label'); if(tabBtn)tabBtn.textContent=plural;
 }
 // Same pattern as abApplyClientTerminology, for the 'scope' field —
@@ -6553,7 +6559,7 @@ async function loadClientsIntoRowView(){
   // has fired showChTab's own refreshClientsPageHeading call) — otherwise
   // the heading sat on its static HTML default ("Clients") instead of
   // "All Clients" until something else happened to trigger a refresh.
-  abClientsActiveTab=1;
+  abClientsActiveTab=abActiveTabNum(4);
   refreshClientsPageHeading();
   refreshClientsPageNavPulse();
   if(!abBookId){
@@ -6692,10 +6698,11 @@ function abClientsUnfilteredHeading(){
   if(abClientsActiveTab===3) return'All Invoices';
   if(abClientsActiveTab===4) return'All Bills';
   if(abClientsActiveTab===5) return'All Documents';
+  if(abClientsActiveTab===6) return'Sales';
   return'All '+abPluralize(clientLabel);
 }
 function abClientsPageHeadingText(){
-  if(!abSelectedClientId) return abClientsUnfilteredHeading();
+  if(!abSelectedClientId||abClientsActiveTab===6) return abClientsUnfilteredHeading();
   return abSelectedJobId?`${abSelectedClientName}: ${abSelectedJobName}`:abSelectedClientName;
 }
 function refreshClientsPageHeading(){
@@ -12007,6 +12014,8 @@ function goToHub(){
   },250);
 }
 
+// The number of the tab now showing on a page (the active .ch-tab-content id ends in it).
+function abActiveTabNum(page){ const c=document.querySelector('#detail-'+page+' .ch-tab-content.active'); return c?Number(c.id.split('-').pop()):1; }
 function openPage(n){
   document.querySelectorAll('.page-nav').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.detail').forEach(p=>p.classList.remove('active'));
@@ -12016,10 +12025,10 @@ function openPage(n){
   if(detail)detail.classList.add('active');
   // Clients (page 4) — loads on open; loadClientsIntoRowView guards
   // against reloading if a book hasn't changed since the last call.
-  if(n===4){ loadClientsIntoRowView(); renderPageActionBar(4,1); }
+  if(n===4){ loadClientsIntoRowView(); abClientsActiveTab=abActiveTabNum(4); refreshClientsPageHeading(); renderPageActionBar(4,abClientsActiveTab); }
   // Vendors (page 5) — filtered view over Contacts, so no separate load
   // step; abLoadContacts already runs whenever abBookId changes.
-  if(n===5){ abRenderVendorsRv(); renderPageActionBar(5,1); }
+  if(n===5){ const t=abActiveTabNum(5); if(t===3) abRenderVendorBillsTab(); else if(t===2) abRenderBillDesk(); else abRenderVendorsRv(); renderPageActionBar(5,t); }
   // Cash (page 6) — filtered view over Accounts, same no-separate-load
   // pattern as Vendors.
   if(n===6){ abRenderCashRv(); renderPageActionBar(6,1); }
