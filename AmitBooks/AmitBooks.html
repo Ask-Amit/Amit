@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.35</div>
+      <div class="page-version" id="pageVersion">v3.36</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -11892,7 +11892,9 @@ function popupOpen(innerHtml,wide){
     <div class="popup-close-btn" onclick="popupClose()">CLOSE ✕</div>
     ${innerHtml}
   </div>`;
-  modal.addEventListener('click',(e)=>{ if(e.target===modal) popupClose(); });
+  // Close on a backdrop click ONLY when the press also started on the backdrop (Ryan, 2026-12-04): selecting text in a field and letting go outside the card used to close the form.
+  modal.onmousedown=(e)=>{ modal._downOnBackdrop=(e.target===modal); };
+  modal.onclick=(e)=>{ if(e.target===modal&&modal._downOnBackdrop) popupClose(); modal._downOnBackdrop=false; };
   modal.style.display='flex';
 }
 function popupClose(){
