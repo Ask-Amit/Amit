@@ -651,13 +651,14 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.30</div>
+      <div class="page-version" id="pageVersion">v3.31</div>
     </div>
   </a>
   <div class="page-title-wrap">
     <div class="page-title" id="pageContext">Select Your Books</div>
     <div class="page-version" id="pageContextSub">BOOKS</div>
   </div>
+  <button type="button" id="bookLockBtn" onclick="abToggleBookLock()" style="background:transparent;border:1px solid var(--gold,#c9a84c);border-radius:6px;color:var(--gold,#c9a84c);cursor:pointer;font-size:14px;padding:2px 7px;margin-left:8px;align-self:center">&#128274;</button>
   <!-- Sign In/Out + Sync lives in the right rail, below Ask Amit — see
        _updateSyncUI() and the RIGHT RAIL build code in <script>. -->
   <div class="hdr-right" style="display:flex;align-items:center;gap:14px">
@@ -1490,7 +1491,11 @@ async function loadRealBooksIntoRowView(){
   }));
   const topRows=buildBookGroupRows(bookRows,USER_COMPANIES);
   rvCreate('rv-mount-books',BOOK_RV_COLUMNS,topRows,{onRowOpen:id=>selectBookRow(topRows,id),onRowDoubleClick:id=>handleBooksRowDoubleClick(topRows,id),hideExpandColumn:false,showSummaryRow:true});
-  selectBookRow(topRows,bookRows[0]&&bookRows[0].id);
+  bookRows.forEach(r=>{ AB_BOOK_LABELS[r.id]=(r.company_name&&r.company_name!=='No Company')?(r.company_name+': '+r.name):r.name; });
+  // Keep the set of books that was already open (the old line always jumped to the FIRST book, which is how a client landed in the wrong book). Only if none was open, or it no longer exists, use the first.
+  const keepId=(abBookId&&findBookRow(topRows,abBookId)&&!findBookRow(topRows,abBookId).isCompanyGroup)?abBookId:(bookRows[0]&&bookRows[0].id);
+  selectBookRow(topRows,keepId);
+  abPaintBookLock();
   // KPIs load per-book, in parallel, after the table's already on screen —
   // each row shows "…" until its own numbers resolve, same pattern as the
   // rest of this file's async mounts (nothing blocks the initial render).
@@ -1614,6 +1619,29 @@ function abExportCsv(filename,columns,rowsData){
 // once those tabs get copied over too.
 function abRefreshDropdownSources(){}
 let abBookId=localStorage.getItem('amitbooks_current_book_id')||null;
+// ── WHICH SET OF BOOKS — one source of truth (Ryan, 2026-12-04: a client was saved into the wrong book while another book's name was in the header).
+// abBookId is the ONLY thing every save reads. The header, the "Adding to:" line and the padlock all come from it. Nothing may keep its own copy.
+// The padlock (on unless the person turns it off) stops the page from switching books by itself; picking a book on the Books tab is always allowed.
+let abBookLocked=localStorage.getItem('amitbooks_book_locked')!=='0';
+const AB_BOOK_LABELS={};                 // book id -> "Company: Book", filled each time the books list loads
+function abBookLabel(id){ return AB_BOOK_LABELS[id]||''; }
+function abAddingToHtml(){
+  const l=abBookLabel(abBookId);
+  return '<div class="ab-adding-to" style="font-size:11px;margin:0 0 10px;padding:5px 9px;border:1px solid var(--gold,#c9a84c);border-radius:6px;opacity:.9">Set of books: <b>'+abEsc(l||'(none selected)')+'</b>'+(abBookLocked?' &#128274;':'')+'</div>';
+}
+function abPaintBookLock(){
+  const b=document.getElementById('bookLockBtn'); if(!b) return;
+  b.textContent=abBookLocked?'🔒':'🔓';
+  b.title=abBookLocked?'Locked: everything you add goes to the set of books shown here until YOU pick another one on the Books tab. Press to unlock.':'Unlocked: the page may switch books when you open something that belongs to another book. Press to lock.';
+}
+function abToggleBookLock(){ abBookLocked=!abBookLocked; localStorage.setItem('amitbooks_book_locked',abBookLocked?'1':'0'); abPaintBookLock(); }
+function abPaintBookContext(bookId){
+  const l=abBookLabel(bookId)||'Select Your Books';
+  const a=document.getElementById('pageContext'); if(a) a.textContent=l;
+  const s=document.getElementById('pageContextSub'); if(s) s.textContent=abBookLabel(bookId)?l:'BOOKS';
+  const h=document.getElementById('books-page-heading'); if(h) h.textContent=l;
+}
+document.addEventListener('DOMContentLoaded',abPaintBookLock);
 let abAccounts=[];
 function abAccountLabel(id){ const a=abAccounts.find(x=>x.id===id); return a?(a.account_number?a.account_number+' — ':'')+a.account_name:'—'; }
 // Ryan's direct instruction, 2026-08-12: the Chart of Accounts should
@@ -2365,8 +2393,10 @@ async function openAddCashAccountPopup(){
 // account at all.
 async function openCashAccountForEdit(accountId,bookId){
   if(bookId&&bookId!==abBookId){
+    if(abBookLocked){ abAlert('That account belongs to another set of books ('+(abBookLabel(bookId)||'another book')+'). The padlock at the top is locked, so the page will not switch books by itself. Unlock it, or pick that book on the Books tab.'); return; }
     abBookId=bookId;
     localStorage.setItem('amitbooks_current_book_id',abBookId);
+    abPaintBookContext(abBookId);
     await abLoadAccounts();
   }
   openAccountPopup(accountId);
@@ -3239,8 +3269,8 @@ async function confirmAccountMove(){
   const{error}=await db.from('chart_of_accounts').update(finalValues).eq('id',existingId);
   pendingAccountMove=null;
   if(error){ status.textContent='Error: '+error.message; return; }
-  abBookId=selectedBookId;
-  localStorage.setItem('amitbooks_current_book_id',abBookId);
+  // the account has moved to another book; the page stays on the current set of books unless the padlock is off
+  if(!abBookLocked){ abBookId=selectedBookId; localStorage.setItem('amitbooks_current_book_id',abBookId); abPaintBookContext(abBookId); }
   await abLoadAccounts(); abRenderCoa();
   popupClose();
 }
@@ -11811,6 +11841,11 @@ function toggleSidebar(){
 // mounted inside it — content-agnostic, same as a Page or Tab slot.
 // ══════════════════════════════════════════════
 function popupOpen(innerHtml,wide){
+  // any pop-up that takes typed input (and is not the plain prompt/PIN dialog) states which set of books it works in, so a save can never go to a book the person did not see
+  if(typeof innerHtml==='string'&&innerHtml.indexOf('fv-input')>=0&&innerHtml.indexOf('abPrompt')<0&&innerHtml.indexOf('ab-adding-to')<0&&typeof abAddingToHtml==='function'){
+    const i=innerHtml.indexOf('</div>');   // after the first heading line
+    innerHtml=i>=0?innerHtml.slice(0,i+6)+abAddingToHtml()+innerHtml.slice(i+6):abAddingToHtml()+innerHtml;
+  }
   let modal=document.getElementById('canonicalPopup');
   modal.innerHTML=`<div class="popup-card${wide?' wide':''}" id="canonicalPopupCard">
     <div class="popup-close-btn" onclick="popupClose()">CLOSE ✕</div>
