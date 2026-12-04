@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.98",
+    "helperVersion":  "2.99",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T22:28:10Z",
-    "notes":  "2.98: Show Amit Receipts button (cuts a page into receipts and reads them on your own Claude), pictures fit the window, full-screen button.",
+    "generated":  "2026-12-04T23:05:45Z",
+    "notes":  "2.99: Show Amit Receipts: card last four digits, each receipt numbered by date and filed.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "1efcbd4c4f9958119015be22433393204f68911e8fcf77b6494e8341ccb06316",
-                      "bytes":  862072
+                      "sha256":  "66408dea67254790c39d3035ab99ba08f86e11dde50f0764b8503a67d51fdf44",
+                      "bytes":  872770
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "081ac8000965a057822899bc4ef76fd38f2cc01e8da2b980fea9f3a7ff1e0ca9",
-                      "bytes":  118857
+                      "sha256":  "d1cc2fdc7dd717dfe18fe1aece3ad905ce59a39ba4f8c0d7e9bc1d933cb81ec0",
+                      "bytes":  119730
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
