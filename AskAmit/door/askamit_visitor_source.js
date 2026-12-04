@@ -20,7 +20,7 @@
   /* v1.10 (2026-11-18): the SAME door now also serves a SIGNED-IN person (makeSignedSource / AskAmitDoor.connectSigned): earlier questions come back from ask_my_history, a picture (Show Amit, a photo or a
      file the person chose) is uploaded to the private bucket askamit-shots in their own folder and travels with their next question (the engine measures it, Amit looks at it, then it is deleted). The voice
      message and live-transcript buttons are hidden (dictation and transcription are the Aurora's job), and the picture button opens Show Amit through the Helper when the Helper can, else the file picker. */
-  var VERSION = '1.17', CONV = 'askamit-visitor', MSGKEY = 'askamit_visitor_msgs', GUESTKEY = 'askamit_guest', BUCKET = 'askamit-shots', HELPER = 'http://localhost:8710';
+  var VERSION = '1.18', CONV = 'askamit-visitor', MSGKEY = 'askamit_visitor_msgs', GUESTKEY = 'askamit_guest', BUCKET = 'askamit-shots', HELPER = 'http://localhost:8710';
   var SIGNIN = 'That is for signed-in people. Signing up is free.';
   var SIGNED_GREETING = 'Hello again. I’m Amit. What would you like to ask? You can also send me a picture with the camera button.';
   var GREETING ='Hello, and welcome! I’m Amit. I can tell you about what Amit’s applications do and how they could help you. What would you like to know?';
@@ -252,16 +252,17 @@
         if (!window.AmitChat || !db || !userId) return false;
         var orig = window.AmitChat.source; if (!orig) return false; if (orig.__askamit) return true;
         injectStyle();
-        if (!doors[userId]) doors[userId] = { src: makeVisitorSource(db, Object.assign({}, opts || {}, { userId: userId })), help: {}, last: false };
+        if (!doors[userId]) doors[userId] = { src: makeVisitorSource(db, Object.assign({}, opts || {}, { userId: userId })), help: {}, photo: {}, last: false };
         var D = doors[userId], d = D.src, c = Object.create(orig); c.__askamit = true;
         /* which chats are Ask Amit chats: the chat the Ask Amit button opens, and any chat whose purpose is "help" when it is opened */
         c.helpOpen = function () { return orig.helpOpen.apply(orig, arguments).then(function (r) { if (r && r.id) D.help[r.id] = true; return r; }); };
-        c.getConversation = function (id) { return orig.getConversation.apply(orig, arguments).then(function (cv) { if (cv && cv.purpose === 'help') D.help[id] = true; return cv; }); };
-        /* a question in an Ask Amit chat goes to AskAmit; the question and the answer are saved in the chat as they always were. A question that comes with a picture keeps the old route for now. */
+        c.getConversation = function (id) { return orig.getConversation.apply(orig, arguments).then(function (cv) { if (cv && cv.purpose === 'help') D.help[id] = true; if (cv && cv.messages) D.photo[id] = cv.messages.slice(-12).some(function (m) { return m.type === 'photo' && !m.removed; }); return cv; }); };
+        c.sendAttachment = function (id, file) { return orig.sendAttachment.apply(orig, arguments).then(function (r) { if (file && /^image\//.test(file.type || '')) D.photo[id] = true; return r; }); };
+        /* a question in an Ask Amit chat goes to AskAmit; the question and the answer are saved in the chat as they always were. A question that comes with a picture, or in a chat with a recent photo, goes the chat way, where photos are seen. */
         c.ask = function (id, o) {
           var withPicture = !!(o && o.place && o.place.from && o.place.from.attachment);
           var args = arguments, chatWay = function () { D.last = false; return orig.ask.apply(orig, args); }, askAmitWay = function () { D.last = true; return d.ask.apply(d, args); };
-          if (!D.help[id] || withPicture) return chatWay();
+          if (!D.help[id] || withPicture || D.photo[id]) return chatWay();
           /* 2026-11-25: a person with their own paid Claude is answered by THEIRS (the chat's own route sends it to their computer's Helper); AskAmit on the owner's computer is only for people without one */
           return (window.AmitOwnClaude ? window.AmitOwnClaude.decide(db) : Promise.resolve(false)).then(function (own) { return own ? chatWay() : askAmitWay(); }, askAmitWay);
         };

@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.94",
+    "helperVersion":  "2.95",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T21:38:14Z",
-    "notes":  "2.94: Show Amit editor: Clear, Rotate left and right, Flip, Select an area as its own item; picture source buttons moved to the top line.",
+    "generated":  "2026-12-04T21:54:12Z",
+    "notes":  "2.95: Ask Amit chats: a person's own Claude now sees attached photos and Show Amit shots.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "bbd37e9b506d69163e266460e38945983cd64aea0be1bee319ba1a93a298cb80",
-                      "bytes":  842860
+                      "sha256":  "7f8d6973a827bda06b4e19caf32fa6bff2386bf364ddbbcaac3eeebcd629813a",
+                      "bytes":  843033
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "22c536e8db7934e512d21210ef4b507c4fd4b1043c9aa8aceb5512efe5796c67",
-                      "bytes":  107874
+                      "sha256":  "d4efa3ba9df30391cb64865eef85a62835247fd00613f81260aa1090daa93639",
+                      "bytes":  110505
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
