@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.42</div>
+      <div class="page-version" id="pageVersion">v3.43</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5136,7 +5136,8 @@ function abBdDraw(){
     const iss=abBdIssues(b), cust=abContacts.filter(abBdIsCustomer), jobs=b.custId?(abBdJobsBy[b.custId]||[]):[];
     const typed=b.src==='typed', hasPic=!!b.imgUrl;
     const pic=hasPic?(abBdShowImg?(abBdIsPdf(b)?`<embed src="${abEsc(b.imgUrl)}" type="application/pdf" style="width:100%;height:520px;border-radius:5px;background:#fff">`:`<img src="${abEsc(b.imgUrl)}" alt="the bill" style="display:block;width:100%;max-width:540px;margin:auto;border-radius:5px;background:#fff;box-shadow:0 8px 24px #0005">`):'<div style="height:300px;display:grid;place-items:center;color:var(--dim);font:13px system-ui">Picture hidden. Everything is still on the right.</div>'):'';
-    const sheet=typed?abBdMadeSheet(b):pic;
+    const swap=(hasPic&&abBdShowImg&&b.cropUrl&&b.fullUrl)?`<div class="mini" style="text-align:center;margin-top:8px"><a href="#" onclick="abBdToggleView();return false" style="color:var(--gold2)">${b.imgUrl===b.cropUrl?'Part of the receipt cut off? Show the whole page':'Show just this receipt'}</a></div>`:'';
+    const sheet=typed?abBdMadeSheet(b):pic+swap;
     const apSel=abAccounts.filter(a=>a.account_type==='liability'), v0=abBdVendor(b.vendorId);
     const vend=`<select onchange="abBdSetF('vendorId',this.value)">${abBdOptions(vendors.map(x=>[x.id,x.name]),b.vendorId,'Choose a vendor…')}</select>`;
     const dets=`<div class="dets"><h3>Bill details</h3>${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>Amit needs your help with</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div></div>`
@@ -5244,7 +5245,7 @@ async function abBdScanNow(){
     for(let i=0;i<6&&!up;i++){ await new Promise(r=>setTimeout(r,1500)); try{ await abBdPing(); up=true; }catch(e){} }
     if(!up){ abBdMsg='Could not reach the Amit helper, so the scanner cannot be used. It may not be installed on this computer (install it from Computer Health), or Windows is blocking it. You can still choose a scanned file below.'; abBdDraw(); return; }
   }
-  let n=0;
+  let n=0; const pages=[];
   for(;;){
     abBdMsg='Scanning page '+(n+1)+'… (put the bill on the scanner; this can take a minute)'; abBdDraw();
     let out;
@@ -5253,12 +5254,145 @@ async function abBdScanNow(){
     const bin=atob(out.image), arr=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
     const blob=new Blob([arr],{type:'image/jpeg'}); let capId='', note='';
     try{ capId=(await abBdSaveCapture(blob,out.filename||'scan.jpg','bill'))||''; }catch(e){ note=' (the picture could not be saved to your account: '+((e&&e.message)||e)+')'; }
-    const b=abBdNew(); b.src='file'; b.imgUrl=URL.createObjectURL(blob); b.imgType='image/jpeg'; b.fileName=out.filename||'scan.jpg'; b.capId=capId; n++; abBdSelId=b.id; abBdShowImg=true;
+    const b=abBdNew(); b.src='file'; b.imgUrl=URL.createObjectURL(blob); b.imgType='image/jpeg'; b.fileName=out.filename||'scan.jpg'; b.capId=capId; n++; abBdSelId=b.id; abBdShowImg=true; pages.push({b,blob,capId});
     abBdMsg='Page '+n+' is in Arrivals'+note+'.'; abBdDraw();
     const more=await abBdAskMore(n); if(!more) break;
   }
-  abBdMsg=n+(n===1?' bill':' bills')+' scanned and waiting in Arrivals. Type what is on each bill (reading a picture automatically is not built yet).'; abBdDraw();
+  abBdMsg=n+(n===1?' page':' pages')+' scanned. Reading them now…'; abBdDraw();
+  await abBdReadPages(pages);
 }
+
+// ── Reading scanned pages (Robin, 2026-12-04): one page can hold ONE receipt or MANY, any direction. The reading is Claude Code on THIS computer,
+// on the person's own Claude account, started through the Helper's inbox (/amit-inbox + /amit-process-inbox, mode "split"). The result comes back
+// in scan_captures.extracted_data = {kind:"split", blank, receipts:[{vendor,date,invoice_no,subtotal,tax,total,paid_with,memo,written_notes,box,rotation}]}.
+function abBdBlobB64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onloadend=()=>res(String(r.result).split(',')[1]); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); }); }
+// Turns one receipt upright and cuts it out of the page picture. The reading step gives the receipt's four corners as fractions of the picture,
+// listed as the receipt reads upright (top-left, top-right, bottom-right, bottom-left). The turn comes from the direction of its top edge; the cut
+// is the corners' outline plus a margin (the reading is only good to about a tenth, so a tight cut could slice a receipt: the margin keeps all of it,
+// and the person can switch to the whole page). whole=true turns the whole page the same way. Returns '' when nothing usable is known.
+function abBdCropUrl(srcUrl,r,whole){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const W=img.width,H=img.height, c=r&&r.corners;
+        const okC=Array.isArray(c)&&c.length===4&&c.every(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]));
+        let rot=0,x0=0,y0=0,x1=1,y1=1;
+        if(okC){
+          const xs=c.map(p=>Math.max(0,Math.min(1,+p[0]))), ys=c.map(p=>Math.max(0,Math.min(1,+p[1])));
+          const a=Math.atan2((c[1][1]-c[0][1])*H,(c[1][0]-c[0][0])*W)*180/Math.PI;
+          rot=((Math.round(-a/90)%4)+4)%4;
+          if(!whole){ const bx=Math.min.apply(null,xs),bX=Math.max.apply(null,xs),by=Math.min.apply(null,ys),bY=Math.max.apply(null,ys), mx=(bX-bx)*0.12+0.01, my=(bY-by)*0.10+0.01; x0=Math.max(0,bx-mx); x1=Math.min(1,bX+mx); y0=Math.max(0,by-my); y1=Math.min(1,bY+my); if(x1-x0<0.05||y1-y0<0.05) return res(''); }
+        } else {
+          rot=((Math.round((Number(r&&r.rotation)||0)/90)%4)+4)%4;
+          const b=r&&r.box;
+          if(!whole){ if(!b||![b.x,b.y,b.w,b.h].every(v=>isFinite(+v))||b.w<0.05||b.h<0.05) return res(''); x0=Math.max(0,+b.x); y0=Math.max(0,+b.y); x1=Math.min(1,+b.x+ +b.w); y1=Math.min(1,+b.y+ +b.h); }
+        }
+        // the separate "turn it this many degrees" answer is the more dependable of the two (it was right every time in testing), so it wins when it is there
+        if(r&&r.rotation!=null&&isFinite(+r.rotation)) rot=((Math.round(+r.rotation/90)%4)+4)%4;
+        const sx=Math.round(x0*W), sy=Math.round(y0*H), sw=Math.round((x1-x0)*W), sh=Math.round((y1-y0)*H);
+        if(sw<20||sh<20) return res('');
+        const cv=document.createElement('canvas'), turned=(rot===1||rot===3);
+        cv.width=turned?sh:sw; cv.height=turned?sw:sh;
+        const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height);
+        if(rot===1) g.setTransform(0,1,-1,0,sh,0); else if(rot===2) g.setTransform(-1,0,0,-1,sw,sh); else if(rot===3) g.setTransform(0,-1,1,0,0,sw);
+        g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+        cv.toBlob(bl=>res(bl?URL.createObjectURL(bl):''),'image/jpeg',0.85);
+      }catch(e){ res(''); }
+    };
+    img.onerror=()=>res(''); img.src=srcUrl;
+  });
+}
+// A copy of the page with a thin labelled grid (tenths), sent to the reading step so it can place each receipt. The saved original is untouched.
+function abBdGridBlob(blob){
+  return new Promise(res=>{
+    const url=URL.createObjectURL(blob), img=new Image();
+    img.onload=()=>{
+      try{
+        const W=img.width,H=img.height, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+        const g=cv.getContext('2d'); g.drawImage(img,0,0); g.strokeStyle='rgba(255,0,0,.55)'; g.lineWidth=1; g.fillStyle='#e00'; g.font='bold '+Math.max(12,Math.round(W/70))+'px Arial';
+        for(let k=1;k<=9;k++){
+          const x=Math.round(W*k/10), y=Math.round(H*k/10), t='0.'+k;
+          g.beginPath(); g.moveTo(x,0); g.lineTo(x,H); g.moveTo(0,y); g.lineTo(W,y); g.stroke();
+          [2,Math.round(H/2),H-Math.round(W/70)-8].forEach(yy=>g.fillText(t,x+2,yy+Math.round(W/70)));
+          [2,Math.round(W/2),W-Math.round(W/22)].forEach(xx=>g.fillText(t,xx,y+Math.round(W/70)+2));
+        }
+        cv.toBlob(bl=>{ URL.revokeObjectURL(url); res(bl||blob); },'image/jpeg',0.8);
+      }catch(e){ res(blob); }
+    };
+    img.onerror=()=>res(blob); img.src=url;
+  });
+}
+function abBdFindVendor(name){
+  const s=String(name||'').trim().toLowerCase(); if(!s) return null;
+  const vs=abVendorContacts(), ex=vs.find(c=>String(c.name).trim().toLowerCase()===s); if(ex) return ex;
+  const part=vs.filter(c=>{ const n=String(c.name).trim().toLowerCase(); return n.length>=4&&(s.indexOf(n)>-1||n.indexOf(s)>-1); });
+  return part.length===1?part[0]:null;
+}
+// Fills one bill from one read receipt. Never guesses: anything the reading left empty stays empty.
+async function abBdFillFromRead(b,r,pageUrl){
+  const v=abBdFindVendor(r.vendor);
+  if(v){ b.vendorId=v.id; b.newVendor=''; } else if(r.vendor){ b.vendorId=''; b.newVendor=String(r.vendor).trim(); }
+  if(r.invoice_no) b.invNo=String(r.invoice_no);
+  if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(r.date||''))) b.date=r.date;
+  const t=Number(r.total); if(isFinite(t)&&t>0) b.total=Math.round(t*100);
+  b.readFrom=r; b.fileName=[r.vendor,r.date,r.memo].filter(Boolean).join(' · ')||b.fileName;
+  b.cropUrl=await abBdCropUrl(pageUrl,r,false); b.fullUrl=await abBdCropUrl(pageUrl,r,true);
+  b.imgUrl=b.cropUrl||b.fullUrl||pageUrl; if(b.imgUrl!==pageUrl) b.imgType='image/jpeg';
+}
+function abBdToggleView(){ const b=abBdCur(); if(!b||!b.cropUrl||!b.fullUrl) return; b.imgUrl=(b.imgUrl===b.cropUrl)?b.fullUrl:b.cropUrl; abBdDraw(); }
+// Puts one read page into the Arrivals list: one bill per receipt (the page's own bill takes the first), a blank page is dropped.
+async function abBdApplyRead(p,ex){
+  const recs=Array.isArray(ex&&ex.receipts)?ex.receipts:[];
+  if(!recs.length||ex.blank){ abBdBills=abBdBills.filter(x=>x.id!==p.b.id); abBdSelId=abBdBills.length?abBdBills[0].id:null; if(p.capId) await db.from('scan_captures').update({reviewed:true}).eq('id',p.capId); return {bills:0,blank:1}; }
+  const pageUrl=p.b.imgUrl;
+  for(let k=0;k<recs.length;k++){
+    let b=p.b; if(k>0){ b=abBdNew(); b.src='file'; b.capId=p.capId; b.imgType='image/jpeg'; }
+    await abBdFillFromRead(b,recs[k],pageUrl);
+  }
+  abBdSelId=p.b.id; return {bills:recs.length,blank:0};
+}
+async function abBdHelperPost(path,obj){
+  const r=await fetch(AB_BD_BRIDGE+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(obj),signal:AbortSignal.timeout(60000)});
+  let body=null; try{ body=await r.json(); }catch(e){} return {status:r.status,body};
+}
+// Reads each scanned page with the person's OWN Claude, through the Helper (/api/script/own-bills). The Helper itself checks the account
+// (a paid Claude plan, matching this Hub login) every time; nothing is typed, saved to disk or sent anywhere else. Two pages are read at a time.
+async function abBdReadPages(pages){
+  if(!pages.length) return;
+  const sd=await db.auth.getSession(), token=sd&&sd.data&&sd.data.session&&sd.data.session.access_token;
+  if(!token){ abBdMsg='Your sign-in has expired. Sign out and back in, then scan again.'; abBdDraw(); return; }
+  let bills=0, blank=0, failed=0, stop='', next=0, done=0;
+  const total=pages.length;
+  const worker=async()=>{
+    while(!stop){
+      const idx=next++; if(idx>=total) return; const p=pages[idx];
+      try{
+        const grid=await abBdBlobB64(await abBdGridBlob(p.blob));
+        const st=await abBdHelperPost('/api/script/own-bills',{token,picture:grid});
+        if(!st.body||st.status===404){ stop='Your Helper is older than this feature. Open the Hub once so it updates itself, then scan again.'; return; }
+        if(st.body.allowed!==true||!st.body.job){ stop=st.body.plain||'Reading bills needs your own paid Claude account signed in on this computer.'; return; }
+        const t0=Date.now(); let res=null;
+        while(Date.now()-t0<330000){
+          await new Promise(r=>setTimeout(r,3000));
+          const s=await abBdHelperPost('/api/script/own-bills-state',{job:st.body.job});
+          if(!s.body||s.body.ok===false){ break; }
+          if(s.body.status==='working') continue;
+          res=s.body; break;
+        }
+        if(res&&res.status==='answered'){ let ex=null; try{ ex=JSON.parse(res.answer); }catch(e){} if(ex){ const a=await abBdApplyRead(p,ex); bills+=a.bills; blank+=a.blank; } else failed++; }
+        else { failed++; if(res&&res.plain) stop=stop||res.plain; }
+      }catch(e){ failed++; }
+      done++; abBdMsg='Read '+done+' of '+total+(total===1?' page':' pages')+' so far…'; abBdDraw();
+    }
+  };
+  abBdMsg='Reading '+total+(total===1?' page':' pages')+' with your own Claude (about a minute a page; every receipt on a page becomes its own bill)…'; abBdDraw();
+  await Promise.all([worker(),worker()]);
+  abBdMsg=(bills?bills+(bills===1?' bill was':' bills were')+' read and '+(bills===1?'is':'are')+' waiting in Arrivals. Check each one, then fix anything that is off.':'')+(blank?' '+blank+(blank===1?' blank page was skipped.':' blank pages were skipped.'):'')+(failed?' '+failed+(failed===1?' page could not be read':' pages could not be read')+': '+(stop?stop+' ':'')+'Its picture is in Arrivals; type it in.':(stop?' '+stop:''));
+  if(!bills&&!blank&&!failed) abBdMsg=stop||'Nothing could be read.';
+  abBdDraw();
+}
+
 function abBdPhoneOpen(){
   let m=document.getElementById('bd-phone-modal');
   if(!m){ m=document.createElement('div'); m.id='bd-phone-modal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m); }
@@ -5418,7 +5552,8 @@ async function abBdPost(id){
     const r=await abPostJournalEntry({bookId:abBookId,date:b.date,memo:'Bill '+(b.invNo||'')+' - '+(v?v.name:''),source:'invoice_bill',sourceRefId:bill.id,lines:abBdEntry(b)});
     if(!r.ok){ await db.from('invoices_bills').delete().eq('id',bill.id); abBdMsg='The books refused it, so nothing was kept: '+r.error; return; }
     const up=await db.from('invoices_bills').update({status:'sent',posted_entry_id:r.id}).eq('id',bill.id);
-    if(b.capId){ await db.from('scan_captures').update({reviewed:true}).eq('id',b.capId); }
+    // one scanned page can hold several receipts that share one capture: it is only "reviewed" once the last of them is in the books
+    if(b.capId&&!abBdBills.some(x=>x.id!==b.id&&x.capId===b.capId)){ await db.from('scan_captures').update({reviewed:true}).eq('id',b.capId); }
     const nm=v?v.name:'the vendor';
     abBdBills=abBdBills.filter(x=>x.id!==b.id); abBdSelId=abBdBills.length?abBdBills[0].id:null;
     abBdMsg=up.error?'Posted, but the bill could not be marked received: '+up.error.message:'Put '+abBdM(b.total)+' from '+nm+' into your books. It now shows under Outstanding bills.';

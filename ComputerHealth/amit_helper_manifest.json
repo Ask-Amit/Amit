@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.91",
+    "helperVersion":  "2.92",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T20:06:56Z",
-    "notes":  "2.91: Send to form brings back the exact browser window the person pressed the icon in.",
+    "generated":  "2026-12-04T20:30:42Z",
+    "notes":  "2.92: AmitBooks reads a scanned bill page on the person's own Claude (one receipt or many, any direction), through new Helper routes own-bills and own-bills-state.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "434fe08f14e97e95ea6f0e3e759f35c5fb91f1eaedefbef976d10124bdbe4c95",
-                      "bytes":  818210
+                      "sha256":  "a32bd9c05ebf5f2bc90fa0ca50349954a2cfb1a7fabff53af552bad2f0c038fd",
+                      "bytes":  818469
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "895cd147299bd361fe56283377a11eafa2bd89a3c6cdcb7030ab8806090ac3ad",
-                      "bytes":  95811
+                      "sha256":  "22c536e8db7934e512d21210ef4b507c4fd4b1043c9aa8aceb5512efe5796c67",
+                      "bytes":  107874
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
