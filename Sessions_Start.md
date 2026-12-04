@@ -72,6 +72,7 @@ How to read: short current-state page built from root CLAUDE.md (unchanged). Per
 | AmitFix | troubleshooting and removal site; v1.08 pushed; 17 open to-dos; see AmitFix\Sessions_Start.md |
 | Games | AmitGames page with AmitRoll and Dog Racing buttons, v1.00; see Games\Sessions_Start.md |
 | AskAmit | created 2026-11-17: the one global Ask Amit module, built isolated first; plan and map of today's four Ask Amit paths only, nothing built or linked; see AskAmit\Sessions_Start.md |
+| AmitFill | created 2026-12-04: one global "fill this form from what I show you" feature; design stage only, nothing built; see AmitFill\Sessions_Start.md |
 | AmitHelper | the Windows bar and Helper pieces (Mouse, Keyboard, Aurora, installer); see AmitHelper\Sessions_Start.md |
 | AmitInstall | created 2026-12-02: everything about installing Amit on a computer (the programs it needs, the Amit folder setting, one prerequisites list the installer reads); planning only, nothing built; see AmitInstall\Sessions_Start.md |
 | Amit Live | created 2026-11-10, nothing built |

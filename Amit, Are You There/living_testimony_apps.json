@@ -373,6 +373,10 @@
   ],
   "planned": [
     {
+      "name": "AmitFill",
+      "desc": "Planned, not built. One shared feature that any form in Amit can use. A person shows Amit something, such as a map card with an address or a pasted piece of text, using the Show Amit capture. The form tells Amit which fields it has, Amit reads what was shown and works out what belongs in each field, and the form fills them in and marks what was filled so the person can check or undo it. Anything Amit cannot tell is left empty and Ask Amit opens with the original shown beside it, saying what it understood and what it did not. It runs on the person's own connected Claude account. The first form it will be tried on is the Add Job screen in AmitBooks."
+    },
+    {
       "name": "AmitInstall",
       "desc": "Planned, not built. The one place for everything about putting Amit on a computer and keeping it working. Amit's coding side needs a few programs on the person's own computer (Claude Code, Node.js, and possibly Git for Windows) and a small setting that tells Amit where its folder is. Today a person would have to install and set those up by hand. AmitInstall will keep one published list of what Amit needs, how each piece is checked, and where it comes from, so the installer can check a computer, install only what is missing from each program's own official source, and set up the rest for the person. The list is changed in one place, and every computer draws from it. It begins with the first real case found on 2026-12-02, a second person's computer that was missing the folder setting."
     },

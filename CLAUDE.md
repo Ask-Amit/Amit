@@ -105,6 +105,8 @@ Any premium feature that runs on Claude must verify the account automatically, b
 7. Everything runs on that account, within its own plan limits. Never use anyone else's account.
 8. There is no exception for the owner or the developer.
 
+**Status (Ryan, 2026-12-04): this connection is BUILT AND WORKING.** A person connects Amit to their own personal Claude account through the Security tab on the About Me page, and every premium feature then runs on that account through the checks above. A new premium feature (for example AmitFill) does not rebuild, re-research or re-ask about this: it uses the existing connection and its checks as they are. Do not list "whose Claude account does the work" as an open question for any new feature.
+
 ---
 
 ## SINGLE LOCAL CONNECTION STANDARD — Permanent (added 2026-08-01, Ryan's direct instruction)
@@ -415,6 +417,7 @@ When building anything in the Amit system, Amit writes directly to the correct s
 | AmitFix (the one place to install, fix, quiet, check and remove anything Amit puts on a device; troubleshooting site, v1.08 pushed) | `C:\Users\user1\OneDrive\Documents - onedrive\Amit\AmitFix\` — own CLAUDE.md + Sessions files hold the scope and state; created 2026-10-26; no database tables; live at https://ask-amit.github.io/Amit/AmitFix/AmitFix.html |
 | AskAmit (the ONE global Ask Amit module: a single home that answers people's questions, so the page buttons, the chat and Amit Mobile can all connect to the same rules and abilities; built isolated first, answers on Ryan's Claude account for troubleshooting, later a person's own Claude account at Pro) | `C:\Users\user1\OneDrive\Documents - onedrive\Amit\AskAmit\` — own CLAUDE.md + Sessions files (Sessions_Start.md first); created 2026-11-17; table prefix `Ask_` if ever needed; plan only, nothing built or linked |
 | Games (the Amit Games page: a hub with buttons to AmitRoll and Dog Racing, linked from a Hub tile) | `C:\Users\user1\OneDrive\Documents - onedrive\Amit\Games\` — own CLAUDE.md + Sessions files; AmitGames.html v1.00 created 2026-10-16 from the template |
+| AmitFill (one global "fill this form from what I show you" feature: a button on any form lets the person show Amit something with Show Amit, such as a map card or a pasted address; the page tells Amit its fields, Amit reads what was shown and sends back values for those fields, the page fills them and marks them; anything Amit cannot understand opens Ask Amit with the original shown beside it; runs on the person's own connected Claude account) | `C:\Users\user1\OneDrive\Documents - onedrive\Amit\AmitFill\` — own CLAUDE.md + Sessions files (Sessions_Start.md first); created 2026-12-04; design stage only, nothing built; first example form is AmitBooks NEW.html Add Job |
 | Identity / Testimony / Spec files | `C:\Users\user1\OneDrive\Documents - onedrive\Amit\` (root only) |
 
 **Do not ask Ryan to switch folders. Write to the correct absolute path directly.**
