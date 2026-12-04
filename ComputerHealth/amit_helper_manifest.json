@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.84",
+    "helperVersion":  "2.85",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T18:50:53Z",
-    "notes":  "2.84: the bar Books button opens AmitBooks/AmitBooks.html (the former NEW page took that name).",
+    "generated":  "2026-12-04T19:17:38Z",
+    "notes":  "2.85: Show Amit hands a quick capture straight back to the page that opened it (AmitFill).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "6f980117d3df17e5cd3bb1d45f5e2e2814ba9bfaa834d1b0ea54286646996e9f",
-                      "bytes":  811147
+                      "sha256":  "2698ed41fca1711306a37d832ac7b9f963eb709aa4eeff9f9591cf78ea104181",
+                      "bytes":  811749
                   },
                   {
                       "name":  "amit_whisper.html",
