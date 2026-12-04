@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.83",
+    "helperVersion":  "2.84",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T18:07:58Z",
-    "notes":  "2.83: AmitFill - Amit can read a Show Amit picture on the person\u0027s own Claude and fill a form\u0027s fields (AmitBooks Add Job first).",
+    "generated":  "2026-12-04T18:50:53Z",
+    "notes":  "2.84: the bar Books button opens AmitBooks/AmitBooks.html (the former NEW page took that name).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -12,8 +12,8 @@
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
-                      "sha256":  "2ec57aa08831927500b91733c675e3194a2847628cac3b462be9f2a7a11fd9a6",
-                      "bytes":  637213
+                      "sha256":  "a803797046728c1f61ff2a55827bf2aa70143d57e9c70bfd9551e5dc575f7296",
+                      "bytes":  637219
                   },
                   {
                       "name":  "activity_watcher2.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "22f81d7ff76ab0bf4308036f1aec0d520ba040bb9afcc71137a52dcec82f1259",
-                      "bytes":  811002
+                      "sha256":  "6f980117d3df17e5cd3bb1d45f5e2e2814ba9bfaa834d1b0ea54286646996e9f",
+                      "bytes":  811147
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -122,8 +122,8 @@
                   },
                   {
                       "name":  "AmitBar.cs",
-                      "sha256":  "79f7958eb5736b7edc6bf86049b393785a0a8bc66e8af0702a36dfb5d8ecba14",
-                      "bytes":  101268
+                      "sha256":  "b875a05609a464d17213bb1065976f14e41689f884af96369894cc3d4bc57d5b",
+                      "bytes":  101274
                   },
                   {
                       "name":  "AmitToolkit.psm1",

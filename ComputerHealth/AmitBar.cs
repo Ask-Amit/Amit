@@ -188,7 +188,7 @@ public class BarForm : Form
         p1.buttons.Add(B("Notepad", "program", "Opens Notepad on this computer.", pg));
         p1.buttons.Add(B("Ask Amit", "ask", "Opens Ask Amit in the Hub.", S("ask_amit", A + "Hub/amit-hub.html?ask=amit")));
         Prof p2 = new Prof(); p2.name = "Books"; p2.say = "profile books";
-        p2.buttons.Add(B("AmitBooks", "app", "Opens AmitBooks directly, signed in, without going through the Hub.", S("open_app", A + "AmitBooks/NEW.html")));
+        p2.buttons.Add(B("AmitBooks", "app", "Opens AmitBooks directly, signed in, without going through the Hub.", S("open_app", A + "AmitBooks/AmitBooks.html")));
         Step calc = new Step(); calc.t = "open_program"; calc.path = "calc.exe";
         p2.buttons.Add(B("Calculator", "program", "Opens the Windows Calculator.", calc));
         p2.buttons.Add(B("Hub", "app", "Opens your Hub.", S("open_app", A + "Hub/amit-hub.html")));
