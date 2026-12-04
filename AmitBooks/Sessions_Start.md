@@ -10,9 +10,22 @@ Read this file first; it is all a new session needs. Read Sessions_ToDo.md only 
 - Backups\AmitBooks\Sessions_backup_2026-11-13.md - byte-for-byte copy of the old Sessions.md.
 - Sessions_Design.md: this project's database tables (first section) and design reference (how it is built); read only when working with the database or on that part of the build.
 
+## RESUME: Vendors Bill Desk (BUILT LOCALLY 2026-12-03, NEW.html v3.23, not pushed)
+- Built into NEW.html (Vendors page): All vendors / Outstanding bills toggle, Process tab (typed bills, job scope list, Cost + Scope, posts one balanced entry), Pay it. Design: see Sessions_Design.md "Bill Desk". NEEDS the SQL migration_2026-12-03_001 run in Supabase before it can save; then test on the DEMO company (typed bill -> Outstanding -> pay). Checked so far only by syntax and a logic test with stand-in data, never in the real page. Scan/photo intake not built.
+- Earlier preview notes below (the preview BillDesk_preview.html v7 is the design reference).
+
+- Where we ended: the Vendors bill-intake screen is a working PREVIEW only (nothing built into NEW.html). Version 5 of "Bill desk: three panels (our allocation in ChatGPT's layout)" is in the Amit Preview window. It was only syntax-checked: headless Edge returned nothing that day, so it was not render-tested. Robin/Ryan should click through it.
+- Layout (Robin's decision): header "What came in today?" with 3 intake buttons; Arrivals queue (left); the bill as it arrived with Bill details under it (center: vendor, invoice no., amount, bill date, due date, customer, job); right panel "Charge it to the job" with COST on top (fills itself "From budget" from the budget items, plus "+ Add a cost" for non-job costs) and BUDGET underneath (compact rows, "+ Add to the budget"). A typed bill shows a made bill stamped "not a scan or photo" that can be typed into directly; the Bill details form fills the same bill.
+- Next: test version 5 and answer the open questions below; her message about version 4 was cut off at "improve it just a little bit with" (still unanswered). Real build only when she says "build it".
+- Files in play: AmitBooks\Previews\BillDesk_preview.html (current), ScanInbox_preview.html (older), EnterBill_preview.html; AmitLive\Briefs\2026-12-02_bill_intake_brief_open.md and its attachments folder (brainstorm brief; ChatGPT already answered); NEW.html is v3.22 (pushed, same as repo, unchanged this session); Database migration_2026-12-02_001 and _002 (journal guardrails, posting function) already run.
+- Decisions waiting: (1) vendor payable account: recommended one main Accounts Payable plus a per-vendor "post to account X" setting; (2) when to offset reimbursable T&M (billing the client / money arrives); (3) where "Enter a bill yourself" lands (Process or Bills tab); (4) add a BuildFlow-style top summary strip and due-date calendar (Robin likes first-glance dark dashboards); (5) due-date sorting/warnings and a duplicate invoice-number check (suggested, not built).
+- Not researched yet: OCR / AI bill reading cost and service; estimate-to-budget conversion is not built or settled.
+- Open to-dos: 9 main items in Sessions_ToDo.md plus its deferred and blocked lists.
+- Session note: the chat showed a stuck "Building..." label; a tracker showed Claude and the AmitCoder engine idle (no hidden work). Words typed together with the Stop button count as interrupts and are not answered.
+
 ## CURRENT STATE
 AmitBooks is Amit's accounting / bookkeeping application. The old app AmitBooks.html (v2.24, live) stays untouched while its replacement NEW.html (the rebuild, started 2026-08-06 from Templates\template.html) reaches parity; then it is retired.
-- NEW.html is v2.82 (pushed) as of the last Current State entry; it is a real working app: Login, Company, Books, Chart of Accounts with sub-accounts; company/book create, modify, delete (backup first, real cascade) and restore from backup; first-run onboarding; QuickBooks Import wizard steps 1 and 2 (company/book, Chart of Accounts CSV/.xlsx).
+- NEW.html is v3.22 (pushed 2026-12-02, includes the one posting door abPostJournalEntry and the Check Books button); it is a real working app: Login, Company, Books, Chart of Accounts with sub-accounts; company/book create, modify, delete (backup first, real cascade) and restore from backup; first-run onboarding; QuickBooks Import wizard steps 1 and 2 (company/book, Chart of Accounts CSV/.xlsx).
 - Outstanding page (page 7, added 2026-09-17): temporary monthly outstanding-balance grid over table ab_temp_outstanding_balances, flagged for retirement once real bills reporting exists.
 - AmitScan\AmitScan.html v1.11 (push status not reconfirmed).
 - Backend: Supabase; the migrations named in the log were confirmed run by Ryan. Company SSN/EIN vault built.
@@ -24,7 +37,7 @@ AmitBooks is Amit's accounting / bookkeeping application. The old app AmitBooks.
 | File | What it is | Version |
 |---|---|---|
 | AmitBooks.html | live legacy app | v2.24 |
-| NEW.html | the rebuild | v2.82 |
+| NEW.html | the rebuild | v3.23 (local; v3.22 is live) |
 | AmitScan\AmitScan.html | scanning / capture | v1.11 |
 | Amit_Unified_Identity_Architecture.md (Amit root) | "One Thread, Many Doors" vision | none |
 | Database\migration_2026-09-17_001_amitbooks_temp_outstanding_balances.sql | outstanding-balances table | none |
@@ -34,7 +47,8 @@ AmitBooks is Amit's accounting / bookkeeping application. The old app AmitBooks.
 ## OPEN TO-DOS
 9 open items in Sessions_ToDo.md (import steps, role enforcement, people table, an unconfirmed SQL fix, wording re-verification, rebuild parity and retirement, AmitScan push status).
 
-last clean-up: built 2026-11-13 from the old Sessions.md (now in Backups\AmitBooks\Sessions_backup_2026-11-13.md), newest log entry dated 2026-08-10/12 (Current State block carries 2026-09-17 material).
+Last clean-up: 2026-12-03T23:57Z, session 1cbdfcd2-abe0-4633-8006-fc462ba09686
+Living Testimony checked: 2026-12-03T23:57Z, no change needed (this session built only a preview)
 
 ## ORIGINAL SESSIONS
 Originals were not recorded before 2026-11-13. From the next clean-up on, each entry names its session (name, ID and path under C:\Users\user1\.claude\projects\c--Users-user1-OneDrive-Documents---onedrive-Amit\). Those files expire on Claude's own schedule, which is acceptable because the log is the permanent record.
