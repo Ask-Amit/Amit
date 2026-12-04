@@ -10,7 +10,9 @@ Read this file first; it is all a new session needs. Read Sessions_ToDo.md only 
 - Backups\AmitBooks\Sessions_backup_2026-11-13.md - byte-for-byte copy of the old Sessions.md.
 - Sessions_Design.md: this project's database tables (first section) and design reference (how it is built); read only when working with the database or on that part of the build.
 
-## RESUME: Vendors Bill Desk (v3.25 pushed 2026-12-03)
+## RESUME: Vendors Bill Desk (v3.26 pushed 2026-12-03)
+- v3.26 (2026-12-03): Robin said Scan and Take a picture did not work. They were file choosers. Now Scan a stack of bills = the real scanner through the Amit helper (localhost:8710 /scan, one page at a time, asks to scan another), Take a picture = AmitScan phone link (QR from the get-scan-link function, then Bring in what my phone sent from scan_captures), Choose a file kept as a fallback. Every scan or chosen file is saved to the amitscan-captures bucket and scan_captures; the row is marked reviewed when its bill is posted. Tested with stand-ins for the bridge and storage (12 checks). NOT tested with the real scanner or a real phone. Other phone photo paths exist and do NOT feed the books: Amit Mobile Send to computer, and the Amit Pad Photo tile (Helper).
+- v3.25 (2026-12-03):
 - v3.25 (2026-12-03): added everything the preview had that v3.24 lacked: Bills tab (three intake cards + all bills, waiting and in the books, T&M waiting total), Say-it box (vendor, amount, net N due date, job, fuel-type costs), Break out by type (Labor/Material/Equipment/Subcontractor/Other; each part posts to its own type account if one is set, else the scope's own account), Scope summary table, vendor grid columns Usual type / Open bills / You owe, Add as a new vendor, change-order pick list from earlier bills on the job. Tested: parse, 16 logic checks with sample data, screenshots, and the three new database queries against the real DB. NOT yet clicked through by a person in the real signed-in page.
 - v3.24 (2026-12-03): Robin said the built page did not match the preview, so the Process screen and Outstanding bills were rebuilt by porting BillDesk_preview.html (its CSS scoped under .bdv, its markup). Added intake: Scan a stack (file chooser, images/PDF), Take a picture (camera), Bring in what my phone sent (scan_captures), Enter a bill yourself. Picture shows beside the form; bill is typed by hand (no bill reading yet; OCR cost not researched). Render-tested headless with sample data (screenshots matched the preview); not yet clicked through against the real database in the page.
 - Built into NEW.html (Vendors page): All vendors / Outstanding bills toggle, Process tab (typed bills, job scope list, Cost + Scope, posts one balanced entry), Pay it. Design: see Sessions_Design.md "Bill Desk". NEEDS the SQL migration_2026-12-03_001 run in Supabase before it can save; then test on the DEMO company (typed bill -> Outstanding -> pay). Checked so far only by syntax and a logic test with stand-in data, never in the real page. Scan/photo intake not built.
@@ -39,7 +41,7 @@ AmitBooks is Amit's accounting / bookkeeping application. The old app AmitBooks.
 | File | What it is | Version |
 |---|---|---|
 | AmitBooks.html | live legacy app | v2.24 |
-| NEW.html | the rebuild | v3.25 (live) |
+| NEW.html | the rebuild | v3.26 (live) |
 | AmitScan\AmitScan.html | scanning / capture | v1.11 |
 | Amit_Unified_Identity_Architecture.md (Amit root) | "One Thread, Many Doors" vision | none |
 | Database\migration_2026-09-17_001_amitbooks_temp_outstanding_balances.sql | outstanding-balances table | none |

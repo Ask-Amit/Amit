@@ -650,7 +650,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.25</div>
+      <div class="page-version" id="pageVersion">v3.26</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5050,10 +5050,10 @@ function abBdDraw(){
   abBdStyle(); el.className='bdv'; el.style.overflow='auto';
   const b=abBdCur(), vendors=abVendorContacts();
   const ready=abBdBills.filter(x=>!abBdIssues(x).length), nWait=abBdBills.length;
-  const intake=`<div class="intake"><button class="primary" onclick="abBdPickFiles('scan')"><span class="sym">&#128438;</span><span><strong>Scan a stack of bills</strong><small>Choose the scanned pictures or PDFs, several at once</small></span></button><button onclick="abBdPickFiles('cam')"><span class="sym">&#128247;</span><span><strong>Take a picture</strong><small>Use your camera, or pick a photo</small></span></button><button onclick="abBdAdd()"><span class="sym">&#9998;</span><span><strong>Enter a bill yourself</strong><small>Type it in</small></span></button></div>`;
+  const intake=`<div class="intake"><button class="primary" onclick="abBdScanNow()"><span class="sym">&#128438;</span><span><strong>Scan a stack of bills</strong><small>Uses your scanner, one page at a time</small></span></button><button onclick="abBdPhoneOpen()"><span class="sym">&#128247;</span><span><strong>Take a picture</strong><small>Use your phone, linked through AmitScan</small></span></button><button onclick="abBdAdd()"><span class="sym">&#9998;</span><span><strong>Enter a bill yourself</strong><small>Type it in</small></span></button></div>`;
   const head=`<div class="introw"><div><div class="eb">The bill arrival desk</div><div class="dh1">What came in today?</div><div class="subt">Bring in a bill. Connect it to your work, and see what needs your attention.</div></div><div class="introR"><strong>${nWait} bill${nWait===1?'':'s'} waiting</strong><span>Nothing enters your books until you approve it.</span></div></div>`;
   const msg=abBdMsg?`<div class="${/not |could|refus|nothing was/i.test(abBdMsg)?'why':'good'}">${abEsc(abBdMsg)}</div>`:'';
-  const phoneLink=`<div class="mini" style="margin:-6px 0 14px">Already took photos with the phone app? <button class="link" onclick="abBdFromPhone()">Bring in what my phone sent</button></div>`;
+  const phoneLink=`<div class="mini" style="margin:-6px 0 14px">Already took photos with the phone app? <button class="link" onclick="abBdFromPhone()">Bring in what my phone sent</button> &middot; Already have a scanned file? <button class="link" onclick="abBdPickFiles('scan')">Choose a file</button></div>`;
   const q=abBdBills.length?abBdBills.map(x=>{ const v=abBdVendor(x.vendorId), ok=!abBdIssues(x).length; return `<button class="qitem${x.id===abBdSelId?' active':''}" onclick="abBdChoose('${x.id}')"><div class="qtop"><span class="qv">${abEsc(v?v.name:'New bill')}</span><span class="qa">${x.total?abBdM(x.total):''}</span></div><div class="qd">${x.lines.length?x.lines.length+' line'+(x.lines.length>1?'s':''):'Nothing placed yet'} &middot; ${abEsc(x.date)} &middot; ${abBdSrcName(x)}</div><span class="qs ${ok?'ready':'attention'}">${ok?'Ready to post':'Needs your help'}</span></button>`; }).join(''):'<div class="mini" style="padding:12px">Nothing waiting. Every bill is in your books.</div>';
   const queue=`<aside class="queue"><div class="panelhead"><h2>Arrivals</h2><span class="count">${nWait} waiting</span></div><div class="qbody">${q}</div><div class="qfoot"><button class="btn" ${ready.length&&!abBdBusy?'':'disabled'} onclick="abBdPostAll()" style="width:100%;margin-bottom:9px">Put all ${ready.length} ready bill${ready.length===1?'':'s'} into my books</button>This is your incoming pile. A bill stays here until it is checked and put into the books.</div></aside>`;
   let doc,dec;
@@ -5072,7 +5072,7 @@ function abBdDraw(){
      +`<div class="f2"><div class="field"><div class="fl">Bill date</div><input data-bk="date" type="date" value="${abEsc(b.date)}" onchange="abBdSetF('date',this.value)"></div><div class="field"><div class="fl">Due date</div><input data-bk="due" type="date" value="${abEsc(b.due)}" onchange="abBdSetF('due',this.value)"></div></div>`
      +`<div class="f2"><div class="field"><div class="fl">Customer</div><select onchange="abBdSetCust(this.value)">${abBdOptions(cust.map(c=>[c.id,c.name]),b.custId,'No job (overhead)')}</select></div><div class="field"><div class="fl">Job</div><select onchange="abBdSetJob(this.value)" ${b.custId?'':'disabled'}>${abBdOptions(jobs.map(j=>[j.id,j.name]),b.jobId,b.custId?'Job…':'—')}</select></div></div><div class="mini" style="margin:-4px 0 10px">One bill is usually for one job. Every line uses it. On any line you can switch to “Different job”.</div>`
      +(v0&&apSel.length>1?`<div class="field"><div class="fl">Payable account <span class="mini">(change only for special payables like floor plan financing)</span></div><select onchange="abBdSetAP(this.value)">${abBdOptions(apSel.map(a=>[a.id,abAccountLabel(a.id)]),abBdAP(v0),null)}</select></div>`:'')+'</div>';
-    doc=`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2>${hasPic?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">${abBdShowImg?'Hide bill image':'Show bill image'}</button>`:''}</div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':'picture kept until the bill is posted'}</span></div>${dets}</div></section>`;
+    doc=`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2>${hasPic?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">${abBdShowImg?'Hide bill image':'Show bill image'}</button>`:''}</div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':(b.capId?'picture saved in your account':'picture kept until the bill is posted')}</span></div>${dets}</div></section>`;
     dec=`<aside class="decision"><div class="panelhead"><h2>Charge it to the job</h2><span class="count">Review</span></div><div class="dbody2">${abBdCostBox(b)}${abBdScopeBox(b)}</div><div class="abar"><button class="btn" style="width:100%;padding:13px" ${iss.length||abBdBusy?'disabled':''} onclick="abBdPost('${b.id}')">Put this bill into my books</button><div class="mini" style="text-align:center;margin-top:8px">${iss.length?'Waiting for the items on the left to be settled.':'Nothing is posted until you press this. Amit works out the accounting itself.'}</div><div style="text-align:center;margin-top:8px"><button class="link" onclick="abBdRemove('${b.id}')">Remove this draft</button></div></div></aside>`;
   }
   el.innerHTML=head+msg+intake+phoneLink+`<div class="workspace">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
@@ -5126,13 +5126,80 @@ async function abBdUnderstand(raw){
   abBdDraw();
 }
 
-function abBdFilesChosen(inp,src){
+async function abBdFilesChosen(inp,src){
   const fs=Array.prototype.slice.call(inp.files||[]); if(!fs.length) return;
-  let first=null;
-  fs.forEach(f=>{ const b=abBdNew(); b.src=src; b.imgUrl=URL.createObjectURL(f); b.imgType=f.type||''; b.fileName=f.name; if(!first) first=b.id; });
+  let first=null, kept=0;
+  for(const f of fs){
+    const b=abBdNew(); b.src=src; b.imgUrl=URL.createObjectURL(f); b.imgType=f.type||''; b.fileName=f.name; if(!first) first=b.id;
+    try{ const id=await abBdSaveCapture(f,f.name,'bill'); if(id){ b.capId=id; kept++; } }catch(e){}
+  }
   abBdSelId=first; abBdShowImg=true;
-  abBdMsg=fs.length+(fs.length===1?' picture':' pictures')+' brought in. Each one is shown beside its details: type what is on the bill (reading a picture automatically is not built yet).';
+  abBdMsg=fs.length+(fs.length===1?' picture':' pictures')+' brought in'+(kept===fs.length?' and saved to your account':'')+'. Each one is shown beside its details: type what is on the bill (reading a picture automatically is not built yet).';
   abBdDraw();
+}
+const AB_BD_BRIDGE='http://localhost:8710';
+const AB_BD_LINK_URL='https://hleqtjqojksurvkyqixt.supabase.co/functions/v1/get-scan-link';
+async function abBdPing(){ const r=await fetch(AB_BD_BRIDGE+'/api/device',{cache:'no-store',signal:AbortSignal.timeout(2500)}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+async function abBdSaveCapture(blob,name,mode){
+  if(!currentUser||!db) return null;
+  const path=currentUser.id+'/'+Date.now()+'-'+String(name||'scan').replace(/[^\w.\-]+/g,'_');
+  const up=await db.storage.from('amitscan-captures').upload(path,blob,{contentType:blob.type||'application/octet-stream'});
+  if(up.error) throw up.error;
+  const ins=await db.from('scan_captures').insert({user_id:currentUser.id,mode:mode||'bill',storage_path:path,captured_at:new Date().toISOString()}).select('id').single();
+  if(ins.error) throw ins.error;
+  return ins.data.id;
+}
+async function abBdScanNow(){
+  if(!abBookId){ abBdMsg='Select a book first (Books tab).'; abBdDraw(); return; }
+  abBdMsg='Looking for the Amit helper on this computer…'; abBdDraw();
+  let up=false; try{ await abBdPing(); up=true; }catch(e){}
+  if(!up){
+    abBdMsg='The helper is not running. Asking Windows to start it (you may see a permission prompt)…'; abBdDraw();
+    window.location.href='amit-tracker://start';
+    for(let i=0;i<6&&!up;i++){ await new Promise(r=>setTimeout(r,1500)); try{ await abBdPing(); up=true; }catch(e){} }
+    if(!up){ abBdMsg='Could not reach the Amit helper, so the scanner cannot be used. It may not be installed on this computer (install it from Computer Health), or Windows is blocking it. You can still choose a scanned file below.'; abBdDraw(); return; }
+  }
+  let n=0;
+  for(;;){
+    abBdMsg='Scanning page '+(n+1)+'… (put the bill on the scanner; this can take a minute)'; abBdDraw();
+    let out;
+    try{ const r=await fetch(AB_BD_BRIDGE+'/scan',{signal:AbortSignal.timeout(120000)}); out=await r.json(); if(!r.ok||out.error){ abBdMsg='The scan did not work: '+(out.error||('HTTP '+r.status)); abBdDraw(); return; } }
+    catch(e){ abBdMsg='Could not scan: '+((e&&e.message)||e); abBdDraw(); return; }
+    const bin=atob(out.image), arr=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    const blob=new Blob([arr],{type:'image/jpeg'}); let capId='', note='';
+    try{ capId=(await abBdSaveCapture(blob,out.filename||'scan.jpg','bill'))||''; }catch(e){ note=' (the picture could not be saved to your account: '+((e&&e.message)||e)+')'; }
+    const b=abBdNew(); b.src='file'; b.imgUrl=URL.createObjectURL(blob); b.imgType='image/jpeg'; b.fileName=out.filename||'scan.jpg'; b.capId=capId; n++; abBdSelId=b.id; abBdShowImg=true;
+    abBdMsg='Page '+n+' is in Arrivals'+note+'.'; abBdDraw();
+    const more=await abConfirm('Page '+n+' is in Arrivals. Scan another bill?'); if(!more) break;
+  }
+  abBdMsg=n+(n===1?' bill':' bills')+' scanned and waiting in Arrivals. Type what is on each bill (reading a picture automatically is not built yet).'; abBdDraw();
+}
+function abBdPhoneOpen(){
+  let m=document.getElementById('bd-phone-modal');
+  if(!m){ m=document.createElement('div'); m.id='bd-phone-modal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m); }
+  m.style.display='flex';
+  m.innerHTML='<div class="bdv" style="max-width:470px;width:92%;border:1px solid var(--gold);border-radius:16px;padding:22px;text-align:center;max-height:92vh;overflow:auto"><div style="font:700 18px Georgia;color:var(--gold2);margin-bottom:6px">Take a picture of a bill</div>'
+   +'<div class="note" style="text-align:left;margin-bottom:12px"><b>1.</b> First time only: press <b>Link my phone</b>, then point your phone’s own camera at the code. It opens AmitScan already signed in as you.<br><b>2.</b> In AmitScan take the picture and press <b>Send to Amit</b>.<br><b>3.</b> Come back here and press <b>Bring in what my phone sent</b>.</div>'
+   +'<div id="bd-qr" style="min-height:8px"></div><div id="bd-qr-s" class="mini" style="margin:6px 0 12px"></div>'
+   +'<div style="display:flex;flex-direction:column;gap:8px"><button class="btn ghost" onclick="abBdShowQr()">Link my phone (show the code)</button><button class="btn" onclick="abBdPhoneClose();abBdFromPhone()">Bring in what my phone sent</button><button class="btn ghost" onclick="abBdPhoneClose();abBdPickFiles(\'cam\')">Use this computer’s camera, or pick a photo</button><button class="link" onclick="abBdPhoneClose()">Close</button></div></div>';
+}
+function abBdPhoneClose(){ const m=document.getElementById('bd-phone-modal'); if(m) m.style.display='none'; }
+function abBdLoadQr(){ return new Promise((res,rej)=>{ if(typeof qrcode!=='undefined') return res(); const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload=()=>res(); sc.onerror=()=>rej(new Error('The QR library did not load. Check your connection.')); document.head.appendChild(sc); }); }
+async function abBdShowQr(){
+  const st=document.getElementById('bd-qr-s'), wrap=document.getElementById('bd-qr'); if(!st||!wrap) return; wrap.innerHTML='';
+  if(!currentUser){ st.textContent='Sign in first. The code needs to know who it is connecting.'; return; }
+  st.textContent='Making your code…';
+  try{
+    const sd=await db.auth.getSession(); const session=sd&&sd.data&&sd.data.session;
+    if(!session){ st.textContent='Your sign-in has expired. Sign out and back in, then try again.'; return; }
+    await abBdLoadQr();
+    const res=await fetch(AB_BD_LINK_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:'{}'});
+    let out; try{ out=await res.json(); }catch(e){ st.textContent='Unexpected answer from the connect service (HTTP '+res.status+').'; return; }
+    if(!res.ok||!out.link){ st.textContent=out.error||('Could not make a code (HTTP '+res.status+').'); return; }
+    const qr=qrcode(0,'M'); qr.addData(out.link); qr.make();
+    const img=document.createElement('img'); img.src=qr.createDataURL(6,2); img.width=200; img.height=200; img.style.background='#fff'; img.style.borderRadius='8px'; wrap.appendChild(img);
+    st.textContent='Point your phone’s camera at this code. It works once, so make a new one if you need it again.';
+  }catch(e){ st.textContent='Could not make the code: '+((e&&e.message)||e); }
 }
 async function abBdFromPhone(){
   if(!abBookId||!db) return;
@@ -5276,7 +5343,7 @@ async function abBdPost(id){
 function abBdReset(){ abBdOutFor=null; abBdBookFor=null; abBdBills=[]; abBdSelId=null; abBdCt={}; abBdScope={}; abBdJobsBy={}; abVendorOut={n:0,cents:0}; abBdOutRows=[]; }
 
 // ── Bills tab: every bill, waiting or in the books ──
-function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else abBdPickFiles(kind); }
+function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else if(kind==='scan') abBdScanNow(); else abBdPhoneOpen(); }
 function abBdOpenDraft(id){ abBdSelId=id; showChTab(5,2); }
 async function abRenderBillsTab(){
   const el=document.getElementById('bd-bills'); if(!el) return; abBdStyle(); el.className='bdv'; el.style.overflow='auto';
