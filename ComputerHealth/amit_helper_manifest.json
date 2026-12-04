@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.87",
+    "helperVersion":  "2.88",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T19:30:09Z",
-    "notes":  "2.87: Show Amit has a Send to form button (send or re-send the picture to the page that opened it).",
+    "generated":  "2026-12-04T19:37:59Z",
+    "notes":  "2.88: a Show Amit capture made for a form stays open and says when it was sent; the fill check writes fill_log.txt.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "59e0bd69be1f8b0ddb56755133968f355918b566df4522008512fff72f575285",
-                      "bytes":  812807
+                      "sha256":  "fae9c402cbdea8dc86721589faa2d6ad749339e3d1bfeaea8332db11604c9ac3",
+                      "bytes":  813432
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "5157e47353162cf443736b2c7cf876ef2bd0fde31a10ac502e4b55403704a399",
-                      "bytes":  95432
+                      "sha256":  "895cd147299bd361fe56283377a11eafa2bd89a3c6cdcb7030ab8806090ac3ad",
+                      "bytes":  95811
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

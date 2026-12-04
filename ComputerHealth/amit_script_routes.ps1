@@ -740,8 +740,10 @@ function global:Invoke-AmitOwnFill([string]$job, [string]$userId, [string]$model
     finally { Remove-Item -LiteralPath $rf -Force -ErrorAction SilentlyContinue }
     As-WriteText $out (As-ToJson $done)
 }
+function global:As-FillLog([string]$m) { try { Add-Content -LiteralPath (Join-Path (As-Root) 'fill_log.txt') -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $m) -ErrorAction Stop } catch {} }
 function global:As-StartOwnFill([string]$token, $fields, [string]$picture) {
     $d = As-ClaudeChoose $token
+    As-FillLog ('own-fill asked; gate allowed=' + [string]$d.allowed + '; ' + [string]$d.plain + '; fields=' + @($fields).Count + '; picture chars=' + ([string]$picture).Length)
     if ($d.allowed -ne $true) { return $d }
     $flist = @($fields)
     if ($flist.Count -lt 1 -or $flist.Count -gt 30 -or -not $picture -or $picture.Length -gt 14000000) { return @{ ok = $false; allowed = $true; plain = 'That picture or field list is empty or too big.' } }
