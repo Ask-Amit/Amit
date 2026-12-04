@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.86",
+    "helperVersion":  "2.87",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T19:23:09Z",
-    "notes":  "2.86: the Show Amit window title shows the Helper version.",
+    "generated":  "2026-12-04T19:30:09Z",
+    "notes":  "2.87: Show Amit has a Send to form button (send or re-send the picture to the page that opened it).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "bce46647f9c9578568c5a5cfb386a069a7a7fddbbb4fc8194c5fc69190569203",
-                      "bytes":  811889
+                      "sha256":  "59e0bd69be1f8b0ddb56755133968f355918b566df4522008512fff72f575285",
+                      "bytes":  812807
                   },
                   {
                       "name":  "amit_whisper.html",
