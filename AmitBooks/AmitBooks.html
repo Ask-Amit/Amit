@@ -87,7 +87,7 @@
 <script src="../amit_owner_contact.js"></script>
 <script src="../amit_pin_encryption.js"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
-<script src="../amit_fill.js?v=1.03"></script>
+<script src="../amit_fill.js?v=1.04"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.39</div>
+      <div class="page-version" id="pageVersion">v3.40</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -11914,12 +11914,16 @@ function popupClose(){
 // ══════════════════════════════════════════════
 if(db){
   db.auth.onAuthStateChange(async (event,session)=>{
+    const prevUserId=currentUser?currentUser.id:null;
     currentUser=session?session.user:null;
     _updateSyncUI();
     // Appearance (2026-10-01): pull this login's saved theme (or clear it on
     // sign-out). Deferred with setTimeout so no supabase call is awaited
     // inside this callback (supabase-js v2 can deadlock if you do).
     if(typeof amitAppearanceSync==='function') setTimeout(()=>{amitAppearanceSync(db);},0);
+    // The same person being re-confirmed (the browser window regained focus, or the sign-in token was refreshed) must NOT rebuild every page:
+    // that closed the open form and sent the person back to the first tab (Ryan, 2026-12-04).
+    if(prevUserId&&currentUser&&currentUser.id===prevUserId) return;
     renderAllPages();
   });
 }

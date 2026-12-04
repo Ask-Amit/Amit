@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.88",
+    "helperVersion":  "2.89",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T19:37:59Z",
-    "notes":  "2.88: a Show Amit capture made for a form stays open and says when it was sent; the fill check writes fill_log.txt.",
+    "generated":  "2026-12-04T19:47:15Z",
+    "notes":  "2.89: Send to form puts the person back on the page (the Show Amit window steps aside).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "fae9c402cbdea8dc86721589faa2d6ad749339e3d1bfeaea8332db11604c9ac3",
-                      "bytes":  813432
+                      "sha256":  "321fc5f6ab37387a9a46fc7b652a029843b0aea097e6015fa0e4adca55f4983d",
+                      "bytes":  813818
                   },
                   {
                       "name":  "amit_whisper.html",

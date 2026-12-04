@@ -1,4 +1,4 @@
-/* amit_fill.js  v1.03  (2026-12-04, Ryan)
+/* amit_fill.js  v1.04  (2026-12-04, Ryan)
    AmitFill: the one shared feature any Amit form can use. The person presses the icon, Show Amit opens (tagged so its picture comes back HERE), the person captures what they want
    Amit to see, Amit (on the person's OWN Claude, through the Amit Helper) reads it and returns values ONLY for the fields this form listed, and the page fills those fields.
    - The picture is never put into the page's form; only text values go into the listed fields.
@@ -37,7 +37,7 @@
   }
   function blobB64(b){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(b); }); }
   async function hubToken(){
-    try { var c = window.db || window.sb || window.supabaseClient; var s = await c.auth.getSession(); return (s && s.data && s.data.session && s.data.session.access_token) || ''; } catch(e){ return ''; }
+    try { var c = (typeof db !== 'undefined' && db) || window.db || window.sb || window.supabaseClient; var s = await c.auth.getSession(); return (s && s.data && s.data.session && s.data.session.access_token) || ''; } catch(e){ return ''; }
   }
 
   // The icon: a form (lines) with a spark, "fill this from what I show you".
