@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.89",
+    "helperVersion":  "2.90",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T19:47:15Z",
-    "notes":  "2.89: Send to form puts the person back on the page (the Show Amit window steps aside).",
+    "generated":  "2026-12-04T19:56:20Z",
+    "notes":  "2.90: the Aurora opens under the pointer and can be picked on a monitor scaled differently from the main one (real mouse pixels converted to the scaled pixels the windows use).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "321fc5f6ab37387a9a46fc7b652a029843b0aea097e6015fa0e4adca55f4983d",
-                      "bytes":  813818
+                      "sha256":  "5688d7ecd1d620db5ece58b5dcf27ea41eea1be88bb18f9554c9693d88bbe1a6",
+                      "bytes":  817421
                   },
                   {
                       "name":  "amit_whisper.html",
