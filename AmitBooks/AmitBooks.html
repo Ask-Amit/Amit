@@ -651,14 +651,13 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.33</div>
+      <div class="page-version" id="pageVersion">v3.34</div>
     </div>
   </a>
   <div class="page-title-wrap">
     <div class="page-title" id="pageContext">Select Your Books</div>
-    <div class="page-version" id="pageContextSub">BOOKS</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px"><div class="page-version" id="pageContextSub" style="margin-top:0">BOOKS</div><button type="button" id="bookLockBtn" onclick="abToggleBookLock()" style="pointer-events:auto;background:transparent;border:1px solid var(--gold,#c9a84c);border-radius:5px;color:var(--gold,#c9a84c);cursor:pointer;font-size:11px;line-height:1;padding:2px 5px">&#128274;</button></div>
   </div>
-  <button type="button" id="bookLockBtn" onclick="abToggleBookLock()" style="background:transparent;border:1px solid var(--gold,#c9a84c);border-radius:6px;color:var(--gold,#c9a84c);cursor:pointer;font-size:14px;padding:2px 7px;margin-left:8px;align-self:center">&#128274;</button>
   <!-- Sign In/Out + Sync lives in the right rail, below Ask Amit — see
        _updateSyncUI() and the RIGHT RAIL build code in <script>. -->
   <div class="hdr-right" style="display:flex;align-items:center;gap:14px">
