@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.82",
+    "helperVersion":  "2.83",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T16:43:57Z",
-    "notes":  "2.82: dictation now uses a text box close to the pointer (it clicks into it) and takes the focus back from the Amit window before typing, so words are no longer dropped.",
+    "generated":  "2026-12-04T18:07:58Z",
+    "notes":  "2.83: AmitFill - Amit can read a Show Amit picture on the person\u0027s own Claude and fill a form\u0027s fields (AmitBooks Add Job first).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "4c08885bd4030d4f5057b0509e4e564d52f7d216c4560257be9281fabdb42f3c",
-                      "bytes":  810770
+                      "sha256":  "22f81d7ff76ab0bf4308036f1aec0d520ba040bb9afcc71137a52dcec82f1259",
+                      "bytes":  811002
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "f06be6b224664f27b389beee24eb0c62563fd83d51228800d9c69152c6e10fc8",
-                      "bytes":  86250
+                      "sha256":  "5157e47353162cf443736b2c7cf876ef2bd0fde31a10ac502e4b55403704a399",
+                      "bytes":  95432
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

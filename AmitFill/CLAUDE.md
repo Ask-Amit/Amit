@@ -25,6 +25,16 @@ Design stage only. Nothing is built. First example form: the Add Job screen in A
 4. Sensitive fields (PIN-encrypted ones, SSNs) are never auto-filled. Names, numbers and amounts are confirmed before filling.
 5. It runs on the person's own connected Claude account (Security tab, About Me page). That connection is built and working (root CLAUDE.md, PREMIUM FEATURES): use it as is; do not rebuild or re-research it.
 
+## Adding AmitFill to a form (the procedure; triggered by "add Amit fill" in the root CLAUDE.md)
+Reference example: the Add Job pop-up, `openAddJobPopup()` in `AmitBooks\NEW.html`. Never reconstruct from memory; copy that pattern.
+1. Find the form (the current one, or the one named). List its text fields that a person could read off something they are looking at (an address, a name, a phone number, an amount). Skip: fields that fill themselves from another field (such as City/State from the ZIP), picklists and statuses the person must choose, and anything secret or PIN-encrypted (never registered).
+2. Make sure each of those fields has an element id. Add one if it lacks it.
+3. Load the script once on the page: `<script src="../amit_fill.js?v=<current version>"></script>` (path adjusted per depth), after the page's other shared scripts.
+4. Register the fields where the form is opened: `if(window.amitFillRegister) amitFillRegister('formKey',[{key:'street_address',id:'domId',label:'Street address',hint:'what belongs here, in plain words'}, ...]);` (formKey is a short unique name for this form; key is a stable machine name; label and hint are what Amit is told, so write the hint to remove doubt).
+5. Put the icon in the form's heading: `${window.amitFillIcon?amitFillIcon('formKey'):''}`.
+6. Bump the page's own version badge by 0.01 and say the new number. Test (a fake-Helper test like the one used for Add Job is enough), then, with Ryan's go, push. No Helper release is needed to add a form: the Helper's own-fill routes are generic.
+7. Add one line to this folder's Sessions_Start.md naming the form now using AmitFill.
+
 ## SESSION RECORD
 Current state, to-dos and history live in this folder's Sessions files, not here. A new session reads Sessions_Start.md first (short). Read Sessions_ToDo.md only when asked about to-dos; read the Daily Sessions folder or the original Claude session only when asked; Sessions_Design.md only when working on how it is built.
 
