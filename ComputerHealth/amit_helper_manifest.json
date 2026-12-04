@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.92",
+    "helperVersion":  "2.93",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T20:30:42Z",
-    "notes":  "2.92: AmitBooks reads a scanned bill page on the person's own Claude (one receipt or many, any direction), through new Helper routes own-bills and own-bills-state.",
+    "generated":  "2026-12-04T21:26:09Z",
+    "notes":  "2.93: Show Amit editor buttons: Open file, Screenshot, and new Mobile (newest phone photo onto the picture) and Scanner (scan a page onto the picture).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "a32bd9c05ebf5f2bc90fa0ca50349954a2cfb1a7fabff53af552bad2f0c038fd",
-                      "bytes":  818469
+                      "sha256":  "aa44c350eea7940eb314e455c7d6229360089eb1a31ea4ba1d98d2622d7fd4bd",
+                      "bytes":  828769
                   },
                   {
                       "name":  "amit_whisper.html",
