@@ -25,7 +25,7 @@ Sessions_Design.md: design reference (how AmitScan is built); read only when wor
 ## Files in play
 - AmitScan.html - v1.04 per Current Status heading (v1.05 "Send to Amit" is described after it; badge not re-checked)
 - sw.js (network-first service worker), manifest.json
-- AmitBooks.html v2.02 (as of 2026-08-01; AmitScan panel #20 with three tabs)
+- AmitBooks (as of 2026-08-01; AmitScan panel #20 with three tabs)
 - Database migration for amitscan_captures (needs running in SQL editor)
 - get-scan-link Edge Function (needs dashboard deploy)
 

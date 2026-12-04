@@ -209,12 +209,12 @@
         },
         {
           "name": "AmitBooks",
-          "path": "AmitBooks/NEW.html",
-          "desc": "Amit's accounting and bookkeeping application for small businesses, under the shared Amit sign-in. The rebuilt version (the one being built out) is a working app today: sign in, create or choose a company and a set of books, build a Chart of Accounts with sub-accounts, and modify or delete a company or book (a backup is taken first) or restore one from a backup. A first-run walkthrough guides a new user. A QuickBooks Import wizard handles the first two steps (the company and book, then the Chart of Accounts from a CSV or Excel file); the later import steps are not built yet. The sidebar pages include Books, To Do, Clients, Vendors, Cash and Outstanding. The Outstanding page is a temporary monthly outstanding-balance grid, to be retired once real bills reporting exists. The General Journal can be drilled into (by date or by account), sorted, and bulk-selected; deleting a record first writes a snapshot to an append-only audit log so the trail cannot be altered. Sensitive values such as company tax IDs are locked: the company ID vault, and fields protected by a personal PIN that is never stored (five wrong tries locks it for 24 hours; a reset is available but destroys the locked data). The older AmitBooks page stays live until the rebuild matches it, then it is retired. The wider plan includes multi-book accounting, bank reconciliation, receipt reading, payroll and more; those are designed but not all built. Not yet built: import steps 3 to 6, enforcement of per-person book permissions, and a shared people table. It needs sign-in and an internet connection; its phone companion is AmitScan.",
+          "path": "AmitBooks/AmitBooks.html",
+          "desc": "Amit's accounting and bookkeeping application for small businesses, under the shared Amit sign-in. This page is the one true AmitBooks, a working app today (it was built under the temporary file name NEW.html and took the name AmitBooks.html on 2026-12-04; the earlier app of the same name was set aside as AmitBooks.old.html, kept only for reference, reachable only from the Old Books tile in the Hub, never to be edited or built on): sign in, create or choose a company and a set of books, build a Chart of Accounts with sub-accounts, and modify or delete a company or book (a backup is taken first) or restore one from a backup. A first-run walkthrough guides a new user. A QuickBooks Import wizard handles the first two steps (the company and book, then the Chart of Accounts from a CSV or Excel file); the later import steps are not built yet. The sidebar pages include Books, To Do, Clients, Vendors, Cash and Outstanding. The Outstanding page is a temporary monthly outstanding-balance grid, to be retired once real bills reporting exists. The General Journal can be drilled into (by date or by account), sorted, and bulk-selected; deleting a record first writes a snapshot to an append-only audit log so the trail cannot be altered. Sensitive values such as company tax IDs are locked: the company ID vault, and fields protected by a personal PIN that is never stored (five wrong tries locks it for 24 hours; a reset is available but destroys the locked data). The older AmitBooks page stays live until the rebuild matches it, then it is retired. The wider plan includes multi-book accounting, bank reconciliation, receipt reading, payroll and more; those are designed but not all built. Not yet built: import steps 3 to 6, enforcement of per-person book permissions, and a shared people table. It needs sign-in and an internet connection; its phone companion is AmitScan.",
           "links": [
             [
               "Open",
-              "AmitBooks/NEW.html"
+              "AmitBooks/AmitBooks.html"
             ]
           ]
         },
@@ -412,7 +412,7 @@
   "alsoCovered": [
     "Devotions/BlowTheShofar.html",
     "Devotions/WhenISeeTheBlood.html",
-    "AmitBooks/AmitBooks.html",
+    "AmitBooks/AmitBooks.old.html",
     "ShoshoneHondaYamaha/qr.html",
     "ShoshoneHondaYamaha/YamahaReport.html"
   ],

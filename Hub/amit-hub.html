@@ -1325,7 +1325,7 @@ header{
 .page-icon{width:32px;height:32px;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 /* Round plug-status badge for the Sign In/Out rail icon — green when
    connected, red when not. Added 2026-08-07, ported from AmitBooks/
-   NEW.html as the new standard for this template's own Sign In/Out
+   AmitBooks.html as the new standard for this template's own Sign In/Out
    treatment (Ryan's direct instruction — same config becomes the base for
    every future project built from this file). Disconnected state pulses:
    red fills the circle from a point at the center out to the full edge,
@@ -1405,7 +1405,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.37</div>
+      <div class="page-version" id="hubVersionBadge">v9.39</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1633,8 +1633,7 @@ header{
 
     <!-- AmitBooks — early construction, name chosen 2026-07-29 to replace
          the "AmitAccounting" framing (too regimented, not built for an
-         accountant). See AmitBooks/AmitBooks.html and Amit_Ask_Live.js's
-         amitbooks context for the full story. -->
+         accountant). -->
     <div class="tile page-nav" id="tile-amitbooks" onclick="window.open('https://askamit.org/AmitBooks/AmitBooks.html','amit_books')" data-tip="AmitBooks">
       <div class="page-icon">📗</div>
       <div class="page-info">
@@ -1643,17 +1642,12 @@ header{
       </div>
     </div>
 
-    <!-- TEMPORARY — links straight to the in-progress Books rebuild
-         (AmitBooks/NEW.html), added 2026-08-07, Ryan's direct instruction,
-         so it can be tested live through the Hub's real sign-in session
-         instead of opening the file cold. Remove this tile (not the real
-         AmitBooks tile above) once the atomic rename swap happens and
-         NEW.html becomes AmitBooks.html for real. -->
-    <div class="tile page-nav" id="tile-amitbooks-new" onclick="window.open('https://askamit.org/AmitBooks/NEW.html','amit_books_new')" data-tip="Books (New)">
-      <div class="page-icon">🛠️</div>
+    <!-- Old Books (Ryan, 2026-12-04): the earlier app, kept for reference only (AmitBooks/AmitBooks.old.html). The real books are the AmitBooks tile above. -->
+    <div class="tile page-nav" id="tile-amitbooks-old" onclick="window.open('https://askamit.org/AmitBooks/AmitBooks.old.html','amit_books_old')" data-tip="Old Books">
+      <div class="page-icon">📕</div>
       <div class="page-info">
-        <div class="page-name">Books (New)</div>
-        <div class="page-sub tile-sub">Rebuild in progress</div>
+        <div class="page-name">Old Books</div>
+        <div class="page-sub tile-sub">Reference only</div>
       </div>
     </div>
 
@@ -6461,7 +6455,7 @@ async function hlChooseShort(i,val){
 const HL_ICONS=['📚','💰','🛒','✉️','📅','🎵','🙏','📖','💻','🔧','🌐','🏠','🏥','🚗','📷','📝','☀️','⭐','🔔','📞','🎯','🧭','🕊️','🛠️','📊','📄','📕','📽️','🖼️','🎬','🔊','🎧','🖨️','⚙️'];
 const HL_DEFAULTS={always_on:false,idle_minutes:2,widen_on_click:true,rail_width:'medium'};
 const HL_BASE='https://askamit.org/';
-const HL_APPS={'hub':'Hub/amit-hub.html','amit hub':'Hub/amit-hub.html','amitcoder':'AmitCoder/AmitCoder.html','amitbooks':'AmitBooks/NEW.html','books':'AmitBooks/NEW.html','amitscan':'AmitBooks/AmitScan/AmitScan.html',
+const HL_APPS={'hub':'Hub/amit-hub.html','amit hub':'Hub/amit-hub.html','amitcoder':'AmitCoder/AmitCoder.html','amitbooks':'AmitBooks/AmitBooks.html','books':'AmitBooks/AmitBooks.html','amitscan':'AmitBooks/AmitScan/AmitScan.html',
   'who is god':'who_is_god/who_is_god.html','devotions':'Devotions/Devotions.html','amit music':'Devotions/AmitMusic.html','speak to me':'SpeakToMe.html','the council':'TheCouncil/Amit_Council.html','council':'TheCouncil/Amit_Council.html',
   'computer health':'ComputerHealth/ComputerHealth_Dashboard.html','amit live':'ComputerHealth/AmitLive.html','amit mobile':'AmitMobile/AmitMobile.html','amit health':'AmitHealth/amit-health.html','amitroll':'AmitRoll/AmitRoll.html',
   'amitcapacity':'AmitCapacity/AmitCapacity.html','amitfix':'AmitFix/AmitFix.html','medical prep':'EMS_StudyGuide/EMS_Paramedic_StudyGuide.html','living testimony':'Amit, Are You There/Amit_Living_Testimony.html'};

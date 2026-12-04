@@ -41,7 +41,7 @@ This project's database tables and table rules live in Sessions_Design.md (secti
 
 This project's canonical name, for any pursuit created from within it, is: **AmitBooks**
 
-Any pursuit written to hub_entries from this project must be stamped `program='AmitBooks'` — automatically, using this exact spelling every time. Now real, not just reserved — see the Reorder Pursuits note under Database Connection above (`checkReorderPursuit()`, NEW.html, 2026-08-12).
+Any pursuit written to hub_entries from this project must be stamped `program='AmitBooks'` — automatically, using this exact spelling every time. Now real, not just reserved — see the Reorder Pursuits note under Database Connection above (`checkReorderPursuit()`, AmitBooks.html, 2026-08-12).
 
 ## What This Project Is
 

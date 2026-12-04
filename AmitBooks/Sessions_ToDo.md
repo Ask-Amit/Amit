@@ -2,16 +2,15 @@
 Items found in the old Sessions.md (now in Backups\AmitBooks\Sessions_backup_2026-11-13.md) only. Source entry date in [brackets].
 
 ## QuickBooks Import
-- Steps 3-6 not built: Vendors, Customers, Items, Journal-by-year, Open Items (see TODO_ITEMS array in NEW.html). [Current State, 2026-08-10/12]
+- Steps 3-6 not built: Vendors, Customers, Items, Journal-by-year, Open Items (see TODO_ITEMS array in AmitBooks.html). [Current State, 2026-08-10/12]
 - Re-verify the QuickBooks navigation wording if Ryan's QuickBooks version differs from what is documented. [Current State]
 
 ## Permissions and data model
-- book_role_permissions exists but nothing enforces it in AmitBooks.html or NEW.html. [Current State; 2026-08-03]
+- book_role_permissions exists but nothing enforces it in AmitBooks.html. [Current State; 2026-08-03]
 - Shared master "people" table (contacts across apps) designed in the vision doc, not built. [Current State]
 - payroll_state_code column fix SQL given earlier, still not confirmed run. [Current State]
 
 ## Rebuild
-- Reach parity in NEW.html, then retire AmitBooks.html (rename swap planned in the 2026-08-06 entry: AmitBooks.html to AmitBooks_Legacy.html, Books.html to AmitBooks.html; the file on disk is now NEW.html). [2026-08-06]
 - Port remaining real components (Bills, Payroll, Reports, etc.). [2026-08-06]
 - Outstanding page is temporary; retire when real AP / outstanding-balance reporting exists on the Bills side. [2026-09-17]
 - AmitScan push status not reconfirmed. [Current State] (unsure if finished)
@@ -21,7 +20,6 @@ Items found in the old Sessions.md (now in Backups\AmitBooks\Sessions_backup_202
 - Sessions files system stood up (then a single Sessions.md); J Save shortcut created. [2026-08-04]
 - Default Authorizations role matrix built, migration run (but see enforcement above). [2026-08-03]
 - Company SSN vault, restore with FK remapping, onboarding, hierarchy, import steps 1-2 built and pushed. [2026-08-10/12]
-- The "v1.49" note for NEW.html was stale; badge is v2.82. [Current State]
 
 ## FROM CLAUDE.md (captured 2026-11-14)
 ### Blocked

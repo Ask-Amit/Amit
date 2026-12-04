@@ -12,18 +12,18 @@ Tables used by this project (copied from CLAUDE.md 2026-11-14)
 
 **Tables this project does NOT touch:** amit_sessions, amit_daily, amit_encounters, user_profiles, amit_shortcuts, medical_prep_progress — those belong to the Hub/testimony/AmitCoder side of the system.
 
-**hub_entries — exception, added 2026-08-12 (NEW.html only, not the old AmitBooks.html):** the first and so far only write AmitBooks makes into the Hub's own data. A Scope with both `quantity_on_hand` and `reorder_quantity` set writes/updates a real pursuit (`kind:'pursuit'`, `program:'AmitBooks'`) whenever it's saved at or below its reorder threshold, and closes that pursuit automatically once restocked — see `checkReorderPursuit()` in `AmitBooks/NEW.html`. Duplicate-checked by title before inserting, per the root CLAUDE.md's standing Duplicate Pursuit Check directive.
+**hub_entries — exception, added 2026-08-12 (AmitBooks.html):** the first and so far only write AmitBooks makes into the Hub's own data. A Scope with both `quantity_on_hand` and `reorder_quantity` set writes/updates a real pursuit (`kind:'pursuit'`, `program:'AmitBooks'`) whenever it's saved at or below its reorder threshold, and closes that pursuit automatically once restocked — see `checkReorderPursuit()` in `AmitBooks/AmitBooks.html`. Duplicate-checked by title before inserting, per the root CLAUDE.md's standing Duplicate Pursuit Check directive.
 
 All migrations live in `Database\migration_2026-07-29_*.sql` and `Database\migration_2026-07-30_*.sql`.
 ---
 
-## NEW.html - how it fits together (written 2026-12-02 from reading the code and the live database; page badge v3.20)
+## AmitBooks.html - how it fits together (written 2026-12-02 from reading the code and the live database; page badge v3.20)
 
 Verified = read in the code or the database today. Not verified = marked as such. Where the migration files and the live database disagree, the database is the truth.
 
 ### What exists and what does not
 - BUILT (setup half): login, companies, books, a chart of accounts per book, contacts with labels, jobs, items (Scopes), Defaults, Terminology, one-file backup and restore, QuickBooks import steps 1 and 2, the temporary Outstanding page.
-- NOT BUILT (money half): nothing in NEW.html creates journal entries. No screens to enter bills, invoices, payments, estimates, assets or payroll. No Trial Balance, Balance Sheet or P&L report. Client and vendor pages have columns for billed/received/outstanding, but they only sum invoices_bills rows that already exist.
+- NOT BUILT (money half): nothing in AmitBooks.html creates journal entries. No screens to enter bills, invoices, payments, estimates, assets or payroll. No Trial Balance, Balance Sheet or P&L report. Client and vendor pages have columns for billed/received/outstanding, but they only sum invoices_bills rows that already exist.
 
 ### The shape of the data
 1. Login -> companies (one login owns many) -> books (one company owns many; a book can also stand alone) -> chart_of_accounts (every book has its own).
@@ -46,7 +46,7 @@ Verified = read in the code or the database today. Not verified = marked as such
 
 ### Rules the money half must follow (1, 2 and 3 are ENFORCED by the database since 2026-12-02; the rest are for the screens)
 1. ENFORCED (migration 001): the database refuses a posted entry whose debits do not equal its credits (checked when the save completes), a line with both a debit and a credit, and negative amounts. Drafts may be unbalanced but cannot be posted that way.
-2. ENFORCED + BUILT (migration 002, NEW.html v3.21): the ONE door is abPostJournalEntry() in NEW.html, which calls the database function ab_post_journal_entry(). The entry and all its lines save together or not at all. No screen may write journal rows any other way.
+2. ENFORCED + BUILT (migration 002, AmitBooks.html v3.21): the ONE door is abPostJournalEntry() in AmitBooks.html, which calls the database function ab_post_journal_entry(). The entry and all its lines save together or not at all. No screen may write journal rows any other way.
 3. ENFORCED: a journal line may only use an account, client/vendor and job from the same book as its entry.
 4. Balances are computed, never stored.
 5. After anything is entered, a plain check shows debits = credits and that invoice/bill totals agree with the journal. Nothing is called done until that check has been seen.
@@ -67,7 +67,7 @@ payment_plan_installments.status: upcoming, paid, late, missed. milestones.statu
 ### Known gaps (open)
 No screen posts entries yet (Enter a Bill, Enter an Invoice, Payments are next). The old app's importers save lines one at a time and would now be refused. Contacts and the legacy clients table overlap. Migration files and the live database have drifted (jobs). Backup coverage of new tables not checked.
 
-## Bill Desk (Vendors page, built locally 2026-12-03, NEW.html v3.23, NOT pushed)
+## Bill Desk (Vendors page, built locally 2026-12-03, AmitBooks.html v3.23, NOT pushed)
 - Vendors tab (page 5, tab 1) has a toggle: All vendors (the existing contact list) / Outstanding bills. Outstanding = invoices_bills rows with direction bill_payable, posted_entry_id set and status sent/partial/overdue; balance = total_amount - paid_amount. Cards: Outstanding, Overdue, Due in 7 days. "Pay it..." posts Dr Accounts Payable / Cr the bank (asset with is_bank_account) or credit card (liability, not AP) through abPostJournalEntry with source 'payment', then sets status paid, paid_amount, paid_entry_id, paid_date. Full payment only (no partial yet).
 - Process tab (page 5, tab 2) = the bill desk, typed bills only (scan / photo intake is NOT built; needs bill reading, cost not researched). Drafts live in the browser only until put into the books. Layout: Arrivals queue / the made bill (editable, stamped not a scan) + Bill details / Cost + Scope + checks.
 - "Scope" = the existing items table (terminology label). A job's own scope list = job_budget_lines (job_id + item_id); the picker shows only those, "Something else" opens all items, and "Add it to this job's scope" inserts a job_budget_lines row (budgeted_amount 0). A line not in the job's scope must be marked T&M, change order (with its name), or not billable before it can post.
@@ -76,9 +76,9 @@ No screen posts entries yet (Enter a Bill, Enter an Invoice, Payments are next).
 - Migration: Database\migration_2026-12-03_001_amitbooks_bill_desk.sql (invoices_bills.invoice_no / posted_entry_id / paid_entry_id / paid_date; invoice_bill_lines.bill_treatment / change_order_ref / bought_out; contacts.payable_account_id; table ab_cost_type_accounts with RLS and grants). Must be run in the Supabase SQL editor before the desk can save anything.
 
 
-### Bill Desk redesign (2026-12-03, NEW.html v3.24, local)
+### Bill Desk redesign (2026-12-03, AmitBooks.html v3.24, local)
 Process screen and Outstanding bills now use the preview's markup and CSS (generated from PreviewsBillDesk_preview.html, every rule prefixed .bdv). Intake: file chooser (scan), camera input, scan_captures from the phone (marked reviewed on posting), typed. Line flags map to bill_treatment: T&M, Change order, Not billable, plus Different job and Complete price. Not built: reading a bill picture, Say-it box, break-out by type, nesting, partial pay.
 
 
-### Bill Desk completion (2026-12-03, NEW.html v3.25)
+### Bill Desk completion (2026-12-03, AmitBooks.html v3.25)
 Bills tab = ch-tab-5-3 (abRenderBillsTab); Process = 5-2. A scope line can carry parts{labor,material,equipment,subcontractor,other}; abBdEff() expands it into one journal debit and one invoice_bill_lines row per part. abBdLineAcct: cost line -> its account; part -> ab_cost_type_accounts for that type if set; else the scope's expense_account_id; else the type account. Say it = abBdUnderstand (keyword match, no AI). Picture file inputs live once in document.body (abBdEnsureInputs). Vendor grid columns AB_VENDOR_COLS.
