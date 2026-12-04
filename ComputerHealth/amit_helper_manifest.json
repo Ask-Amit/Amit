@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "2.79",
+    "helperVersion":  "2.82",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-02T21:59:10Z",
-    "notes":  "2.79: fixed the sign-in window that failed to start in 2.78 (it now opens Claude\u0027s sign-in in a private browser window so the person always chooses the account). 2.77: signing out of Claude no longer gets stuck: the Helper closes Claude, clears its saved sign-in and checks again by itself.",
+    "generated":  "2026-12-04T16:43:57Z",
+    "notes":  "2.82: dictation now uses a text box close to the pointer (it clicks into it) and takes the focus back from the Amit window before typing, so words are no longer dropped.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "659ece24897788dc687b2a15e17856ac539340c9d59a128e175a4cf553a5c6ac",
-                      "bytes":  805171
+                      "sha256":  "4c08885bd4030d4f5057b0509e4e564d52f7d216c4560257be9281fabdb42f3c",
+                      "bytes":  810770
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "84cf1d40152d8e702125d4e5adaa380407921873df330031fd57a4660850c213",
-                      "bytes":  84152
+                      "sha256":  "f06be6b224664f27b389beee24eb0c62563fd83d51228800d9c69152c6e10fc8",
+                      "bytes":  86250
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "f497b9cf83df24e7009d83e274156885c2c9c61521033f177c29183062253856",
-                      "bytes":  62533
+                      "sha256":  "620ec23f0ffca4200f1f3065e5a6d7601d8c9a1dba4b4a0cecc6815d3969255c",
+                      "bytes":  62742
                   },
                   {
                       "name":  "amit_coder_sessions.js",
