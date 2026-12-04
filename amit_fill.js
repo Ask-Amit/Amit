@@ -1,4 +1,4 @@
-/* amit_fill.js  v1.01  (2026-12-04, Ryan)
+/* amit_fill.js  v1.02  (2026-12-04, Ryan)
    AmitFill: the one shared feature any Amit form can use. The person presses the icon, Show Amit opens (tagged so its picture comes back HERE), the person captures what they want
    Amit to see, Amit (on the person's OWN Claude, through the Amit Helper) reads it and returns values ONLY for the fields this form listed, and the page fills those fields.
    - The picture is never put into the page's form; only text values go into the listed fields.
@@ -11,7 +11,7 @@
    A field with skip:true (or any PIN-encrypted or secret field) must never be listed. Never use a native alert here. */
 (function(){
   if (window.amitFillIcon) return;
-  var HELPER = 'http://localhost:8710', TAG = 'amit-fill';
+  var HELPER = 'http://localhost:8710', TAG = 'amit-fill', runs = {};
   var forms = {}, undoBuf = {}, busy = {};
 
   var css = document.createElement('style');
@@ -67,23 +67,25 @@
     k = clean(k);
     var fields = forms[k];
     if (!fields || !fields.length) { fail(k, 'This form has not told AmitFill which fields it has yet.'); return; }
-    if (busy[k]) return; busy[k] = true; var btn = btnOf(k); if (btn) btn.disabled = true;
+    // a new press always starts a fresh run and abandons an older one still waiting (v1.02: pressing again used to be ignored while a first wait was still running)
+    runs[k] = (runs[k] || 0) + 1; var myRun = runs[k]; busy[k] = true; var btn = btnOf(k);
 
     // 1. Show Amit opens, tagged so its picture comes back to this page only.
     var from = Date.now() - 2000;
-    note(k, '<b>AmitFill</b>: opening Show Amit. Capture what you want Amit to look at, then send it.');
+    note(k, '<b>AmitFill</b>: Show Amit is opening. Have what you want Amit to read visible on your screen first (for example Google Maps in another window), then press Capture in Show Amit and drag over it. It comes back here by itself.');
     var j = await helperGet('/api/menu/open?id=show-amit&origin=' + TAG);
     if (!j || !j.ok) { fail(k, 'Show Amit did not open. ' + (j && j.error ? j.error : 'The Amit Helper did not answer; is it running?')); return; }
 
     // 2. Wait (up to 10 minutes) for the picture made after this press and tagged for AmitFill.
     var blob = null, until = Date.now() + 10 * 60000;
-    while (Date.now() < until && !blob) {
+    while (Date.now() < until && !blob && runs[k] === myRun) {
       await sleep(1000);
       var s = await helperGet('/api/showamit/pending');
       if (s && s.id && s.origin === TAG && Number(s.id) >= from) {
         try { var r = await fetch(HELPER + '/api/showamit/pending.png?id=' + encodeURIComponent(s.id), { cache: 'no-store' }); if (r.ok) blob = await r.blob(); } catch(e){}
       }
     }
+    if (runs[k] !== myRun) return;
     if (!blob) { fail(k, 'No picture came back from Show Amit. Press the icon to try again.'); return; }
     var thumb = URL.createObjectURL(blob);
 
@@ -101,12 +103,13 @@
 
     // 4. Wait for the answer.
     var res = null, give = Date.now() + 5 * 60000;
-    while (Date.now() < give) {
+    while (Date.now() < give && runs[k] === myRun) {
       await sleep(2000);
       var st = await helperPost('/api/script/own-fill-state', { job: sb.job });
       var b = st && st.body;
       if (b && b.status && b.status !== 'working') { res = b; break; }
     }
+    if (runs[k] !== myRun) return;
     if (!res || res.status !== 'answered') { fail(k, (res && res.plain) || 'Amit did not finish reading in time. Press the icon to try again.'); return; }
     var out; try { out = JSON.parse(res.answer); } catch(e){ fail(k, 'Amit\'s answer could not be read. Try again.'); return; }
 

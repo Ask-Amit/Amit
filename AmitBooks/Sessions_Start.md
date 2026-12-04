@@ -40,7 +40,7 @@ AmitBooks is Amit's accounting / bookkeeping application. The old app AmitBooks.
 ## FILES IN PLAY (under AmitBooks\ unless stated)
 | File | What it is | Version |
 |---|---|---|
-| AmitBooks.html | the one AmitBooks page | v3.37 (live) |
+| AmitBooks.html | the one AmitBooks page | v3.38 (live) |
 | AmitBooks.old.html | earlier app, reference only (Hub tile Old Books) | v2.24 |
 | AmitScan\AmitScan.html | scanning / capture | v1.11 |
 | Amit_Unified_Identity_Architecture.md (Amit root) | "One Thread, Many Doors" vision | none |
