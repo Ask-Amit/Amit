@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.40</div>
+      <div class="page-version" id="pageVersion">v3.42</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -946,7 +946,8 @@ function renderAllPages(){
   // replaces it: a running list of what's left to build in this file.
   // Edit TODO_ITEMS below directly to keep it current — no popup, no
   // database round-trip, just a list someone reads and edits by hand.
-  navHtml+=`<div class="page-nav" id="page-2" onclick="openPage(2)" data-tip="To Do">
+  // To Do is built here but added to the list LAST (Ryan, 2026-12-04): Books, Clients, Vendors, Cash, Outstanding, then To Do.
+  const todoNavHtml=`<div class="page-nav" id="page-2" onclick="openPage(2)" data-tip="To Do">
     <div class="page-icon">✓</div>
     <div class="page-info"><div class="page-name">To Do</div><div class="page-sub">${TODO_ITEMS.length} open</div></div>
   </div>`;
@@ -1085,6 +1086,7 @@ function renderAllPages(){
     </div>
   </div>`;
 
+  navHtml+=todoNavHtml;
   nav.innerHTML=navHtml;
   main.innerHTML=detailHtml;
   initPageTooltips('sidebarPages','right');
@@ -5219,6 +5221,19 @@ async function abBdSaveCapture(blob,name,mode){
   if(ins.error) throw ins.error;
   return ins.data.id;
 }
+// After each page: two plain choices, no Cancel and no corner X (Robin, 2026-12-04: "Yes / Cancel / Close" was confusing).
+// Resolves true = scan the next page, false = done scanning.
+function abBdAskMore(n){
+  return new Promise(res=>{
+    let m=document.getElementById('bd-more-modal');
+    if(!m){ m=document.createElement('div'); m.id='bd-more-modal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m); }
+    m.style.display='flex';
+    m.innerHTML='<div class="bdv" style="max-width:420px;width:92%;border:1px solid var(--gold);border-radius:16px;padding:22px;text-align:center"><div style="font:700 18px Georgia;color:var(--gold2);margin-bottom:6px">Page '+n+' is in Arrivals</div><div class="note" style="margin-bottom:14px">Put the next bill on the scanner, or finish.</div><div style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="bd-more-yes">Scan page '+(n+1)+'</button><button class="btn ghost" id="bd-more-no">I’m done scanning</button></div></div>';
+    const done=v=>{ m.style.display='none'; m.innerHTML=''; res(v); };
+    document.getElementById('bd-more-yes').onclick=()=>done(true);
+    document.getElementById('bd-more-no').onclick=()=>done(false);
+  });
+}
 async function abBdScanNow(){
   if(!abBookId){ abBdMsg='Select a book first (Books tab).'; abBdDraw(); return; }
   abBdMsg='Looking for the Amit helper on this computer…'; abBdDraw();
@@ -5240,7 +5255,7 @@ async function abBdScanNow(){
     try{ capId=(await abBdSaveCapture(blob,out.filename||'scan.jpg','bill'))||''; }catch(e){ note=' (the picture could not be saved to your account: '+((e&&e.message)||e)+')'; }
     const b=abBdNew(); b.src='file'; b.imgUrl=URL.createObjectURL(blob); b.imgType='image/jpeg'; b.fileName=out.filename||'scan.jpg'; b.capId=capId; n++; abBdSelId=b.id; abBdShowImg=true;
     abBdMsg='Page '+n+' is in Arrivals'+note+'.'; abBdDraw();
-    const more=await abConfirm('Page '+n+' is in Arrivals. Scan another bill?'); if(!more) break;
+    const more=await abBdAskMore(n); if(!more) break;
   }
   abBdMsg=n+(n===1?' bill':' bills')+' scanned and waiting in Arrivals. Type what is on each bill (reading a picture automatically is not built yet).'; abBdDraw();
 }
