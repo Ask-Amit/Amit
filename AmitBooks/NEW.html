@@ -650,7 +650,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">New</div>
-      <div class="page-version" id="pageVersion">v3.26</div>
+      <div class="page-version" id="pageVersion">v3.27</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5345,7 +5345,7 @@ function abBdReset(){ abBdOutFor=null; abBdBookFor=null; abBdBills=[]; abBdSelId
 // ── Bills tab: every bill, waiting or in the books ──
 function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else if(kind==='scan') abBdScanNow(); else abBdPhoneOpen(); }
 function abBdOpenDraft(id){ abBdSelId=id; showChTab(5,2); }
-async function abRenderBillsTab(){
+async function abRenderVendorBillsTab(){
   const el=document.getElementById('bd-bills'); if(!el) return; abBdStyle(); el.className='bdv'; el.style.overflow='auto';
   if(!abBookId){ el.innerHTML='<div class="ab-signin-notice">Select a book first (Books tab).</div>'; return; }
   el.innerHTML='<div class="ab-signin-notice">Loading…</div>';
@@ -11658,7 +11658,7 @@ function showChTab(detailNum,n,btnEl){
   if(detailNum===5&&n===1) abRenderVendorsRv();
   // Process tab (Bill Desk), 2026-12-03
   if(detailNum===5&&n===2) abRenderBillDesk();
-  if(detailNum===5&&n===3) abRenderBillsTab();
+  if(detailNum===5&&n===3) abRenderVendorBillsTab();
   // Cash page's own single tab (detailNum 6) — same on-demand pattern.
   if(detailNum===6&&n===1) abRenderCashRv();
   // Outstanding page's own single tab (detailNum 7) — same on-demand pattern.

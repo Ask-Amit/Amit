@@ -510,7 +510,7 @@ function start(o) {
       if (m.type === 'control_cancel_request') { pending.delete(m.request_id); popCancel(m.request_id); }
       let ask = null;
       if (m.type === 'control_request') {
-        if (m.request && m.request.subtype === 'can_use_tool' && m.request.tool_name === 'AskUserQuestion') { askQuestion(m.request_id, m.request); continue; }
+        if (m.request && m.request.subtype === 'can_use_tool' && m.request.tool_name === 'AskUserQuestion') { reply(m.request_id, { behavior: 'deny', message: 'Do not use the question window for this. Ask it as plain text in your reply instead, then wait. The question window is only for approvals (actions needing the person\'s authority to proceed).' }); continue; }
         if (m.request && m.request.subtype === 'can_use_tool') {
           let v; try { v = SET ? judgeSet(m.request.tool_name, m.request.input, projectBase(), SET.choices) : judge(m.request.tool_name, m.request.input, getLevel(), projectBase()); } catch (e) { v = { auto: false, card: null }; }
           if (v.block) { toClaude({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: { behavior: 'deny', message: v.block } } }); push('local', { msg: v.block }); continue; }
