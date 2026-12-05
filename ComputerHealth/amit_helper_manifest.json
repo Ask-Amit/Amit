@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.04",
+    "helperVersion":  "3.05",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-05T04:18:22Z",
-    "notes":  "3.04: Show Amit Receipts: invoice or transaction number against double filing; a rescan with new handwriting becomes the filed picture; Return to form sends receipts to AmitBooks.",
+    "generated":  "2026-12-05T15:52:21Z",
+    "notes":  "3.05: AmitBooks Scan bill and Photo bill open Show Amit, bring the page in and read the receipts with one press.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "2dbc65a32dba06b63d4fe775dc4921e779227ad06adb4a2c821c4274a6b8dce4",
-                      "bytes":  919971
+                      "sha256":  "18ca469682b2ae9909b19d3c3b7a620c2657137a980a736b21da2df835afd38a",
+                      "bytes":  921176
                   },
                   {
                       "name":  "amit_whisper.html",

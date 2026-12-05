@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.48</div>
+      <div class="page-version" id="pageVersion">v3.49</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5623,13 +5623,33 @@ function abBdAwaitShow(){
 // ── Bills tab: every bill, waiting or in the books ──
 function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else if(kind==='scan') abBdScanNow(); else abBdPhoneOpen(); }
 function abBdOpenDraft(id){ abBdSelId=id; showChTab(5,2); }
-// Capture bill (Robin, 2026-12-04): opens Show Amit EMPTY (no screen drag). The Helper's menu route already does that. The origin tag travels with the picture and says
+// Scan bill and Photo bill (v3.49, needs Helper 3.05): one press opens Show Amit, brings the page in (scanner, or the newest phone photo) and reads its receipts there.
+// The receipts stay in Show Amit until the person presses Return to form.
+function abBdAsk(title,text,okLabel,canHide,go){
+  let m=document.getElementById('bd-ask-modal');
+  if(!m){ m=document.createElement('div'); m.id='bd-ask-modal'; m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center'; document.body.appendChild(m); }
+  m.style.display='flex';
+  m.innerHTML='<div class="bdv" style="max-width:420px;width:92%;border:1px solid var(--gold);border-radius:16px;padding:22px"><div style="font:700 18px Georgia;color:var(--gold2);margin-bottom:8px">'+title+'</div><div class="note" style="margin-bottom:12px">'+text+'</div>'
+   +(canHide?'<label class="mini" style="display:flex;gap:8px;align-items:center;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="bd-ask-never"> Do not show this again</label>':'')
+   +'<div style="display:flex;gap:8px"><button class="btn" id="bd-ask-ok">'+okLabel+'</button><button class="btn ghost" id="bd-ask-no">Cancel</button></div></div>';
+  document.getElementById('bd-ask-no').onclick=()=>{ m.style.display='none'; };
+  document.getElementById('bd-ask-ok').onclick=()=>{ const n=document.getElementById('bd-ask-never'); if(n&&n.checked) localStorage.setItem('ab_scanReminderOff','1'); m.style.display='none'; go(); };
+}
+function abBdScanBill(){
+  if(localStorage.getItem('ab_scanReminderOff')==='1') return abBdCaptureBill('scan');
+  abBdAsk('Put your receipts on the scanner','Lay them on the glass with a little space between them, close the lid, then press Scan.','Scan',true,()=>abBdCaptureBill('scan'));
+}
+function abBdPhotoBill(){
+  abBdAsk('Take the picture with your phone','On the phone: open Amit Mobile, take the picture and press Send to computer. Then press Get my photo.','Get my photo',false,()=>abBdCaptureBill('photo'));
+}
+// Both open Show Amit EMPTY (no screen drag) through the Helper's menu route. The origin tag travels with the picture and says
 // where it goes back to: 'amit-books-bill:<book id>' (the Helper keeps at most 80 characters).
-async function abBdCaptureBill(){
+async function abBdCaptureBill(step){
   if(!abBookId){ abBdMsg='Select a book first (Books tab).'; abRenderVendorBillsTab(); return; }
-  const tag='amit-books-bill:'+abBookId;
+  const tag='amit-books-bill:'+abBookId+'|'+step;
   const open=async()=>{ const r=await fetch(AB_BD_BRIDGE+'/api/menu/open?id=show-amit&origin='+encodeURIComponent(tag),{signal:AbortSignal.timeout(8000)}); const j=await r.json(); if(!j||!j.ok) throw new Error((j&&j.error)||('HTTP '+r.status)); };
   try{ await abBdPing(); }catch(e){ window.location.href='amit-tracker://start'; for(let i=0;i<6;i++){ await new Promise(r=>setTimeout(r,1500)); try{ await abBdPing(); break; }catch(x){} } }
+  try{ const s=await (await fetch(AB_BD_BRIDGE+'/api/whisper/status',{cache:'no-store',signal:AbortSignal.timeout(5000)})).json(); if(!(parseFloat(s.version)>=3.05)){ abBdMsg='Your Amit Helper needs an update (3.05) before this button works.'; abRenderVendorBillsTab(); return; } }catch(e){}
   try{ await open(); abBdMsg=''; abBdAwaitShow(); }catch(e){ abBdMsg='Show Amit did not open: '+((e&&e.message)||e)+'. Check that the Amit Helper is running.'; abRenderVendorBillsTab(); }
 }
 async function abRenderVendorBillsTab(){
@@ -5647,7 +5667,7 @@ async function abRenderVendorBillsTab(){
   const rows=posted.map(b=>{ const v=abBdVendor(b.contact_id), paid=b.status==='paid'; return `<tr><td>${abEsc(v?v.name:'—')}</td><td>${abEsc(b.doc_date||'')}</td><td style="font:12.5px system-ui">${lineTxt(b.invoice_bill_lines)}</td><td class="r">${abBdM(Math.round(Number(b.total_amount||0)*100))}</td><td><span class="tag ok">${paid?'Paid':'In the books'}</span></td></tr>`; }).join('');
   const tot=posted.reduce((s,b)=>s+Math.round(Number(b.total_amount||0)*100),0);
   let tm=0; posted.forEach(b=>(b.invoice_bill_lines||[]).forEach(l=>{ if(l.job_id&&l.bill_treatment==='tm') tm+=Math.round(Number(l.amount||0)*100); }));
-  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div><div class="way" onclick="abBdCaptureBill()"><span class="e">&#128248;</span><b>Capture bill</b><span>Opens Show Amit, empty, ready for your bills.</span></div></div>';
+  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div><div class="way" onclick="abBdScanBill()"><span class="e">&#128438;</span><b>Scan bill</b><span>Scans your page and reads the receipts on it.</span></div><div class="way" onclick="abBdPhotoBill()"><span class="e">&#128247;</span><b>Photo bill</b><span>Brings in your phone photo and reads it.</span></div></div>'+(localStorage.getItem('ab_scanReminderOff')==='1'?'<div class="mini" style="margin:-6px 0 12px"><button class="link" onclick="localStorage.removeItem(\'ab_scanReminderOff\');abRenderVendorBillsTab()">Show the scanner reminder again</button></div>':'');
   el.innerHTML=(abBdMsg?'<div class="good">'+abEsc(abBdMsg)+'</div>':'')+ways+(drafts||rows?'<table><tr><th>Vendor</th><th>Date</th><th>Charged to</th><th class="r">Amount</th><th>Status</th></tr>'+drafts+rows+'</table>':'<div class="mini" style="padding:10px">No bills yet. Bring one in above.</div>')
    +(posted.length?'<div class="note" style="margin-top:12px">'+posted.length+' bill'+(posted.length===1?'':'s')+' in the books: '+abBdM(tot)+'. Debits equal credits ✓</div>':'')
    +(tm?'<div class="good" style="margin-top:10px"><b>T&amp;M waiting to bill the client: '+abBdM(tm)+'</b><br>T&amp;M costs on jobs, not yet on an invoice. When you bill them and the money arrives, it offsets the expense in the ledger.</div>':'');
