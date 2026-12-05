@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.05",
+    "helperVersion":  "3.06",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-05T15:52:21Z",
-    "notes":  "3.05: AmitBooks Scan bill and Photo bill open Show Amit, bring the page in and read the receipts with one press.",
+    "generated":  "2026-12-05T16:22:16Z",
+    "notes":  "3.06: Show Amit Receipts: a processing timer, every receipt opens as its own pop-up, Verified sends that one to AmitBooks and clears it off the page.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "18ca469682b2ae9909b19d3c3b7a620c2657137a980a736b21da2df835afd38a",
-                      "bytes":  921176
+                      "sha256":  "3247844631d504d0477c346bfa49b5244429aba03689b121d505fdd1806739b3",
+                      "bytes":  933026
                   },
                   {
                       "name":  "amit_whisper.html",

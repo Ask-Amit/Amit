@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.49</div>
+      <div class="page-version" id="pageVersion">v3.50</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5169,13 +5169,17 @@ function abBdEnsureInputs(){
   document.getElementById('bd-in-cam').addEventListener('change',function(){ abBdFilesChosen(this,'phone'); });
 }
 function abBdPickFiles(kind){ abBdEnsureInputs(); const inp=document.getElementById(kind==='cam'?'bd-in-cam':'bd-in-scan'); if(inp){ inp.value=''; inp.click(); } }
+// adds one contact marked as a Vendor to a book
+async function abBdMakeVendor(fields,book){
+  if(!abContactLabels.length||abContactLabels[0].book_id!==book) await abLoadContactLabels();
+  let vl=abContactLabels.find(l=>String(l.label).toLowerCase()==='vendor');
+  if(!vl){ const r=await db.from('contact_labels').insert({book_id:book,label:'Vendor',sort_order:abContactLabels.length}).select().single(); if(!r.error&&r.data){ await abLoadContactLabels(); vl=abContactLabels.find(l=>l.id===r.data.id)||r.data; } }
+  const row=Object.assign({book_id:book,is_vendor:true,is_active:true},fields); if(vl) row.label1_id=vl.id;
+  return db.from('contacts').insert(row).select().single();
+}
 async function abBdAddVendor(){
   const b=abBdCur(); if(!b||!b.newVendor) return;
-  if(!abContactLabels.length||abContactLabels[0].book_id!==abBookId) await abLoadContactLabels();
-  let vl=abContactLabels.find(l=>String(l.label).toLowerCase()==='vendor');
-  if(!vl){ const r=await db.from('contact_labels').insert({book_id:abBookId,label:'Vendor',sort_order:abContactLabels.length}).select().single(); if(!r.error&&r.data){ await abLoadContactLabels(); vl=abContactLabels.find(l=>l.id===r.data.id)||r.data; } }
-  const row={book_id:abBookId,name:b.newVendor,is_vendor:true,is_active:true}; if(vl) row.label1_id=vl.id;
-  const ins=await db.from('contacts').insert(row).select().single();
+  const ins=await abBdMakeVendor({name:b.newVendor},abBookId);
   if(ins.error){ abBdMsg='Could not add the vendor: '+ins.error.message; abBdDraw(); return; }
   const named=String(b.newVendor).toLowerCase();
   await abLoadContacts(); abBdBills.forEach(x=>{ if(x===b||(!x.vendorId&&String(x.newVendor||'').toLowerCase()===named)){ x.vendorId=ins.data.id; x.newVendor=''; } }); abBdMsg='Added '+ins.data.name+' to your Vendors.'; abBdDraw();
@@ -5568,7 +5572,7 @@ async function abBdPost(id){
 }
 function abBdReset(){ abBdOutFor=null; abBdBookFor=null; abBdBills=[]; abBdSelId=null; abBdCt={}; abBdScope={}; abBdJobsBy={}; abVendorOut={n:0,cents:0}; abBdOutRows=[]; }
 
-// ── Receipts returned by Show Amit (v3.48, Helper 3.04) ──
+// ── Receipts returned by Show Amit (v3.48, Helper 3.04; v3.50: one at a time, and the vendor is added by itself) ──
 // Show Amit's "Return to form" puts receipts on a waiting list the Helper keeps on this computer. Each becomes one bill in Arrivals.
 // It stays on that list until it is put in the books or its draft is removed here, so nothing is lost if the page is closed.
 // The picture stays on this computer. Nothing posts to the books by itself.
@@ -5593,6 +5597,8 @@ async function abBdFromShowNow(){
   await abBdEnsure();
   const numbers=fresh.map(x=>x.invoice).filter(Boolean); let posted=[];
   if(numbers.length){ const q=await db.from('invoices_bills').select('invoice_no,total_amount,doc_date').eq('book_id',book).eq('direction','bill_payable').in('invoice_no',numbers); posted=q.data||[]; }
+  const vendors=await abBdShowVendors(fresh,book);
+  if(book!==abBookId) return 0;
   const keep=abBdSelId; let first=null;
   for(const x of fresh){
     let url='';
@@ -5601,23 +5607,59 @@ async function abBdFromShowNow(){
     if(x.kind==='picture'){ b.src='sapic'; b.fileName=x.sent||''; }
     else {
       b.src='showamit'; b.saShown=x.shown;
-      const v=abBdFindVendor(x.vendor); if(v) b.vendorId=v.id; else b.newVendor=String(x.vendor||'').trim();
+      const got=vendors.by[abBdPlainName(x.vendor)]; if(got) b.vendorId=got; else b.newVendor=String(x.vendor||'').trim();
       b.invNo=x.invoice||''; if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x.date||'')) b.date=x.date;
       const t=Number(x.total); if(isFinite(t)&&t>0) b.total=Math.round(t*100);
       b.fileName=[x.shown,x.vendor,x.memo].filter(Boolean).join(' · ');
-      b.saNote=[x.paid?'Paid with '+x.paid+(x.card?' ending '+x.card:''):'',Number(x.tax)>0?'tax $'+x.tax:'',x.job?'job / customer: '+x.job:'',x.po?'PO '+x.po:'',x.written?'written on it: '+x.written:''].filter(Boolean).join(' · ');
+      b.saNote=[x.paid?'Paid with '+x.paid+(x.card?' ending '+x.card:''):'',Number(x.tax)>0?'tax $'+x.tax:'',x.po?'PO '+x.po:'',x.written?'written on it: '+x.written:''].filter(Boolean).join(' · ');
       b.dup=!!b.invNo&&posted.some(p=>p.invoice_no===b.invNo&&p.doc_date===b.date&&Math.round(Number(p.total_amount||0)*100)===b.total);
     }
     if(!first) first=b.id;
   }
   abBdSelId=keep&&abBdBills.some(b=>b.id===keep)?keep:first; abBdShowImg=true;
-  abBdMsg=fresh.length+(fresh.length===1?' arrival':' arrivals')+' came in from Show Amit. Add what each one was for, then put it in your books.';
+  abBdMsg=fresh.length+(fresh.length===1?' arrival':' arrivals')+' came in from Show Amit. '+(vendors.added.length?'Added to your Vendors: '+vendors.added.join(', ')+'. ':'')+(vendors.failed?'Could not add a vendor: '+vendors.failed+'. ':'')+'Add what each one was for, then put it in your books.';
   return fresh.length;
 }
-// after Capture bill, watch for the return and then show Arrivals
+// A vendor's name without capitals, spaces or marks, so "Wal-Mart" and "WALMART" are one vendor
+function abBdPlainName(n){ return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+// "410 W. Neider Ave, Ste C, Coeur D'Alene, ID 83815" into street, city and state, zip. What cannot be told apart stays in the street.
+function abBdSplitAddress(a){
+  let s=String(a||'').trim(), zip='';
+  const z=s.match(/[ ,]+(\d{5}(?:-\d{4})?)$/); if(z){ zip=z[1]; s=s.slice(0,z.index).trim(); }
+  const p=s.split(',').map(x=>x.trim()).filter(Boolean);
+  let street=s, city='';
+  if(p.length>=2){
+    const state=/^[A-Za-z]{2}$/.test(p[p.length-1]);
+    if(state&&p.length>=3){ city=p[p.length-2]+', '+p[p.length-1].toUpperCase(); street=p.slice(0,-2).join(', '); }
+    else if(!state){ city=p[p.length-1]; street=p.slice(0,-1).join(', '); }
+  }
+  return {street_address:street||null,city_state:city||null,zip:zip||null};
+}
+// For the receipts coming in: an existing vendor is used as it is; a new one is added with the address and phone on the receipt
+async function abBdShowVendors(items,book){
+  const out={by:{},added:[],failed:''}, want=items.filter(x=>x.kind!=='picture'&&abBdPlainName(x.vendor));
+  if(!want.length) return out;
+  const find=name=>{ const v=abBdFindVendor(name); if(v) return v; const k=abBdPlainName(name); return abContacts.find(c=>abBdPlainName(c.name)===k)||null; };
+  if(want.some(x=>!find(x.vendor))) await abLoadContacts();
+  for(const x of want){
+    const k=abBdPlainName(x.vendor); if(out.by[k]) continue;
+    const have=find(x.vendor); if(have){ out.by[k]=have.id; continue; }
+    const row=Object.assign({name:String(x.vendor).trim(),phone:String(x.phone||'').trim()||null},abBdSplitAddress(x.address));
+    const r=await abBdMakeVendor(row,book);
+    if(r.error){ out.failed=row.name+' ('+r.error.message+')'; continue; }
+    out.by[k]=r.data.id; out.added.push(r.data.name); await abLoadContacts();
+  }
+  return out;
+}
+// after Capture bill, watch for receipts coming back; they arrive one at a time as each is verified in Show Amit
 function abBdAwaitShow(){
-  clearInterval(abBdShowTimer); const until=Date.now()+30*60000;
-  abBdShowTimer=setInterval(async()=>{ if(Date.now()>until){ clearInterval(abBdShowTimer); return; } const n=await abBdFromShow(); if(n){ clearInterval(abBdShowTimer); showChTab(5,2); abBdDraw(); } },3000);
+  clearInterval(abBdShowTimer); const until=Date.now()+30*60000; let shown=false;
+  abBdShowTimer=setInterval(async()=>{
+    if(Date.now()>until){ clearInterval(abBdShowTimer); return; }
+    const n=await abBdFromShow(); if(!n) return;
+    const at=document.activeElement, typing=!!at&&/^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName);
+    if(!shown){ shown=true; showChTab(5,2); abBdDraw(); } else if(!typing) abBdDraw();     // never redraw under someone typing
+  },3000);
 }
 
 // ── Bills tab: every bill, waiting or in the books ──
