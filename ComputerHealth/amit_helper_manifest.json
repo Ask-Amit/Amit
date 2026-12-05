@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.06",
+    "helperVersion":  "3.07",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-05T16:22:16Z",
-    "notes":  "3.06: Show Amit Receipts: a processing timer, every receipt opens as its own pop-up, Verified sends that one to AmitBooks and clears it off the page.",
+    "generated":  "2026-12-05T17:08:04Z",
+    "notes":  "3.07: Show Amit Receipts: already processed receipts pop up stamped, possible duplicates ask, opened from Bills the window closes after the last pop-up.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "3247844631d504d0477c346bfa49b5244429aba03689b121d505fdd1806739b3",
-                      "bytes":  933026
+                      "sha256":  "2db7d8b84ec444f601f0a5932943a261e5553debb02b390ceb06bb2dc07259b7",
+                      "bytes":  940201
                   },
                   {
                       "name":  "amit_whisper.html",

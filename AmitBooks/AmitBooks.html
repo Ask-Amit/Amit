@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.50</div>
+      <div class="page-version" id="pageVersion">v3.51</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5175,7 +5175,14 @@ async function abBdMakeVendor(fields,book){
   let vl=abContactLabels.find(l=>String(l.label).toLowerCase()==='vendor');
   if(!vl){ const r=await db.from('contact_labels').insert({book_id:book,label:'Vendor',sort_order:abContactLabels.length}).select().single(); if(!r.error&&r.data){ await abLoadContactLabels(); vl=abContactLabels.find(l=>l.id===r.data.id)||r.data; } }
   const row=Object.assign({book_id:book,is_vendor:true,is_active:true},fields); if(vl) row.label1_id=vl.id;
-  return db.from('contacts').insert(row).select().single();
+  const ins=await db.from('contacts').insert(row).select().single();
+  if(!ins.error&&vl) await abBdTagVendor(ins.data.id,vl.id,book);
+  return ins;
+}
+// the lists show a contact as a vendor by this link, not by the label on the contact itself (v3.51)
+async function abBdTagVendor(contactId,labelId,book){
+  const have=await db.from('contact_label_links').select('contact_id').eq('contact_id',contactId).eq('label_id',labelId).maybeSingle();
+  if(!have.data) await db.from('contact_label_links').insert({book_id:book,contact_id:contactId,label_id:labelId});
 }
 async function abBdAddVendor(){
   const b=abBdCur(); if(!b||!b.newVendor) return;
@@ -5643,7 +5650,12 @@ async function abBdShowVendors(items,book){
   if(want.some(x=>!find(x.vendor))) await abLoadContacts();
   for(const x of want){
     const k=abBdPlainName(x.vendor); if(out.by[k]) continue;
-    const have=find(x.vendor); if(have){ out.by[k]=have.id; continue; }
+    const have=find(x.vendor);
+    if(have){
+      out.by[k]=have.id;
+      if(!abVendorContacts().some(c=>c.id===have.id)){ const vl=abContactLabels.find(l=>String(l.label).toLowerCase()==='vendor'); if(vl&&have.is_active!==false){ await abBdTagVendor(have.id,vl.id,book); await abLoadContacts(); } }
+      continue;
+    }
     const row=Object.assign({name:String(x.vendor).trim(),phone:String(x.phone||'').trim()||null},abBdSplitAddress(x.address));
     const r=await abBdMakeVendor(row,book);
     if(r.error){ out.failed=row.name+' ('+r.error.message+')'; continue; }
