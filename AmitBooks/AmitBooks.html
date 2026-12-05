@@ -651,7 +651,7 @@ select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.47</div>
+      <div class="page-version" id="pageVersion">v3.48</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4747,6 +4747,7 @@ function abBdEff(b){ const o=[]; b.lines.forEach(l=>abBdEffOf(l).forEach(e=>o.pu
 // ── the checks: nothing posts while any of these has something to say ──
 function abBdIssues(b){
   const o=[], v=abBdVendor(b.vendorId);
+  if(b.dup) o.push('This receipt is already in your books (same number, date and amount). Remove this draft.');
   if(!v) o.push('Choose the vendor.');
   if(!b.total) o.push('Enter the amount on the bill.');
   if(!b.date) o.push('Enter the bill date.');
@@ -5032,7 +5033,7 @@ function abBdStyle(){
 function abBdDol(c,js){ return `<span class="dol"><i>$</i><input value="${c?(c/100).toFixed(2):''}" placeholder="0.00" inputmode="decimal" onchange="${js}"></span>`; }
 function abBdLineIss(b,i){ const p='Line '+(i+1)+': '; return abBdIssues(b).filter(x=>x.indexOf(p)===0); }
 function abBdIsPdf(b){ return /pdf/i.test(b.imgType||'')||/\.pdf$/i.test(b.fileName||''); }
-function abBdSrcName(b){ return b.src==='phone'?'Phone photo':(b.src==='file'?'Brought in from a file':'Typed entry'); }
+function abBdSrcName(b){ return b.src==='showamit'?'Receipt from Show Amit':(b.src==='sapic'?'Picture from Show Amit':(b.src==='phone'?'Phone photo':(b.src==='file'?'Brought in from a file':'Typed entry'))); }
 function abBdRoll(b){
   const m={},ord=[];
   abBdEff(b).forEach(l=>{ const a=abBdLineAcct(l); if(!a||!l.amt) return; if(!m[a]){ m[a]={amt:0,src:[]}; ord.push(a); } m[a].amt+=l.amt; const s=l.kind==='scope'?((abBdItem(l.itemId)||{}).name||'Scope'):'Entered directly'; if(m[a].src.indexOf(s)<0) m[a].src.push(s); });
@@ -5142,12 +5143,12 @@ function abBdDraw(){
     const sheet=typed?abBdMadeSheet(b):pic+swap;
     const apSel=abAccounts.filter(a=>a.account_type==='liability'), v0=abBdVendor(b.vendorId);
     const vend=`<select onchange="abBdSetF('vendorId',this.value)">${abBdOptions(vendors.map(x=>[x.id,x.name]),b.vendorId,'Choose a vendor…')}</select>`;
-    const dets=`<div class="dets"><h3>Bill details</h3>${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>Amit needs your help with</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div></div>`
+    const dets=`<div class="dets"><h3>Bill details</h3>${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>Amit needs your help with</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div>${b.saNote?'<div class="m">'+abEsc(b.saNote)+'</div>':''}</div>`
      +`<div class="f2"><div class="field"><div class="fl">Invoice number</div><input data-bk="inv" value="${abEsc(b.invNo)}" placeholder="From the bill" onchange="abBdSetF('inv',this.value)"></div><div class="field"><div class="fl">Amount on the bill</div><input data-bk="total" value="${b.total?(b.total/100).toFixed(2):''}" placeholder="0.00" onchange="abBdSetF('total',this.value)"></div></div>`
      +`<div class="f2"><div class="field"><div class="fl">Bill date</div><input data-bk="date" type="date" value="${abEsc(b.date)}" onchange="abBdSetF('date',this.value)"></div><div class="field"><div class="fl">Due date</div><input data-bk="due" type="date" value="${abEsc(b.due)}" onchange="abBdSetF('due',this.value)"></div></div>`
      +`<div class="f2"><div class="field"><div class="fl">Customer</div><select onchange="abBdSetCust(this.value)">${abBdOptions(cust.map(c=>[c.id,c.name]),b.custId,'No job (overhead)')}</select></div><div class="field"><div class="fl">Job</div><select onchange="abBdSetJob(this.value)" ${b.custId?'':'disabled'}>${abBdOptions(jobs.map(j=>[j.id,j.name]),b.jobId,b.custId?'Job…':'—')}</select></div></div><div class="mini" style="margin:-4px 0 10px">One bill is usually for one job. Every line uses it. On any line you can switch to “Different job”.</div>`
      +(v0&&apSel.length>1?`<div class="field"><div class="fl">Payable account <span class="mini">(change only for special payables like floor plan financing)</span></div><select onchange="abBdSetAP(this.value)">${abBdOptions(apSel.map(a=>[a.id,abAccountLabel(a.id)]),abBdAP(v0),null)}</select></div>`:'')+'</div>';
-    doc=`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2>${hasPic?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">${abBdShowImg?'Hide bill image':'Show bill image'}</button>`:''}</div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':(b.capId?'picture saved in your account':'picture kept until the bill is posted')}</span></div>${dets}</div></section>`;
+    doc=`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2>${hasPic?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">${abBdShowImg?'Hide bill image':'Show bill image'}</button>`:''}</div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':(b.saNo?'the picture stays on this computer, in Show Amit':(b.capId?'picture saved in your account':'picture kept until the bill is posted'))}</span></div>${dets}</div></section>`;
     dec=`<aside class="decision"><div class="panelhead"><h2>Charge it to the job</h2><span class="count">Review</span></div><div class="dbody2">${abBdCostBox(b)}${abBdScopeBox(b)}</div><div class="abar"><button class="btn" style="width:100%;padding:13px" ${iss.length||abBdBusy?'disabled':''} onclick="abBdPost('${b.id}')">Put this bill into my books</button><div class="mini" style="text-align:center;margin-top:8px">${iss.length?'Waiting for the items on the left to be settled.':'Nothing is posted until you press this. Amit works out the accounting itself.'}</div><div style="text-align:center;margin-top:8px"><button class="link" onclick="abBdRemove('${b.id}')">Remove this draft</button></div></div></aside>`;
   }
   el.innerHTML=head+msg+intake+phoneLink+`<div class="workspace">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
@@ -5176,7 +5177,8 @@ async function abBdAddVendor(){
   const row={book_id:abBookId,name:b.newVendor,is_vendor:true,is_active:true}; if(vl) row.label1_id=vl.id;
   const ins=await db.from('contacts').insert(row).select().single();
   if(ins.error){ abBdMsg='Could not add the vendor: '+ins.error.message; abBdDraw(); return; }
-  await abLoadContacts(); b.vendorId=ins.data.id; b.newVendor=''; abBdMsg='Added '+ins.data.name+' to your Vendors.'; abBdDraw();
+  const named=String(b.newVendor).toLowerCase();
+  await abLoadContacts(); abBdBills.forEach(x=>{ if(x===b||(!x.vendorId&&String(x.newVendor||'').toLowerCase()===named)){ x.vendorId=ins.data.id; x.newVendor=''; } }); abBdMsg='Added '+ins.data.name+' to your Vendors.'; abBdDraw();
 }
 function abBdBreak(i){ const b=abBdCur(),l=b&&b.lines[i]; if(!l) return; l.exp=!l.exp; if(l.exp&&!l.typed) l.typed=l.amt; abBdDraw(); }
 function abBdPart(i,t,v){ const b=abBdCur(),l=b&&b.lines[i]; if(!l) return; l.parts=l.parts||{}; l.parts[t]=abBdC(v); const sum=AB_BD_TYPE_KEYS.reduce((s,k)=>s+(l.parts[k]||0),0); l.amt=sum>0?sum:(l.typed||l.amt); abBdDraw(); }
@@ -5494,6 +5496,7 @@ async function abRenderBillDesk(){
   if(abBdBookFor!==abBookId){ abBdBills=[]; abBdSelId=null; abBdScope={}; abBdJobsBy={}; abBdBookFor=abBookId; }
   el.innerHTML='<div class="ab-signin-notice">Loading…</div>';
   await abBdEnsure();
+  await abBdFromShow();
   const b=abBdCur(); if(b&&b.custId) await abBdLoadJobsFor(b.custId); if(b&&b.jobId) await abBdLoadScope(b.jobId);
   abBdDraw();
 }
@@ -5510,7 +5513,7 @@ function abBdScopePicker(b,l,i){
 // ── handlers ──
 function abBdAdd(){ abBdNew(); abBdMsg=''; abBdDraw(); }
 function abBdChoose(id){ abBdSelId=id; abBdMsg=''; const b=abBdCur(); (async()=>{ if(b&&b.custId) await abBdLoadJobsFor(b.custId); if(b&&b.jobId) await abBdLoadScope(b.jobId); abBdDraw(); })(); }
-function abBdRemove(id){ abBdBills=abBdBills.filter(x=>x.id!==id); abBdSelId=abBdBills.length?abBdBills[0].id:null; abBdMsg=''; abBdDraw(); }
+function abBdRemove(id){ const gone=abBdBills.find(x=>x.id===id); if(gone&&gone.saNo) abBdShowMark(gone,'removed'); abBdBills=abBdBills.filter(x=>x.id!==id); abBdSelId=abBdBills.length?abBdBills[0].id:null; abBdMsg=''; abBdDraw(); }
 function abBdSetF(k,v){
   const b=abBdCur(); if(!b) return;
   if(k==='vendor'){ const c=abVendorContacts().find(x=>String(x.name).trim().toLowerCase()===String(v).trim().toLowerCase()); b.vendorId=c?c.id:''; b.newVendor=c?'':String(v).trim(); abBdMsg=(!c&&String(v).trim())?'“'+v+'” is not in your Vendors list yet. Press “Add as a new vendor” in Bill details.':''; abBdDraw(); return; }
@@ -5551,18 +5554,71 @@ async function abBdPost(id){
     const rows=abBdEff(b).map(l=>{const it=l.kind==='scope'?abBdItem(l.itemId):null;return{invoice_bill_id:bill.id,item_id:l.kind==='scope'?l.itemId:null,account_id:abBdLineAcct(l),description:l.memo||(it?it.name+(l.part?' ('+abBdTypeName(l.type)+')':''):abAccountLabel(l.accountId))||null,quantity:1,unit_price:l.amt/100,amount:l.amt/100,cost_type:l.type||null,job_id:abBdLineJob(b,l)||null,bill_treatment:l.kind==='scope'?l.treat:'in_scope',change_order_ref:(l.kind==='scope'&&l.treat==='change_order')?String(l.co).trim():null,bought_out:!!l.bought}});
     const li=await db.from('invoice_bill_lines').insert(rows);
     if(li.error){ await db.from('invoices_bills').delete().eq('id',bill.id); abBdMsg='Could not save the bill lines, so nothing was kept: '+li.error.message; return; }
-    const r=await abPostJournalEntry({bookId:abBookId,date:b.date,memo:'Bill '+(b.invNo||'')+' - '+(v?v.name:''),source:'invoice_bill',sourceRefId:bill.id,lines:abBdEntry(b)});
+    const r=await abPostJournalEntry({bookId:abBookId,date:b.date,memo:'Bill '+(b.invNo||'')+' - '+(v?v.name:'')+(b.saShown?' (receipt '+b.saShown+')':''),source:'invoice_bill',sourceRefId:bill.id,lines:abBdEntry(b)});
     if(!r.ok){ await db.from('invoices_bills').delete().eq('id',bill.id); abBdMsg='The books refused it, so nothing was kept: '+r.error; return; }
     const up=await db.from('invoices_bills').update({status:'sent',posted_entry_id:r.id}).eq('id',bill.id);
     // one scanned page can hold several receipts that share one capture: it is only "reviewed" once the last of them is in the books
     if(b.capId&&!abBdBills.some(x=>x.id!==b.id&&x.capId===b.capId)){ await db.from('scan_captures').update({reviewed:true}).eq('id',b.capId); }
     const nm=v?v.name:'the vendor';
+    if(b.saNo) await abBdShowMark(b,'posted');
     abBdBills=abBdBills.filter(x=>x.id!==b.id); abBdSelId=abBdBills.length?abBdBills[0].id:null;
     abBdMsg=up.error?'Posted, but the bill could not be marked received: '+up.error.message:'Put '+abBdM(b.total)+' from '+nm+' into your books. It now shows under Outstanding bills.';
     await abBdLoadOut();
   } finally { abBdBusy=false; abBdDraw(); }
 }
 function abBdReset(){ abBdOutFor=null; abBdBookFor=null; abBdBills=[]; abBdSelId=null; abBdCt={}; abBdScope={}; abBdJobsBy={}; abVendorOut={n:0,cents:0}; abBdOutRows=[]; }
+
+// ── Receipts returned by Show Amit (v3.48, Helper 3.04) ──
+// Show Amit's "Return to form" puts receipts on a waiting list the Helper keeps on this computer. Each becomes one bill in Arrivals.
+// It stays on that list until it is put in the books or its draft is removed here, so nothing is lost if the page is closed.
+// The picture stays on this computer. Nothing posts to the books by itself.
+let abBdShowBusy=null, abBdShowTimer=null;
+async function abBdShowMark(b,how){
+  try{ await fetch(AB_BD_BRIDGE+'/api/books/done?book='+encodeURIComponent(b.saBook)+'&number='+encodeURIComponent(b.saNo)+'&how='+how,{method:'POST',signal:AbortSignal.timeout(8000)}); }catch(e){}
+}
+// brings in whatever is waiting for the open book; returns how many new drafts it made
+function abBdFromShow(){
+  if(!abBdShowBusy) abBdShowBusy=abBdFromShowNow().catch(()=>0).finally(()=>{ abBdShowBusy=null; });
+  return abBdShowBusy;
+}
+async function abBdFromShowNow(){
+  const book=abBookId; if(!book||!db||!currentUser) return 0;
+  const res=await fetch(AB_BD_BRIDGE+'/api/books/waiting?book='+encodeURIComponent(book),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!res.ok) return 0;
+  const j=await res.json(), items=(j&&j.items)||[];
+  if(!items.length||book!==abBookId) return 0;
+  if(abBdBookFor!==book){ abBdBills=[]; abBdSelId=null; abBdScope={}; abBdJobsBy={}; abBdBookFor=book; }
+  const fresh=items.filter(x=>!abBdBills.some(b=>b.saNo===x.number));
+  if(!fresh.length) return 0;
+  await abBdEnsure();
+  const numbers=fresh.map(x=>x.invoice).filter(Boolean); let posted=[];
+  if(numbers.length){ const q=await db.from('invoices_bills').select('invoice_no,total_amount,doc_date').eq('book_id',book).eq('direction','bill_payable').in('invoice_no',numbers); posted=q.data||[]; }
+  const keep=abBdSelId; let first=null;
+  for(const x of fresh){
+    let url='';
+    try{ const p=await fetch(AB_BD_BRIDGE+'/api/books/picture?number='+encodeURIComponent(x.number),{signal:AbortSignal.timeout(8000)}); if(p.ok) url=URL.createObjectURL(await p.blob()); }catch(e){}
+    const b=abBdNew(); b.saNo=x.number; b.saBook=book; b.imgUrl=url; b.imgType='image/jpeg';
+    if(x.kind==='picture'){ b.src='sapic'; b.fileName=x.sent||''; }
+    else {
+      b.src='showamit'; b.saShown=x.shown;
+      const v=abBdFindVendor(x.vendor); if(v) b.vendorId=v.id; else b.newVendor=String(x.vendor||'').trim();
+      b.invNo=x.invoice||''; if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x.date||'')) b.date=x.date;
+      const t=Number(x.total); if(isFinite(t)&&t>0) b.total=Math.round(t*100);
+      b.fileName=[x.shown,x.vendor,x.memo].filter(Boolean).join(' · ');
+      b.saNote=[x.paid?'Paid with '+x.paid+(x.card?' ending '+x.card:''):'',Number(x.tax)>0?'tax $'+x.tax:'',x.job?'job / customer: '+x.job:'',x.po?'PO '+x.po:'',x.written?'written on it: '+x.written:''].filter(Boolean).join(' · ');
+      b.dup=!!b.invNo&&posted.some(p=>p.invoice_no===b.invNo&&p.doc_date===b.date&&Math.round(Number(p.total_amount||0)*100)===b.total);
+    }
+    if(!first) first=b.id;
+  }
+  abBdSelId=keep&&abBdBills.some(b=>b.id===keep)?keep:first; abBdShowImg=true;
+  abBdMsg=fresh.length+(fresh.length===1?' arrival':' arrivals')+' came in from Show Amit. Add what each one was for, then put it in your books.';
+  return fresh.length;
+}
+// after Capture bill, watch for the return and then show Arrivals
+function abBdAwaitShow(){
+  clearInterval(abBdShowTimer); const until=Date.now()+30*60000;
+  abBdShowTimer=setInterval(async()=>{ if(Date.now()>until){ clearInterval(abBdShowTimer); return; } const n=await abBdFromShow(); if(n){ clearInterval(abBdShowTimer); showChTab(5,2); abBdDraw(); } },3000);
+}
 
 // ── Bills tab: every bill, waiting or in the books ──
 function abBdGoProcess(kind){ showChTab(5,2); if(kind==='typed') abBdAdd(); else if(kind==='scan') abBdScanNow(); else abBdPhoneOpen(); }
@@ -5574,13 +5630,14 @@ async function abBdCaptureBill(){
   const tag='amit-books-bill:'+abBookId;
   const open=async()=>{ const r=await fetch(AB_BD_BRIDGE+'/api/menu/open?id=show-amit&origin='+encodeURIComponent(tag),{signal:AbortSignal.timeout(8000)}); const j=await r.json(); if(!j||!j.ok) throw new Error((j&&j.error)||('HTTP '+r.status)); };
   try{ await abBdPing(); }catch(e){ window.location.href='amit-tracker://start'; for(let i=0;i<6;i++){ await new Promise(r=>setTimeout(r,1500)); try{ await abBdPing(); break; }catch(x){} } }
-  try{ await open(); abBdMsg=''; }catch(e){ abBdMsg='Show Amit did not open: '+((e&&e.message)||e)+'. Check that the Amit Helper is running.'; abRenderVendorBillsTab(); }
+  try{ await open(); abBdMsg=''; abBdAwaitShow(); }catch(e){ abBdMsg='Show Amit did not open: '+((e&&e.message)||e)+'. Check that the Amit Helper is running.'; abRenderVendorBillsTab(); }
 }
 async function abRenderVendorBillsTab(){
   const el=document.getElementById('bd-bills'); if(!el) return; abBdStyle(); el.className='bdv'; el.style.overflow='auto';
   if(!abBookId){ el.innerHTML='<div class="ab-signin-notice">Select a book first (Books tab).</div>'; return; }
   el.innerHTML='<div class="ab-signin-notice">Loading…</div>';
   await abBdEnsure();
+  await abBdFromShow();
   let r=await db.from('invoices_bills').select('*, invoice_bill_lines(item_id,account_id,bill_treatment,job_id,amount)').eq('book_id',abBookId).eq('direction','bill_payable').not('posted_entry_id','is',null).order('doc_date',{ascending:false});
   if(r.error) r=await db.from('invoices_bills').select('*').eq('book_id',abBookId).eq('direction','bill_payable').not('posted_entry_id','is',null).order('doc_date',{ascending:false});
   const posted=r.data||[], jobName=id=>{const j=abBdAllJobs.find(x=>x.id===id);return j?j.name:''}, treatName={in_scope:'in scope',tm:'T&M',change_order:'change order',not_billable:'not billable'};

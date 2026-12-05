@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.02",
+    "helperVersion":  "3.04",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-05T00:58:08Z",
-    "notes":  "3.02: Show Amit Receipts: reads PO and contract codes, checks them, one Job / customer line.",
+    "generated":  "2026-12-05T04:18:22Z",
+    "notes":  "3.04: Show Amit Receipts: invoice or transaction number against double filing; a rescan with new handwriting becomes the filed picture; Return to form sends receipts to AmitBooks.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "db6711182a0d52381c6cbb356e06f217574d8bc0dbf5253a8c9bdda061cc510f",
-                      "bytes":  277160
+                      "sha256":  "8c20c5e0e683d578898e19a01628e3812262941fef0e01aff75a2fad3278b6f4",
+                      "bytes":  279238
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "a45e176c758367f64fa731d6ac50af734fcf273964dda17b37346d6cbbe5d9e3",
-                      "bytes":  902312
+                      "sha256":  "2dbc65a32dba06b63d4fe775dc4921e779227ad06adb4a2c821c4274a6b8dce4",
+                      "bytes":  919971
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "309dc41e4d39ca8b3405efa7bb8e3e4f9d13aea200de2d52138a8a07de28d9eb",
-                      "bytes":  123931
+                      "sha256":  "5a4a37f95e24d3dc0ce8e0535e4add0fe392f865333bf14f756c5af495578c2f",
+                      "bytes":  125259
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

@@ -924,12 +924,27 @@ Rules:
 7. address is the vendor's street, city, state and zip as printed, on one line; phone is the vendor's printed phone number. Take both from this receipt only; never from what you know about the store.
 8. written is anything a person added by hand with a pen or marker (a number, a job, a name, a note), exactly as written; null if nothing is hand-written. Printed text is never "written".
 9. A picture may be sideways, tilted or upside down; read it whichever way it lies.
-10. Reply with ONE JSON object and nothing else:
-{"receipts":[{"picture":1,"address":null,"phone":null,"written":null,"vendor":"...","date":"YYYY-MM-DD","time":"HH:MM","subtotal":0.00,"tax":0.00,"total":0.00,"paid_with":null,"card_last4":null,"memo":"a few words on what was bought"}]}
+10. invoice_no is the one number that identifies this sale, copied digit for digit as a string. Use the printed invoice number if there is one (a line labeled Invoice, also when it sits in the card section). If there is none, use the transaction number; on a Walmart receipt that is the long TC# number, not the short TR#. If there is neither, null. It is never a card number, an approval code, a store or register number, a phone number or a customer number.
+11. Reply with ONE JSON object and nothing else:
+{"receipts":[{"picture":1,"invoice_no":null,"address":null,"phone":null,"written":null,"vendor":"...","date":"YYYY-MM-DD","time":"HH:MM","subtotal":0.00,"tax":0.00,"total":0.00,"paid_with":null,"card_last4":null,"memo":"a few words on what was bought"}]}
 '@
 }
 # Which way is a picture of a receipt lying? Windows' own text recognition (on this computer, no cost) reads it all four
 # ways; the way that reads as words is up. Gives the degrees to turn it clockwise, or -1 when it cannot tell.
+# The invoice or transaction number as it is kept: spaces and dashes removed. Anything that could be a card number is
+# dropped: masked digits, or a card-length number that passes the card check sum.
+function global:As-SaleNumber($v) {
+    $x = ([string]$v).Trim()
+    if (-not $x -or $x -match '\*|(?i)x{3,}') { return '' }
+    $x = ($x -replace '[^0-9A-Za-z]', '').ToUpperInvariant()
+    if ($x.Length -lt 3 -or $x.Length -gt 40 -or $x -notmatch '[0-9]') { return '' }
+    if ($x -match '^(4[0-9]{12}|3[0-9]{13}|[2-6][0-9]{14,18})$') {
+        $sum = 0; $twice = $false
+        for ($i = $x.Length - 1; $i -ge 0; $i--) { $d = [int][string]$x[$i]; if ($twice) { $d *= 2; if ($d -gt 9) { $d -= 9 } }; $sum += $d; $twice = -not $twice }
+        if ($sum % 10 -eq 0) { return '' }
+    }
+    return $x
+}
 function global:As-UprightTurn([byte[]]$bytes) {
     try {
         Add-Type -AssemblyName System.Drawing, System.Runtime.WindowsRuntime
@@ -1001,7 +1016,7 @@ function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$mo
                         $last4 = { param($v) $d = ([string]$v) -replace '[^0-9]', ''; if ($d.Length -ge 4) { $d.Substring($d.Length - 4) } else { '' } }
                         $upright = { param($pic) $n = 0; if ([int]::TryParse([string]$pic, [ref]$n) -and $n -ge 1 -and $n -le $turns.Count -and $turns[$n - 1] -gt 0) { [string]$turns[$n - 1] } else { '0' } }
                         $num = { param($v) $n = As-BillNum $v; if ($null -eq $n) { '' } else { $n.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture) } }
-                        [void]$lines.Add((@((& $cell (As-Get $rc 'picture' '')), (& $cell (As-Get $rc 'vendor' $null)), (& $cell (As-Get $rc 'date' $null)), (& $cell (As-Get $rc 'time' $null)), (& $num (As-Get $rc 'subtotal' $null)), (& $num (As-Get $rc 'tax' $null)), (& $num (As-Get $rc 'total' $null)), (& $cell (((As-Get $rc 'paid_with' '') -as [string]) -replace '[*xX#]*[0-9]{4,}', '')), (& $cell (As-Get $rc 'memo' $null)), (& $last4 (As-Get $rc 'card_last4' $null)), (& $cell (As-Get $rc 'address' $null)), (& $cell (As-Get $rc 'phone' $null)), (& $cell (As-Get $rc 'written' $null)), (& $upright (As-Get $rc 'picture' ''))) -join "`t"))
+                        [void]$lines.Add((@((& $cell (As-Get $rc 'picture' '')), (& $cell (As-Get $rc 'vendor' $null)), (& $cell (As-Get $rc 'date' $null)), (& $cell (As-Get $rc 'time' $null)), (& $num (As-Get $rc 'subtotal' $null)), (& $num (As-Get $rc 'tax' $null)), (& $num (As-Get $rc 'total' $null)), (& $cell (((As-Get $rc 'paid_with' '') -as [string]) -replace '[*xX#]*[0-9]{4,}', '')), (& $cell (As-Get $rc 'memo' $null)), (& $last4 (As-Get $rc 'card_last4' $null)), (& $cell (As-Get $rc 'address' $null)), (& $cell (As-Get $rc 'phone' $null)), (& $cell (As-Get $rc 'written' $null)), (& $upright (As-Get $rc 'picture' '')), (As-SaleNumber (As-Get $rc 'invoice_no' $null))) -join "`t"))
                     }
                     $done = @{ status = 'answered'; table = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))); plain = '' }
                     As-OwnLog ($userId + "`treceipts read with their own Claude (" + $lines.Count + " from " + $pics.Count + " pictures)")

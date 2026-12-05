@@ -2083,6 +2083,33 @@ try {
                     catch { Send-JsonRaw $response ('{"error":' + (ConvertTo-JsonString $_.Exception.Message) + '}') 500 }
                 }
             }
+            "/api/books/waiting" {
+                # Helper 3.04: receipts Show Amit returned to one AmitBooks book and not yet in it. Amit site only.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::BooksWaiting([string]$request.QueryString['book'])) }
+            }
+            "/api/books/done" {
+                # Helper 3.04: AmitBooks says a returned receipt is now in the books ("posted") or its draft was removed ("removed"). Amit site only, POST only.
+                if ($request.HttpMethod -ne 'POST' -or -not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::BooksMark([string]$request.QueryString['book'], [string]$request.QueryString['number'], [string]$request.QueryString['how'])) }
+            }
+            "/api/books/picture" {
+                # Helper 3.04: the picture of a returned receipt. It stays on this computer; only the Amit site may ask.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $bkBytes = [AmitWhisper]::BooksPictureOf([string]$request.QueryString['number'])
+                    if ($null -eq $bkBytes) { Send-JsonRaw $response '{"error":"none"}' 404 }
+                    else {
+                        $response.ContentType = "image/jpeg"
+                        $response.KeepAlive = $false
+                        $response.Headers.Add("Access-Control-Allow-Origin", "*")
+                        $response.Headers.Add("Access-Control-Allow-Private-Network", "true")
+                        $response.ContentLength64 = $bkBytes.Length
+                        $response.OutputStream.Write($bkBytes, 0, $bkBytes.Length)
+                        $response.OutputStream.Close()
+                    }
+                }
+            }
             "/api/showamit/pending" {
                 # v1.11: the shot the Show Amit button just handed over (id, file name, title, typed words), for the Amit Live window to post into the person's Ask Amit chat. Only the Amit site may ask (same Origin rule as /api/words/*); nothing is offered after 5 minutes.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
