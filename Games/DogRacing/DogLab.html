@@ -20,9 +20,15 @@ canvas{width:100%;display:block;background:linear-gradient(#18213a,#0c111d);bord
 #tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:none;z-index:9;max-width:330px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;cursor:pointer}.drop.over{border-color:var(--ac);background:var(--card2)}
 .crop{width:360px;height:44px;overflow:hidden;position:relative;background:#fff;border-radius:5px}.crop img{position:absolute;width:1200px;left:-95px}
+.pick{position:relative;display:inline-flex;gap:6px;align-items:center}.pick select{min-width:260px}
+.cal{position:absolute;top:38px;left:0;z-index:8;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:300px;box-shadow:0 10px 30px #0009}
+.cal .m{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .g span{padding:6px 0;color:#5d6880;font-size:12px}.cal .g span.h{color:var(--mu);font-size:11px;padding:0}.cal .g button{padding:6px 0;border-color:var(--ac)}.cal .g button.res{border-color:var(--g)}.cal .k{font-size:11px;color:var(--mu);margin-top:8px}
+h3.fold{cursor:pointer;user-select:none;margin:3px 0}h3.fold:hover{color:#8cc4ff}
+table.across td{vertical-align:top;padding:8px 6px;line-height:1.5;font-size:12px}table.across td.l{vertical-align:middle}table.across .net{font-size:18px;font-weight:700}table.across th{font-size:12px}table.across .all{background:var(--card2)}
 .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
 </style></head><body>
-<header><b>🐕 Dog Lab <span class="mu" style="font-size:11px">v1.00</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><button id="reload">↻ Reload data</button></header>
+<header><b>🐕 Dog Lab <span class="mu" style="font-size:11px">v1.01</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><button id="reload">↻ Reload data</button></header>
 <main id="main">Loading the dog data…</main><div id="tip"></div>
 <script>
 'use strict';
@@ -87,24 +93,45 @@ function score(races,k){const T=Object.fromEntries(TYPES.map(t=>[t,{n:0,hit:0,co
   for(const r of races)if(done(r.id))for(const b of bets(r.id,k)){const x=T[b.type];x.n++;x.hit+=b.hit?1:0;x.cost+=b.cost;x.ret+=b.ret;x.max=Math.max(x.max,b.ret)}return T}
 function scoreTable(races,types){
   const n=races.filter(r=>done(r.id)).length;if(!n)return '<p class="mu">No results yet for these races.</p>';
-  let h='<table><tr><th class="l">Method</th><th class="l">Bet</th><th>Hits</th><th>Spent</th><th>Back</th><th>Net</th><th>Back per $</th><th>Net without its biggest win</th></tr>';
-  for(const m of METHODS){const T=score(races,m.k);let c=0,b=0,hit=0,tot=0,mx=0;
-    for(const t of types){const x=T[t];if(!x.n)continue;c+=x.cost;b+=x.ret;hit+=x.hit;tot+=x.n;mx=Math.max(mx,x.max);h+=`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span>${m.n}</td><td class="l">${t}</td><td>${x.hit} of ${x.n}</td><td>${money(x.cost)}</td><td>${money(x.ret)}</td><td>${signed(x.ret-x.cost)}</td><td>${pct(x.ret,x.cost)}</td><td>${signed(x.ret-x.max-x.cost)}</td></tr>`}
-    if(tot)h+=`<tr style="font-weight:700;background:var(--card2)"><td class="l">${m.n}</td><td class="l">All shown</td><td>${hit} of ${tot}</td><td>${money(c)}</td><td>${money(b)}</td><td>${signed(b-c)}</td><td>${pct(b,c)}</td><td>${signed(b-mx-c)}</td></tr>`}
-  return h+'</table><p class="mu">$2 per combination, posted payouts. Morning line and handicapper have win, place and show only.</p>';
+  const cell=x=>!x||!x.n?'<td class="mu">—</td>':`<td><div class="net">${signed(x.ret-x.cost)}</div><div>${x.hit} of ${x.n} hit · ${pct(x.ret,x.cost)}</div><div class="mu">spent ${money(x.cost)}</div><div class="mu">back ${money(x.ret)}</div><div class="mu">less best win ${signed(x.ret-x.max-x.cost)}</div></td>`;
+  let h=`<table class="across"><tr><th class="l">Method</th>${types.map(t=>`<th>${t}</th>`).join('')}${types.length>1?'<th class="all">All shown</th>':''}</tr>`;
+  for(const m of METHODS){const T=score(races,m.k),used=types.filter(t=>T[t].n);if(!used.length)continue;
+    const a=used.reduce((s,t)=>{const x=T[t];return {n:s.n+x.n,hit:s.hit+x.hit,cost:s.cost+x.cost,ret:s.ret+x.ret,max:Math.max(s.max,x.max)}},{n:0,hit:0,cost:0,ret:0,max:0});
+    h+=`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span><b>${m.n}</b></td>${types.map(t=>cell(T[t])).join('')}${types.length>1?cell(a).replace('<td','<td class="all"'):''}</tr>`}
+  return h+'</table><p class="mu">$2 per combination, posted payouts. Big figure = net (back minus spent). &quot;Less best win&quot; = net without that column&#39;s biggest payout. Morning line and handicapper have win, place and show only.</p>';
 }
 const sel=(id,opts,val,label)=>`<label class="mu">${label} <select id="${id}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
 const dogLink=id=>`<a data-dog="${id}">${esc(DOG.get(id)?.name)}</a>`;
 
+// ---------- day picker: drop-down and calendar ----------
+const CAL={open:false,month:null};
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const hasRes=d=>program(d).some(r=>done(r.id));
+function picker(){
+  const i=DATES.indexOf(S.date),month=CAL.month||S.date.slice(0,7),[y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),len=new Date(y,m,0).getDate();
+  let cal='';
+  if(CAL.open){cal=`<div class="cal"><div class="m"><button data-cm="-1">◀</button><b>${new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cm="1">▶</button></div><div class="g">${'Su Mo Tu We Th Fr Sa'.split(' ').map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(first)}`;
+    for(let n=1;n<=len;n++){const d=month+'-'+String(n).padStart(2,'0');cal+=DATES.includes(d)?`<button data-date="${d}" class="${d===S.date?'on':hasRes(d)?'res':''}">${n}</button>`:`<span>${n}</span>`}
+    cal+='</div><div class="k">Boxed days have a program: green = results in, blue = waiting for results.</div></div>'}
+  return `<span class="pick"><button data-step="-1" title="Earlier race day" ${i<=0?'disabled':''}>◀</button>
+  <select id="day">${[...DATES].reverse().map(d=>`<option value="${d}" ${d===S.date?'selected':''}>${dayName(d)} · ${hasRes(d)?'results in':'waiting for results'}</option>`).join('')}</select>
+  <button data-step="1" title="Later race day" ${i>=DATES.length-1?'disabled':''}>▶</button><button data-cal="1" class="${CAL.open?'on':''}">📅 Calendar</button>${cal}</span>`;
+}
+function wirePicker(){$('day').onchange=e=>{S.date=e.target.value;S.race=null;CAL.open=false;render()}}
+
+// finishing order once results are in (dogs with no known finish follow, by post); post order until then
+const byFinish=rid=>{const f=c=>{const v=finishOf(rid,c.post);return v>0?v:99};return card(rid).sort((a,b)=>f(a)-f(b)||a.post-b.post)};
+
 // ---------- Race day ----------
+const FOLD={score:false};try{FOLD.score=localStorage.getItem('dogFoldScore')==='1'}catch(e){}   // true = closed; remembered on this computer
 function vDay(){
   const rs=program(S.date);
-  let h=`<div class="row">${DATES.map(d=>`<button data-date="${d}" class="${d===S.date?'on':''}">${d}</button>`).join('')}${fairTag(S.date)}${WEB?'':`<a href="/report/${S.date}" target="_blank">Full printed report</a>`}</div>`;
-  h+=`<div class="card"><h3>How each method did on ${S.date}</h3>${scoreTable(rs,TYPES)}</div>${surprises(rs)}<h2>${rs.length} races</h2><div class="grid">`;
+  let h=`<div class="row">${picker()}${fairTag(S.date)}${WEB?'':`<a href="/report/${S.date}" target="_blank">Full printed report</a>`}</div>`;
+  h+=`<div class="card"><h3 class="fold" data-fold="1" title="Click to open or close">${FOLD.score?'▶':'▼'} How each method did on ${S.date}${FOLD.score?' <span class="mu">(click to open)</span>':''}</h3>${FOLD.score?'':scoreTable(rs,TYPES)}</div>${surprises(rs)}<h2>${rs.length} races</h2><div class="grid">`;
   for(const r of rs){const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
     h+=`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}</b><button data-race="${r.id}">3D view ▸</button></div><table><tr><th>#</th><th class="l">Dog</th><th>Line</th>${METHODS.map(m=>`<th style="color:${m.c}">${m.s}</th>`).join('')}<th>Finish</th></tr>`+
-    card(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post)}</td><td class="l">${dogLink(c.dog_id)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table></div>'}
-  $('main').innerHTML=h+'</div>';
+    byFinish(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post)}</td><td class="l">${dogLink(c.dog_id)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table></div>'}
+  $('main').innerHTML=h+'</div>';wirePicker();
 }
 
 // ---------- what happened ----------
@@ -132,7 +159,7 @@ function laneData(r){return card(r.id).map(c=>{let h=raced(c.dog_id,r.race_date,
 function vRace(){
   const all=program(S.date);if(!all.some(r=>r.id===S.race))S.race=all[0].id;const r=R.get(S.race),c=card(r.id);
   const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
-  let h=`<div class="row">${sel('d',DATES,S.date,'Day')}${all.map(x=>`<button data-race="${x.id}" class="${x.id===r.id?'on':''}">${x.race_no}</button>`).join('')}</div>
+  let h=`<div class="row">${picker()}${all.map(x=>`<button data-race="${x.id}" class="${x.id===r.id?'on':''}">${x.race_no}</button>`).join('')}</div>
   <h2>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)} · ${S.date} ${fairTag(S.date)}</h2>
   <div class="row">${sel('metric',Object.entries(METRIC).map(([k,v])=>[k,v.n]),V.metric,'Height shows')}
   <button id="same" class="${V.same?'on':''}">Only ${r.distance} yd</button><button id="gr" class="${V.grade?'on':''}">Only grade ${esc(r.grade)}</button>
@@ -147,7 +174,7 @@ function vRace(){
   h+=`<div class="card" style="margin-top:10px"><h3>Bets in this race</h3>${pays.length?'<p class="mu">Payouts per $2: '+pays.map(p=>esc(p.bet_type)+' '+esc(p.combo)+' '+money(p.amount)).join(' · ')+'</p>':''}<table><tr><th class="l">Method</th><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Back</th></tr>`+
   ['amit','user','orig'].flatMap(k=>bets(r.id,k).map(b=>`<tr class="k"><td class="l">${METHODS.find(m=>m.k===k).n}</td><td class="l">${b.type}</td><td class="l">${b.legs.map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${money(b.cost)}</td><td class="${b.hit?'pos':''}">${b.done?money(b.ret):'waiting'}</td></tr>`)).join('')+'</table></div>';
   $('main').innerHTML=h;
-  $('d').onchange=e=>{S.date=e.target.value;S.race=null;render()};$('metric').onchange=e=>{V.metric=e.target.value;render()};
+  wirePicker();$('metric').onchange=e=>{V.metric=e.target.value;render()};
   $('same').onclick=()=>{V.same=!V.same;render()};$('gr').onclick=()=>{V.grade=!V.grade;render()};
   $('play').onclick=()=>{cancelAnimationFrame(anim);const t0=performance.now();const s=t=>{V.upto=(t-t0)/450;draw();if(V.upto<11)anim=requestAnimationFrame(s);else{V.upto=99;draw()}};anim=requestAnimationFrame(s)};
   $('spin').onclick=()=>{cancelAnimationFrame(anim);const on=$('spin').classList.toggle('on'),t0=performance.now();const s=t=>{if(!$('cv')||!$('spin').classList.contains('on'))return;V.yaw=-0.65+Math.sin((t-t0)/3500)*0.6;draw();anim=requestAnimationFrame(s)};if(on)anim=requestAnimationFrame(s)};
@@ -305,8 +332,8 @@ async function inbox(){const el=$('inbox');if(!el)return;const {data,error}=awai
 // ---------- frame ----------
 const VIEWS={day:['Race day',vDay],race:['3D race',vRace],dog:['Dogs',vDog],explore:['Explore',vExplore],lab:['Weight lab',vLab],upload:['Add program / results',vUpload]};
 function render(){tip(null);$('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-view="${k}" class="${k===view?'on':''}">${v[0]}</button>`).join('');VIEWS[view][1]();location.hash=[view,S.date,S.race||'',S.dog||''].join('/')}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-view],[data-date],[data-race],[data-dog],[data-m],[data-f],[data-v]');if(!t)return;const d=t.dataset;
-  if(d.view){view=d.view;render()}else if(d.date){S.date=d.date;render()}else if(d.race){S.race=+d.race;S.date=R.get(S.race).race_date;view='race';V.upto=99;render();scrollTo(0,0)}else if(d.dog){S.dog=+d.dog;view='dog';render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-view],[data-fold],[data-date],[data-cal],[data-cm],[data-step],[data-race],[data-dog],[data-m],[data-f],[data-v]');if(!t)return;const d=t.dataset;
+  if(d.view){view=d.view;render()}else if(d.fold){FOLD.score=!FOLD.score;try{localStorage.setItem('dogFoldScore',FOLD.score?'1':'0')}catch(e){}render()}else if(d.date){S.date=d.date;S.race=null;CAL.open=false;render()}else if(d.cal){CAL.open=!CAL.open;CAL.month=null;render()}else if(d.cm){const [y,m]=(CAL.month||S.date.slice(0,7)).split('-').map(Number),x=new Date(y,m-1+ +d.cm,1);CAL.month=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()}else if(d.step){S.date=DATES[DATES.indexOf(S.date)+ +d.step]||S.date;S.race=null;render()}else if(d.race){S.race=+d.race;S.date=R.get(S.race).race_date;view='race';V.upto=99;render();scrollTo(0,0)}else if(d.dog){S.dog=+d.dog;view='dog';render();scrollTo(0,0)}
   else if(d.m){V.show[d.m]=!V.show[d.m];render()}else if(d.f!==undefined){V.focus=V.focus===+d.f?null:+d.f;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==V.focus));draw()}
   else if(d.v){[V.yaw,V.pitch]=d.v==='3d'?[-.65,.5]:d.v==='side'?[0,.04]:[0,1.5];draw()}});
 async function load(fresh){D=WEB?await webData():await (await fetch('/api/data'+(fresh?'?fresh':''))).json();norms=null;build();$('src').textContent='Data from the '+D.source}
