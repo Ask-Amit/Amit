@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dog Lab</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#101624;--card:#1b2336;--card2:#222c44;--line:#3a465f;--tx:#eef1f7;--mu:#9aa6bd;--ac:#5aa8ff;--g:#46d046;--r:#ff7070}
+*{box-sizing:border-box}body{margin:0;font:13px Segoe UI,Arial;background:var(--bg);color:var(--tx)}
+header{display:flex;gap:6px;align-items:center;padding:9px 14px;background:#0b101b;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header b{font-size:17px;margin-right:14px}button,select,input{font:13px Segoe UI,Arial;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.on{background:#eef1f7;color:#111;font-weight:600}
+main{padding:12px 14px}h2{font-size:16px;margin:16px 0 6px}h3{font-size:13px;margin:12px 0 5px;color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(540px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px;overflow:auto}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:3px 7px;text-align:right;white-space:nowrap}th{font-size:11px;color:var(--mu);text-transform:uppercase;cursor:default}td.l,th.l{text-align:left}
+tr.k:hover{background:var(--card2)}a{color:var(--ac);cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}
+i.n{font-style:normal;display:inline-block;min-width:19px;text-align:center;border-radius:4px;padding:0 3px;margin:0 1px}
+.f1{background:#1e9e4a!important;color:#fff}.f2{background:#ffe13a!important;color:#222}.f3{background:#ff9326!important;color:#222}.f4{background:#2f7de1!important;color:#fff}
+.pos{color:var(--g)}.neg{color:var(--r)}.mu{color:var(--mu)}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 9px}.tag.ok{border-color:var(--g);color:var(--g)}.tag.no{border-color:#ffc21a;color:#ffc21a}
+canvas{width:100%;display:block;background:linear-gradient(#18213a,#0c111d);border-radius:10px;touch-action:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.tile b{font-size:20px;display:block}
+#tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:none;z-index:9;max-width:330px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;cursor:pointer}.drop.over{border-color:var(--ac);background:var(--card2)}
+.crop{width:360px;height:44px;overflow:hidden;position:relative;background:#fff;border-radius:5px}.crop img{position:absolute;width:1200px;left:-95px}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+</style></head><body>
+<header><b>🐕 Dog Lab <span class="mu" style="font-size:11px">v1.00</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><button id="reload">↻ Reload data</button></header>
+<main id="main">Loading the dog data…</main><div id="tip"></div>
+<script>
+'use strict';
+// on the web (or with ?web) the page talks to the online tables with your own sign-in; on the home computer it talks to the Dog Lab program
+const WEB=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.search.includes('web');
+const sb=WEB&&window.supabase?window.supabase.createClient('https://hleqtjqojksurvkyqixt.supabase.co','sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF'):null;
+const TABLES={dogs:['dog_dogs','id,name,sex,color,whelp_date,sire_dam'],races:['dog_races','id,race_date,card,race_no,distance,grade,condition,win_time,is_program'],
+  runs:['dog_runs','id,race_id,dog_id,line_idx,post,c1,c2,c3,finish,margin,her_time,odds,weight,comment,trouble,source'],card:['dog_card','id,race_id,dog_id,post,ml_odds,dog_grade,kennel,trainer,weight,best_time,low_grade,hi_grade,handicapper_rank'],
+  results:['dog_results','id,race_id,dog_id,post,finish,win_pay,place_pay,show_pay'],payouts:['dog_payouts','id,race_id,bet_type,combo,amount'],methods:['dog_methods','id,name,description,params_json,created_at'],
+  forecasts:['dog_forecasts','id,race_id,dog_id,method_id,rank,p_win,exp_score,features_json,timing_status,created_at'],tickets:['dog_tickets','id,race_id,method_id,bet_type,combo,note,timing_status']};
+async function webData(){const out={};await Promise.all(Object.entries(TABLES).map(async([k,[t,cols]])=>{const rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(t).select(cols).order('id').range(from,from+999);if(error)throw new Error(t+': '+error.message);rows.push(...data);if(data.length<1000)break}out[k]=rows}));
+  out.forecasts.forEach(f=>{f.parts=(f.features_json||{}).parts||{};delete f.features_json});out.methods.forEach(m=>{m.params=m.params_json;delete m.params_json});out.source='online database';return out}
+function signIn(msg){$('nav').innerHTML='';$('main').innerHTML=`<div class="card" style="max-width:430px;margin:40px auto"><h2 style="margin-top:0">Sign in to Dog Lab</h2><p class="mu">Private: only the two owner logins can open this. Use your Amit Hub email. This computer stays signed in afterwards.</p>${msg?'<p class="neg">'+esc(msg)+'</p>':''}
+  <div class="row"><input id="em" type="email" placeholder="Email" style="width:100%"></div><div class="row"><input id="pw" type="password" placeholder="Password (leave empty to get an email link)" style="width:100%"></div><div class="row"><button id="si" class="on">Sign in</button><span id="sm" class="mu"></span></div></div>`;
+  const go=async()=>{const email=$('em').value.trim(),password=$('pw').value;if(!email)return;$('sm').textContent='Working…';const r=password?await sb.auth.signInWithPassword({email,password}):await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0],shouldCreateUser:false}});
+    if(r.error){$('sm').textContent=r.error.message;return}if(password)start();else $('sm').textContent='Check your email and click the link, then come back to this page.'};
+  $('si').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()}}
+const $=id=>document.getElementById(id), esc=v=>v==null?'-':String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=v=>`<span class="${v>=0?'pos':'neg'}">${money(v)}</span>`, pct=(a,b)=>b?Math.round(100*a/b)+'%':'-', avg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}, f1=v=>v==null?'-':v.toFixed(1), f2=v=>v==null?'-':v.toFixed(2);
+const COL=['#ff5a5a','#4f8dff','#f2f2f2','#2fcf7a','#8f8f9c','#ffd23a','#7be0b0','#ffb04a'];
+const METHODS=[{k:'amit',n:'My method',s:'Mine',c:'#c78bff'},{k:'user',n:'Your method',s:'Yours',c:'#4ad9e6'},{k:'orig',n:'Yours as first locked',s:'Yours 1st',c:'#7fa0ff'},{k:'ml',n:'Morning line',s:'Line',c:'#ffd23a'},{k:'cap',n:'Program handicapper',s:'Capper',c:'#ff9bb0'}];
+const TYPES=['Win','Place','Show','Perfecta','Trifecta','Superfecta'], CODE={Perfecta:'EX',Trifecta:'TR',Superfecta:'SU'};
+let D, R, DOG, DATES, view='day', S={date:null,race:null,dog:null};
+
+// ---------- model of the data ----------
+function build(){
+  const by=(a,k)=>{const m=new Map();for(const x of a){let l=m.get(x[k]);if(!l)m.set(x[k],l=[]);l.push(x)}return m};
+  DOG=new Map(D.dogs.map(d=>[d.id,d]));R=new Map(D.races.map(r=>[r.id,r]));
+  D.runsByDog=by(D.runs,'dog_id');D.runsByRace=by(D.runs,'race_id');D.cardByRace=by(D.card,'race_id');D.cardByDog=by(D.card,'dog_id');
+  D.resByRace=by(D.results,'race_id');D.payByRace=by(D.payouts,'race_id');D.fcByRace=by(D.forecasts,'race_id');D.tkByRace=by(D.tickets,'race_id');
+  D.method=new Map(D.methods.map(m=>[m.id,m]));
+  DATES=[...new Set(D.races.filter(r=>r.is_program).map(r=>r.race_date))].sort();
+  if(!DATES.includes(S.date))S.date=DATES[DATES.length-1];
+}
+const program=date=>D.races.filter(r=>r.is_program&&(!date||r.race_date===date)).sort((a,b)=>a.race_date.localeCompare(b.race_date)||a.race_no-b.race_no);
+const card=rid=>[...(D.cardByRace.get(rid)||[])].sort((a,b)=>a.post-b.post);
+const done=rid=>D.resByRace.has(rid);
+const finishOf=(rid,post)=>{const x=(D.resByRace.get(rid)||[]).find(r=>r.post===post);return x?x.finish:done(rid)?'-':null};
+const chip=(rid,post)=>{const f=finishOf(rid,post);return `<i class="n ${f>=1&&f<=4?'f'+f:''}" style="${f>=1&&f<=4?'':'border:1px solid var(--line)'}">${post}</i>`};
+function methodId(rid,k){const l=D.fcByRace.get(rid)||[];const ids=[...new Set(l.map(f=>f.method_id))].filter(i=>{const m=D.method.get(i);return m.name===({user:'scorecard_v2',orig:'scorecard_v1',amit:'time_regress_v1'})[k]});return ids.length?Math.max(...ids):null}
+// forecast: array of {dog_id,post,rank,p,score,parts} best first
+function forecast(rid,k){
+  const c=card(rid);
+  if(k==='ml'){const s=c.reduce((a,x)=>a+1/(x.ml_odds+1),0);return [...c].sort((a,b)=>a.ml_odds-b.ml_odds||a.post-b.post).map((x,i)=>({dog_id:x.dog_id,post:x.post,rank:i+1,p:1/(x.ml_odds+1)/s}))}
+  if(k==='cap')return c.filter(x=>x.handicapper_rank).sort((a,b)=>a.handicapper_rank-b.handicapper_rank).map((x,i)=>({dog_id:x.dog_id,post:x.post,rank:i+1}));
+  const id=methodId(rid,k);if(!id)return[];
+  return (D.fcByRace.get(rid)||[]).filter(f=>f.method_id===id).sort((a,b)=>a.rank-b.rank).map(f=>({dog_id:f.dog_id,post:c.find(x=>x.dog_id===f.dog_id)?.post,rank:f.rank,p:f.p_win,score:f.exp_score,parts:f.parts}));
+}
+function fair(date,k){const r=program(date)[0],id=methodId(r.id,k);const f=(D.fcByRace.get(r.id)||[]).filter(f=>f.method_id===id);return f.length>0&&f.every(x=>/^made_before/.test(x.timing_status))}
+const fairTag=date=>['amit','user','orig'].map(k=>{const m=METHODS.find(x=>x.k===k);return methodId(program(date)[0].id,k)?`<span class="tag ${fair(date,k)?'ok':'no'}">${m.n}: ${fair(date,k)?'locked before the races':'look back, not a fair test'}</span>`:''}).join(' ');
+// bets of one method in one race ($2 per combination)
+function bets(rid,k){
+  const r=R.get(rid),top=forecast(rid,k)[0];if(!top)return[];const res=D.resByRace.get(rid),pays=D.payByRace.get(rid)||[];const out=[];
+  ['Win','Place','Show'].forEach((t,i)=>{const x=res&&res.find(f=>f.post===top.post);const hit=!!x&&x.finish<=i+1;out.push({type:t,legs:[[top.post]],cost:2,ret:hit?x[t.toLowerCase()+'_pay']||0:0,hit,done:!!res})});
+  if(k==='amit'||k==='user'||k==='orig'){const id=methodId(rid,k);for(const t of TYPES.slice(3)){const tk=(D.tkByRace.get(rid)||[]).find(x=>x.method_id===id&&x.bet_type==='POSITION '+t.toUpperCase());if(!tk)continue;
+    const legs=tk.combo.split(' / ').map(s=>s.split(',').map(Number)),p=pays.find(x=>x.bet_type===CODE[t]);if(res&&!p)continue;const order=res?[...res].sort((a,b)=>a.finish-b.finish).map(x=>x.post):[];
+    const hit=!!res&&legs.every((l,i)=>l.includes(order[i]));out.push({type:t,legs,cost:2*+tk.note.match(/cost (\d+)/)[1],ret:hit?p.amount:0,hit,done:!!res})}}
+  return out;
+}
+function score(races,k){const T=Object.fromEntries(TYPES.map(t=>[t,{n:0,hit:0,cost:0,ret:0,max:0}]));
+  for(const r of races)if(done(r.id))for(const b of bets(r.id,k)){const x=T[b.type];x.n++;x.hit+=b.hit?1:0;x.cost+=b.cost;x.ret+=b.ret;x.max=Math.max(x.max,b.ret)}return T}
+function scoreTable(races,types){
+  const n=races.filter(r=>done(r.id)).length;if(!n)return '<p class="mu">No results yet for these races.</p>';
+  let h='<table><tr><th class="l">Method</th><th class="l">Bet</th><th>Hits</th><th>Spent</th><th>Back</th><th>Net</th><th>Back per $</th><th>Net without its biggest win</th></tr>';
+  for(const m of METHODS){const T=score(races,m.k);let c=0,b=0,hit=0,tot=0,mx=0;
+    for(const t of types){const x=T[t];if(!x.n)continue;c+=x.cost;b+=x.ret;hit+=x.hit;tot+=x.n;mx=Math.max(mx,x.max);h+=`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span>${m.n}</td><td class="l">${t}</td><td>${x.hit} of ${x.n}</td><td>${money(x.cost)}</td><td>${money(x.ret)}</td><td>${signed(x.ret-x.cost)}</td><td>${pct(x.ret,x.cost)}</td><td>${signed(x.ret-x.max-x.cost)}</td></tr>`}
+    if(tot)h+=`<tr style="font-weight:700;background:var(--card2)"><td class="l">${m.n}</td><td class="l">All shown</td><td>${hit} of ${tot}</td><td>${money(c)}</td><td>${money(b)}</td><td>${signed(b-c)}</td><td>${pct(b,c)}</td><td>${signed(b-mx-c)}</td></tr>`}
+  return h+'</table><p class="mu">$2 per combination, posted payouts. Morning line and handicapper have win, place and show only.</p>';
+}
+const sel=(id,opts,val,label)=>`<label class="mu">${label} <select id="${id}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
+const dogLink=id=>`<a data-dog="${id}">${esc(DOG.get(id)?.name)}</a>`;
+
+// ---------- Race day ----------
+function vDay(){
+  const rs=program(S.date);
+  let h=`<div class="row">${DATES.map(d=>`<button data-date="${d}" class="${d===S.date?'on':''}">${d}</button>`).join('')}${fairTag(S.date)}${WEB?'':`<a href="/report/${S.date}" target="_blank">Full printed report</a>`}</div>`;
+  h+=`<div class="card"><h3>How each method did on ${S.date}</h3>${scoreTable(rs,TYPES)}</div>${surprises(rs)}<h2>${rs.length} races</h2><div class="grid">`;
+  for(const r of rs){const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
+    h+=`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}</b><button data-race="${r.id}">3D view ▸</button></div><table><tr><th>#</th><th class="l">Dog</th><th>Line</th>${METHODS.map(m=>`<th style="color:${m.c}">${m.s}</th>`).join('')}<th>Finish</th></tr>`+
+    card(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post)}</td><td class="l">${dogLink(c.dog_id)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table></div>'}
+  $('main').innerHTML=h+'</div>';
+}
+
+// ---------- what happened ----------
+const TROUBLE=/fell|bore out|reckless|rough|muzzle|bump|stumbl|collid|squeez|clip|block|check|interfer|pulled up|ran over/i;
+const chartOf=rid=>(D.runsByRace.get(rid)||[]).filter(x=>String(x.source).startsWith('results ')).sort((a,b)=>a.finish-b.finish);
+function picksOf(rid,dog,odds,best){const t=['amit','user'].filter(k=>forecast(rid,k)[0]?.dog_id===dog).map(k=>`<span class="tag" style="border-color:${METHODS.find(m=>m.k===k).c}">${k==='amit'?'my top pick':'your top pick'}</span>`);if(odds===best)t.push('<span class="tag" style="border-color:#ffd23a">crowd favorite</span>');return t.join(' ')}
+function happened(r){const L=chartOf(r.id);if(!L.length)return done(r.id)?'<div class="card" style="margin-bottom:10px"><span class="mu">The detailed chart for this race has not been given yet (only the top four are on file).</span></div>':'';
+  const best=Math.min(...L.map(x=>x.odds));
+  return `<div class="card" style="margin-bottom:10px"><h3>What happened (the track's chart)</h3><table><tr><th>Finish</th><th class="l">Dog</th><th class="l">Picked by</th><th>Final odds</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Behind / ahead</th><th>Time</th><th class="l">Track comment</th></tr>${L.map(x=>`<tr class="k"><td class="${x.finish<=4?'f'+x.finish:''}">${x.finish}</td><td class="l">${x.post} ${dogLink(x.dog_id)}</td><td class="l">${picksOf(r.id,x.dog_id,x.odds,best)}</td><td>${f2(x.odds)}</td><td>${esc(x.c1)}</td><td>${esc(x.c2)}</td><td>${esc(x.c3)}</td><td>${esc(x.margin)}</td><td>${f2(x.her_time)}</td><td class="l" style="${TROUBLE.test(x.comment)?'color:#ffc21a;font-weight:600':''}">${TROUBLE.test(x.comment)?'⚠ ':''}${esc(x.comment)}</td></tr>`).join('')}</table></div>`}
+function surprises(rs){const out=[];for(const r of rs){const L=chartOf(r.id);if(!L.length)continue;const best=Math.min(...L.map(x=>x.odds));
+    for(const x of L){const p=picksOf(r.id,x.dog_id,x.odds,best),bad=TROUBLE.test(x.comment);if(p&&(x.finish>=5||bad&&x.finish>3))out.push({r,x,p,bad})}}
+  if(!out.length)return'';
+  return `<div class="card" style="margin-top:10px"><h3>Picks and favorites that did not show up (finished 5th or worse)</h3><table><tr><th class="l">Race</th><th class="l">Dog</th><th class="l">Picked by</th><th>Odds</th><th>1st corner</th><th>Finish</th><th class="l">Track comment</th></tr>${out.map(o=>`<tr class="k"><td class="l"><a data-race="${o.r.id}">Race ${o.r.race_no}</a></td><td class="l">${dogLink(o.x.dog_id)}</td><td class="l">${o.p}</td><td>${f2(o.x.odds)}</td><td>${esc(o.x.c2)}</td><td>${o.x.finish}</td><td class="l" style="${o.bad?'color:#ffc21a;font-weight:600':''}">${o.bad?'⚠ ':''}${esc(o.x.comment)}</td></tr>`).join('')}</table></div>`}
+
+// ---------- 3D race road ----------
+const METRIC={finish:{n:'Finish position',f:x=>x.finish,pos:true},first:{n:'First corner (your break)',f:x=>x.c2,pos:true},box:{n:'Out of the box',f:x=>x.c1,pos:true},
+  adv:{n:'Advance (first corner to finish)',f:x=>x.c2!=null&&x.finish!=null?x.c2-x.finish:null},time:{n:'Time (adjusted for distance, faster is higher)',f:x=>x.her_time!=null&&!x.trouble?speed(x):null}};
+let norms=null;
+function speed(x){const d=R.get(x.race_id).distance;if(!norms){norms={};const g={};for(const u of D.runs)if(u.her_time!=null&&!u.trouble){const k=R.get(u.race_id).distance;(g[k]=g[k]||[]).push(u.her_time)}for(const k in g){const m=avg(g[k]);norms[k]=[m,Math.sqrt(avg(g[k].map(v=>(v-m)**2)))||1]}}return (norms[d][0]-x.her_time)/norms[d][1]}
+const raced=(dog,before,skip)=>(D.runsByDog.get(dog)||[]).filter(x=>x.race_id!==skip).map(x=>({...x,r:R.get(x.race_id),seen:String(x.source).slice(8)})).filter(x=>x.seen<=before)
+  .sort((a,b)=>(b.r.race_date||b.seen).localeCompare(a.r.race_date||a.seen)||a.line_idx-b.line_idx);   // newest first
+const V={metric:'finish',same:false,grade:false,yaw:-0.65,pitch:0.5,zoom:1,focus:null,upto:99,show:{amit:true,user:true,orig:false,ml:false,cap:false}};
+let hot=[],anim=null,FIT={x:0,y:0,s:1};
+function laneData(r){return card(r.id).map(c=>{let h=raced(c.dog_id,r.race_date,r.id);if(V.same)h=h.filter(x=>x.r.distance===r.distance);if(V.grade)h=h.filter(x=>x.r.grade===r.grade);return {c,h:h.slice(0,8).reverse()}})}
+function vRace(){
+  const all=program(S.date);if(!all.some(r=>r.id===S.race))S.race=all[0].id;const r=R.get(S.race),c=card(r.id);
+  const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
+  let h=`<div class="row">${sel('d',DATES,S.date,'Day')}${all.map(x=>`<button data-race="${x.id}" class="${x.id===r.id?'on':''}">${x.race_no}</button>`).join('')}</div>
+  <h2>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)} · ${S.date} ${fairTag(S.date)}</h2>
+  <div class="row">${sel('metric',Object.entries(METRIC).map(([k,v])=>[k,v.n]),V.metric,'Height shows')}
+  <button id="same" class="${V.same?'on':''}">Only ${r.distance} yd</button><button id="gr" class="${V.grade?'on':''}">Only grade ${esc(r.grade)}</button>
+  ${METHODS.map(m=>`<button data-m="${m.k}" class="${V.show[m.k]?'on':''}"><span class="swatch" style="background:${m.c}"></span>${m.n}</button>`).join('')}</div>
+  <canvas id="cv" height="620"></canvas>
+  <div class="row" style="margin-top:8px"><button id="play">▶ Replay their history</button><button data-v="3d">3D</button><button data-v="side">From the side</button><button data-v="top">From above</button><button id="spin">Turn slowly</button><span class="mu">Drag to turn · scroll to zoom · point at a dot for the race · click a dog to spotlight it</span></div>
+  <div class="row">${c.map((x,i)=>`<button data-f="${i}" class="${V.focus===i?'on':''}"><span class="swatch" style="background:${COL[i]}"></span>${x.post} ${esc(DOG.get(x.dog_id).name)} ${finishOf(r.id,x.post)>0?'· '+finishOf(r.id,x.post):''}</button>`).join('')}</div>`;
+  h+=happened(r);
+  h+=`<div class="card"><h3>Forecasts side by side</h3><table><tr><th class="l">Dog</th><th>Line</th><th>My win %</th><th>My rank</th><th>Your points</th><th>Your rank</th><th>Capper</th><th>Races on file</th><th>Avg finish</th><th>Avg 1st corner</th><th>Finished</th></tr>`+
+  c.map(x=>{const g=k=>fc[k].find(f=>f.dog_id===x.dog_id),a=g('amit'),u=g('user'),p=g('cap'),hs=raced(x.dog_id,r.race_date,r.id);return `<tr class="k"><td class="l">${chip(r.id,x.post)} ${dogLink(x.dog_id)}</td><td>${x.ml_odds}-1</td><td>${a?Math.round(100*a.p)+'%':'-'}</td><td>${a?a.rank:'-'}</td><td>${u?u.score.toFixed(1):'-'}</td><td>${u?u.rank:'-'}</td><td>${p?p.rank:'-'}</td><td>${hs.length}</td><td>${f1(avg(hs.map(y=>y.finish)))}</td><td>${f1(avg(hs.map(y=>y.c2)))}</td><td>${finishOf(r.id,x.post)??'-'}</td></tr>`}).join('')+'</table></div>';
+  const pays=D.payByRace.get(r.id)||[];
+  h+=`<div class="card" style="margin-top:10px"><h3>Bets in this race</h3>${pays.length?'<p class="mu">Payouts per $2: '+pays.map(p=>esc(p.bet_type)+' '+esc(p.combo)+' '+money(p.amount)).join(' · ')+'</p>':''}<table><tr><th class="l">Method</th><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Back</th></tr>`+
+  ['amit','user','orig'].flatMap(k=>bets(r.id,k).map(b=>`<tr class="k"><td class="l">${METHODS.find(m=>m.k===k).n}</td><td class="l">${b.type}</td><td class="l">${b.legs.map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${money(b.cost)}</td><td class="${b.hit?'pos':''}">${b.done?money(b.ret):'waiting'}</td></tr>`)).join('')+'</table></div>';
+  $('main').innerHTML=h;
+  $('d').onchange=e=>{S.date=e.target.value;S.race=null;render()};$('metric').onchange=e=>{V.metric=e.target.value;render()};
+  $('same').onclick=()=>{V.same=!V.same;render()};$('gr').onclick=()=>{V.grade=!V.grade;render()};
+  $('play').onclick=()=>{cancelAnimationFrame(anim);const t0=performance.now();const s=t=>{V.upto=(t-t0)/450;draw();if(V.upto<11)anim=requestAnimationFrame(s);else{V.upto=99;draw()}};anim=requestAnimationFrame(s)};
+  $('spin').onclick=()=>{cancelAnimationFrame(anim);const on=$('spin').classList.toggle('on'),t0=performance.now();const s=t=>{if(!$('cv')||!$('spin').classList.contains('on'))return;V.yaw=-0.65+Math.sin((t-t0)/3500)*0.6;draw();anim=requestAnimationFrame(s)};if(on)anim=requestAnimationFrame(s)};
+  const cv=$('cv');let drag=null;
+  cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;
+  cv.onpointermove=e=>{if(drag){V.yaw=Math.max(-1.5,Math.min(1.5,V.yaw+(e.clientX-drag[0])*.008));V.pitch=Math.max(.02,Math.min(1.5,V.pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];draw();return}
+    const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const n=hot.find(p=>Math.hypot(p.x-x,p.y-y)<9);tip(n?n.t:null,e)};
+  cv.onpointerleave=()=>tip(null);cv.onwheel=e=>{e.preventDefault();V.zoom=Math.max(.5,Math.min(2.2,V.zoom*(e.deltaY<0?1.08:.93)));draw()};
+  draw();
+}
+function tip(h,e){const t=$('tip');if(!h){t.style.display='none';return}t.innerHTML=h;t.style.display='block';t.style.left=Math.min(innerWidth-340,e.clientX+14)+'px';t.style.top=e.clientY+14+'px'}
+function draw(){
+  const cv=$('cv');if(!cv||view!=='race')return;const r=R.get(S.race),L=laneData(r),M=METRIC[V.metric],g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=620;cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;g.scale(dpr,dpr);hot=[];
+  const vals=L.flatMap(l=>l.h.map(M.f)).filter(v=>v!=null);const lo=M.pos?1:Math.min(...vals,-1),hi=M.pos?8:Math.max(...vals,1);
+  const height=v=>M.pos?(8-v)/7*100:(v-lo)/((hi-lo)||1)*100;
+  const N=8,AFTER=['Forecast','Actual'],X=N+AFTER.length+0.6;   // history slots, then forecast and actual
+  const cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch);
+  const P=(x,y,z)=>{const a=(x/X-.5)*900,b=y*1.7-70,c=(z/7-.5)*330;const x1=a*cy-c*sy,z1=a*sy+c*cy,y2=b*cp+z1*sp,z2=z1*cp-b*sp;const s=900/(900+z2);return [FIT.x+x1*s*FIT.s,FIT.y-y2*s*FIT.s,z2]};
+  FIT={x:0,y:0,s:1};const box=[];for(const x of [-.4,X+.2])for(const y of [-14,104])for(const z of [-.7,7.4])box.push(P(x,y,z));
+  const xs=box.map(p=>p[0]),ys=box.map(p=>p[1]),x0=Math.min(...xs),x1_=Math.max(...xs),y0=Math.min(...ys),y1_=Math.max(...ys),k=Math.min((W-190)/(x1_-x0),(H-70)/(y1_-y0))*V.zoom;
+  FIT={s:k,x:150+(W-170)/2-k*(x0+x1_)/2,y:46+(H-60)/2-k*(y0+y1_)/2};
+  const line=(a,b,col,w,dash)=>{g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.strokeStyle=col;g.lineWidth=w||1;g.setLineDash(dash||[]);g.stroke();g.setLineDash([])};
+  const poly=(pts,fill)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill()};
+  const text=(t,p,col,size,al)=>{g.fillStyle=col||'#9aa6bd';g.font=(size||11)+'px Segoe UI';g.textAlign=al||'center';g.fillText(t,p[0],p[1])};
+  for(let z=0;z<8;z++)line(P(0,0,z),P(X,0,z),'#ffffff18');
+  for(let x=0;x<=N+2;x++)line(P(x,0,0),P(x,0,7),'#ffffff14');
+  for(let i=0;i<8;i++){const x=i+.5;text(i===7?'latest':(7-i)+' back',P(x,-9,-.6),'#7f8ba3',10)}
+  const xf=N+.8,xa=N+1.8;
+  for(const [x,t] of [[xf,'FORECAST'],[xa,'ACTUAL']]){poly([P(x-.4,0,-.4),P(x+.4,0,-.4),P(x+.4,0,7.4),P(x-.4,0,7.4)],'#ffffff0d');text(t,P(x,-12,-.7),'#fff',11)}
+  for(let v=1;v<=8&&M.pos;v++)text(v===1?'1st':v===8?'8th':String(v),P(-.35,height(v),7.2),'#7f8ba3',10);
+  const order=L.map((l,z)=>({l,z,d:P(X/2,0,z)[2]})).sort((a,b)=>b.d-a.d);
+  for(const {l,z} of order){
+    const col=COL[z],dim=V.focus!==null&&V.focus!==z;g.globalAlpha=dim?.13:1;
+    const pts=l.h.map((x,i)=>({x,i:i+N-l.h.length,v:M.f(x)})).filter(p=>p.v!=null&&p.i<V.upto);
+    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],xa1=a.i+.5,xb=b.i+.5,ya=height(a.v),yb=height(b.v);
+      poly([P(xa1,0,z),P(xb,0,z),P(xb,yb,z),P(xa1,ya,z)],col+'1f');poly([P(xa1,ya,z-.2),P(xb,yb,z-.2),P(xb,yb,z+.2),P(xa1,ya,z+.2)],col+'cc')}
+    for(const p of pts){const q=P(p.i+.5,height(p.v),z);const f=p.x.finish;g.beginPath();g.arc(q[0],q[1],5,0,7);g.fillStyle=['#1e9e4a','#ffe13a','#ff9326','#2f7de1'][f-1]||'#6c7690';g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();
+      if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${col}">${l.c.post} ${esc(DOG.get(l.c.dog_id).name)}</b><br>${p.x.r.race_date||'recent (date not printed)'} · ${p.x.r.distance} yd · grade ${esc(p.x.r.grade)}<br>Post ${p.x.post} · box ${esc(p.x.c1)} → corner ${esc(p.x.c2)}${p.x.c3!=null?' → stretch '+p.x.c3:''} → finish ${esc(p.x.finish)}<br>Time ${f2(p.x.her_time)} · ${esc(p.x.comment)}`})}
+    if(V.upto>=9){
+      const last=pts[pts.length-1];const ms=METHODS.filter(m=>V.show[m.k]);
+      ms.forEach((m,mi)=>{const fc=forecast(r.id,m.k).find(f=>f.dog_id===l.c.dog_id);if(!fc)return;const y=(8-fc.rank)/7*100,x=xf+(mi-(ms.length-1)/2)*.2,q=P(x,y,z);
+        line(P(x,0,z),q,m.c+'88',2);if(last&&mi===0)line(P(last.i+.5,height(last.v),z),q,col+'88',1,[4,4]);
+        g.save();g.translate(q[0],q[1]);g.rotate(Math.PI/4);g.fillStyle=m.c;g.fillRect(-5,-5,10,10);g.restore();if(fc.rank===1&&!dim)text('★',[q[0],q[1]-8],m.c,15);
+        if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${m.c}">${m.n}</b><br>${l.c.post} ${esc(DOG.get(l.c.dog_id).name)}: forecast ${fc.rank}${fc.p!=null?' · win '+Math.round(100*fc.p)+'%':''}`})});
+      const f=finishOf(r.id,l.c.post);if(done(r.id)){const y=f>0?(8-f)/7*100:(8-6.5)/7*100,q=P(xa,y,z);line(P(xa,0,z),q,col,3);g.beginPath();g.arc(q[0],q[1],8,0,7);g.fillStyle=['#1e9e4a','#ffe13a','#ff9326','#2f7de1'][f-1]||'#555d72';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();if(f===1)text('👑',[q[0],q[1]-13],'#ffd54a',20);
+        if(!dim)hot.push({x:q[0],y:q[1],t:`${esc(DOG.get(l.c.dog_id).name)}: ${f>0?'finished '+f:'out of the top four'}`})}
+    }
+    const end=P(-.15,0,z);text(l.c.post+' '+DOG.get(l.c.dog_id).name,[end[0]-4,end[1]+4],col,11,'right');g.globalAlpha=1;
+  }
+  text(M.n,[12,20],'#eef1f7',13,'left');text('◆ forecast rank   ● dot colour = that race’s finish (green 1st, yellow 2nd, orange 3rd, blue 4th)',[12,38],'#9aa6bd',11,'left');
+  if(!done(r.id))text('Results not in yet',P(xa,55,3.5),'#ffc21a',13);
+}
+
+// ---------- Dog ----------
+function dogRows(id){const runs=raced(id,'9999').map(x=>({date:x.r.race_date,key:x.r.race_date||x.seen,dist:x.r.distance,grade:x.r.grade,cond:x.r.condition,post:x.post,c1:x.c1,c2:x.c2,c3:x.c3,finish:x.finish,time:x.her_time,odds:x.odds,comment:x.comment,run:x}));
+  for(const c of D.cardByDog.get(id)||[]){const r=R.get(c.race_id);if(runs.some(x=>x.date===r.race_date&&x.dist===r.distance&&x.post===c.post))continue;const f=finishOf(r.id,c.post);runs.push({date:r.race_date,key:r.race_date,dist:r.distance,grade:r.grade,post:c.post,finish:f>0?f:null,odds:c.ml_odds,comment:done(r.id)?(f>0?'results page':'out of the top four'):'entered, no results yet',race:r.id})}
+  return runs.sort((a,b)=>b.key.localeCompare(a.key)||(a.run?1:0)-(b.run?1:0))}
+function spark(title,vals,low){const v=vals.map((y,i)=>({y,i})).filter(p=>p.y!=null);if(v.length<2)return `<div class="card"><h3>${title}</h3><span class="mu">Not enough races.</span></div>`;
+  const mn=Math.min(...v.map(p=>p.y)),mx=Math.max(...v.map(p=>p.y)),X=i=>30+i*(330/Math.max(1,vals.length-1)),Y=y=>{const k=(y-mn)/((mx-mn)||1);return 15+95*(low?k:1-k)};
+  return `<div class="card"><h3>${title} <span class="mu">(oldest → newest, better is higher)</span></h3><svg viewBox="0 0 380 125" width="100%"><polyline fill="none" stroke="#5aa8ff" stroke-width="2.5" points="${v.map(p=>X(p.i)+','+Y(p.y)).join(' ')}"/>${v.map(p=>`<circle cx="${X(p.i)}" cy="${Y(p.y)}" r="4" fill="#fff"/><text x="${X(p.i)}" y="${Y(p.y)-8}" fill="#eef1f7" font-size="10" text-anchor="middle">${Number.isInteger(p.y)?p.y:p.y.toFixed(2)}</text>`).join('')}</svg></div>`}
+function split(title,rows,key){const m=new Map();for(const x of rows)if(x.finish!=null||x.time!=null){const k=key(x);if(k==null)continue;(m.get(k)||m.set(k,[]).get(k)).push(x)}
+  return `<div class="card"><h3>${title}</h3><table><tr><th class="l"></th><th>Races</th><th>Won</th><th>Top 3</th><th>Avg finish</th><th>Avg corner</th><th>Best time</th></tr>${[...m].sort().map(([k,a])=>{const t=a.map(x=>x.time).filter(v=>v!=null);return `<tr class="k"><td class="l">${esc(k)}</td><td>${a.length}</td><td>${a.filter(x=>x.finish===1).length}</td><td>${a.filter(x=>x.finish<=3&&x.finish!=null).length}</td><td>${f1(avg(a.map(x=>x.finish)))}</td><td>${f1(avg(a.map(x=>x.c2)))}</td><td>${t.length&&new Set(a.map(x=>x.dist)).size===1?Math.min(...t).toFixed(2):'-'}</td></tr>`}).join('')}</table></div>`}
+const DF={dist:'all'};
+function vDog(){
+  const list=[...D.dogs].sort((a,b)=>a.name.localeCompare(b.name));if(!DOG.has(S.dog))S.dog=list[0].id;const d=DOG.get(S.dog),all=dogRows(d.id),dists=[...new Set(all.map(x=>x.dist))].sort();
+  if(DF.dist!=='all'&&!dists.includes(+DF.dist))DF.dist='all';const rows=DF.dist==='all'?all:all.filter(x=>x.dist===+DF.dist),old=[...rows].reverse().filter(x=>x.run);
+  const c=(D.cardByDog.get(d.id)||[]).slice(-1)[0];
+  let h=`<div class="row"><input id="find" list="dl" placeholder="Type a dog's name" style="width:280px"><datalist id="dl">${list.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>${sel('dist',[['all','All distances'],...dists.map(x=>[x,x+' yd'])],DF.dist,'Show')}<span class="mu">${D.dogs.length} dogs on file</span></div>
+  <h2>${esc(d.name)} <span class="mu">${esc(d.sex)} · whelped ${esc(d.whelp_date)} · ${esc(c?.kennel)} · trainer ${esc(c?.trainer)}</span></h2>
+  <div class="grid">${spark('Finish position',old.map(x=>x.finish),true)}${spark('First corner',old.map(x=>x.c2),true)}${DF.dist==='all'?spark('Speed, adjusted for distance',old.map(x=>x.time!=null?speed(x.run):null),false):spark('Time in seconds',old.map(x=>x.time),true)}
+  ${split('Inside or outside post',rows,x=>x.post<=2?'Rail (1-2)':x.post<=6?'Middle (3-6)':'Outside (7-8)')}${split('By grade',rows,x=>x.grade)}${split('By distance',rows,x=>x.dist+' yd')}</div>
+  <p class="mu">Few races sit behind most of these splits: read the race count first.</p>
+  <div class="card"><h3>Every race on file</h3><table><tr><th class="l">Date</th><th>Yards</th><th>Grade</th><th>Post</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Finish</th><th>Time</th><th>Odds</th><th class="l">Comment</th></tr>${rows.map(x=>`<tr class="k"><td class="l">${x.race?`<a data-race="${x.race}">${x.date}</a>`:x.date||'recent'}</td><td>${x.dist}</td><td>${esc(x.grade)}</td><td>${x.post}</td><td>${esc(x.c1)}</td><td>${esc(x.c2)}</td><td>${esc(x.c3)}</td><td class="${x.finish>=1&&x.finish<=4?'f'+x.finish:''}">${esc(x.finish)}</td><td>${f2(x.time)}</td><td>${esc(x.odds)}</td><td class="l">${esc(x.comment)}</td></tr>`).join('')}</table></div>`;
+  const fcs=(D.cardByDog.get(d.id)||[]).map(x=>R.get(x.race_id));
+  h+=`<div class="card" style="margin-top:10px"><h3>How it was forecast</h3><table><tr><th class="l">Day and race</th>${METHODS.map(m=>`<th>${m.n}</th>`).join('')}<th>Finished</th></tr>${fcs.map(r=>`<tr class="k"><td class="l"><a data-race="${r.id}">${r.race_date} race ${r.race_no}</a></td>${METHODS.map(m=>`<td>${forecast(r.id,m.k).find(f=>f.dog_id===d.id)?.rank??'-'}</td>`).join('')}<td>${finishOf(r.id,card(r.id).find(x=>x.dog_id===d.id).post)??'waiting'}</td></tr>`).join('')}</table></div>`;
+  $('main').innerHTML=h;$('find').onchange=e=>{const x=list.find(y=>y.name===e.target.value.toUpperCase());if(x){S.dog=x.id;render()}};$('dist').onchange=e=>{DF.dist=e.target.value;render()};
+}
+
+// ---------- Explore ----------
+const E={date:'all',dist:'all',grade:'all',cond:'all',post:'all',types:'all',fair:false};
+function vExplore(){
+  const P=program(),grades=[...new Set(D.races.map(r=>r.grade).filter(Boolean))].sort(),dists=[...new Set(D.races.map(r=>r.distance))].sort((a,b)=>a-b),conds=[...new Set(D.races.map(r=>r.condition).filter(Boolean))].sort();
+  const ok=r=>(E.dist==='all'||r.distance===+E.dist)&&(E.grade==='all'||r.grade===E.grade);
+  const races=P.filter(r=>ok(r)&&(E.date==='all'||r.race_date===E.date)&&(!E.fair||fair(r.race_date,'amit')&&fair(r.race_date,'orig')));
+  const runs=D.runs.filter(x=>{const r=R.get(x.race_id);return ok(r)&&(E.cond==='all'||r.condition===E.cond)&&(E.post==='all'||x.post===+E.post)&&x.finish!=null});
+  const bars=(title,key,keys)=>{const rows=keys.map(k=>{const a=runs.filter(x=>key(x)===k);return {k,n:a.length,w:a.length?a.filter(x=>x.finish===1).length/a.length:0,f:avg(a.map(x=>x.finish)),c:avg(a.map(x=>x.c2))}}).filter(x=>x.n);const mx=Math.max(...rows.map(x=>x.w),.01);
+    return `<div class="card"><h3>${title}</h3><table><tr><th class="l"></th><th class="l">Win rate</th><th></th><th>Runs</th><th>Avg finish</th><th>Avg 1st corner</th></tr>${rows.map(x=>`<tr class="k"><td class="l">${esc(x.k)}</td><td class="l"><div style="background:#5aa8ff;height:11px;width:${Math.round(160*x.w/mx)}px;border-radius:3px"></div></td><td>${Math.round(100*x.w)}%</td><td>${x.n}</td><td>${f1(x.f)}</td><td>${f1(x.c)}</td></tr>`).join('')}</table></div>`};
+  const types=E.types==='all'?TYPES:E.types==='wps'?TYPES.slice(0,3):E.types==='ex'?TYPES.slice(3):[E.types];
+  $('main').innerHTML=`<div class="row">${sel('e_date',[['all','All days'],...DATES],E.date,'Day')}${sel('e_dist',[['all','All'],...dists],E.dist,'Yards')}${sel('e_grade',[['all','All'],...grades],E.grade,'Grade')}${sel('e_cond',[['all','All'],...conds],E.cond,'Track condition')}${sel('e_post',[['all','All'],1,2,3,4,5,6,7,8],E.post,'Post')}${sel('e_types',[['all','All bets'],['wps','Win, place, show'],['ex','Exotics'],...TYPES],E.types,'Bets')}<button id="e_fair" class="${E.fair?'on':''}">Only days locked before the races</button></div>
+  <div class="card"><h3>Methods on ${races.filter(r=>done(r.id)).length} races with results</h3>${scoreTable(races,types)}</div>
+  <h2>What the past races show <span class="mu">(${runs.length.toLocaleString()} runs; track condition and post filter this part only)</span></h2><div class="grid">${bars('By post',x=>x.post,[1,2,3,4,5,6,7,8])}${bars('By position at the first corner',x=>x.c2,[1,2,3,4,5,6,7,8])}${bars('By grade',x=>R.get(x.race_id).grade,grades)}${bars('By distance',x=>R.get(x.race_id).distance,dists)}</div>`;
+  for(const k of ['date','dist','grade','cond','post','types'])$('e_'+k).onchange=e=>{E[k]=e.target.value;render()};$('e_fair').onclick=()=>{E.fair=!E.fair;render()};
+}
+
+// ---------- Weight lab (your method) ----------
+const KEYS=[['fc','Break (1st corner)',24],['spd','Speed',16],['fin','Finish',16],['adv','Advance',15],['grade','Grade',13],['post','Post history',10],['trouble','Trouble',6]];
+const W={w:Object.fromEntries(KEYS.map(k=>[k[0],k[2]])),dist:'all',grade:'all'};
+function lab(weights,races){let n=0,win=0,pl=0,sh=0,cost=0,ret=0,mx=0,changed=0;for(const r of races){const base=forecast(r.id,'user');if(!base.length||!done(r.id))continue;
+  const top=base.map(f=>({f,s:KEYS.reduce((a,[k,,d])=>a+(f.parts[k]||0)*weights[k]/d,f.parts.fade||0)})).sort((a,b)=>b.s-a.s||a.f.rank-b.f.rank)[0].f;n++;if(top.post!==base[0].post)changed++;
+  const x=D.resByRace.get(r.id).find(y=>y.post===top.post);cost+=6;if(x){let got=0;if(x.finish===1){win++;got+=x.win_pay||0}if(x.finish<=2){pl++;got+=x.place_pay||0}if(x.finish<=3){sh++;got+=x.show_pay||0}ret+=got;mx=Math.max(mx,got)}}
+  return {n,win,pl,sh,cost,ret,mx,changed}}
+function vLab(){
+  const P=program(),grades=[...new Set(P.map(r=>r.grade))].sort(),dists=[...new Set(P.map(r=>r.distance))].sort((a,b)=>a-b);
+  $('main').innerHTML=`<h2>Weight lab: try your weighting and see what would have happened</h2><p class="mu">Nothing here changes your saved method or any locked pick. It re-ranks your top dog and bets $2 each to win, place and show on it.</p>
+  <div class="row">${sel('w_dist',[['all','All'],...dists],W.dist,'Yards')}${sel('w_grade',[['all','All'],...grades],W.grade,'Grade')}<button id="w_reset">Back to your defaults</button></div>
+  <div class="card">${KEYS.map(([k,n])=>`<div class="row" style="margin:3px 0"><span style="width:150px">${n}</span><input type="range" min="0" max="60" value="${W.w[k]}" data-w="${k}" style="width:420px;padding:0"><b id="wv_${k}">${W.w[k]}</b></div>`).join('')}</div><div id="w_out"></div>`;
+  const races=P.filter(r=>(W.dist==='all'||r.distance===+W.dist)&&(W.grade==='all'||r.grade===W.grade));
+  const out=()=>{const a=lab(W.w,races),b=lab(Object.fromEntries(KEYS.map(k=>[k[0],k[2]])),races);
+    const t=(name,x)=>`<tr class="k"><td class="l">${name}</td><td>${x.n}</td><td>${x.win} (${pct(x.win,x.n)})</td><td>${x.pl}</td><td>${x.sh}</td><td>${money(x.cost)}</td><td>${money(x.ret)}</td><td>${signed(x.ret-x.cost)}</td><td>${signed(x.ret-x.mx-x.cost)}</td></tr>`;
+    $('w_out').innerHTML=`<div class="card" style="margin-top:10px"><table><tr><th class="l">Weighting</th><th>Races</th><th>Won</th><th>Placed</th><th>Showed</th><th>Spent</th><th>Back</th><th>Net</th><th>Without best race</th></tr>${t('Your sliders',a)}${t('Your defaults',b)}</table><p class="mu">Top dog changed in ${a.changed} of ${a.n} races. ${a.n<50?'<b style="color:#ffc21a">Under 50 races: a result here can easily be luck.</b>':''}</p></div>`};
+  document.querySelectorAll('[data-w]').forEach(s=>s.oninput=()=>{W.w[s.dataset.w]=+s.value;$('wv_'+s.dataset.w).textContent=s.value;out()});
+  $('w_dist').onchange=e=>{W.dist=e.target.value;render()};$('w_grade').onchange=e=>{W.grade=e.target.value;render()};$('w_reset').onclick=()=>{W.w=Object.fromEntries(KEYS.map(k=>[k[0],k[2]]));render()};out();
+}
+
+// ---------- Upload ----------
+let names=null,timer=null;
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'X-Dog':'1'},body});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+function zone(id,accept,fn){const z=$(id),i=z.querySelector('input');z.onclick=()=>i.click();i.onchange=()=>i.files[0]&&fn(i.files[0]);z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');z.ondrop=e=>{e.preventDefault();z.classList.remove('over');e.dataTransfer.files[0]&&fn(e.dataTransfer.files[0])}}
+const status=h=>{const s=$('status');if(s)s.innerHTML=h};
+function vUpload(){
+  if(WEB)return vUploadWeb();
+  const waiting=DATES.filter(d=>!program(d).some(r=>done(r.id)));
+  $('main').innerHTML=`<div class="grid"><div class="card"><h3>1. Today's program (PDF)</h3><div class="drop" id="zp">Drop the program PDF here, or click to choose<input type="file" accept=".pdf" hidden></div><p class="mu">Dog names are read from the pages, you confirm any doubtful ones, then both methods are locked and copied online.</p></div>
+  <div class="card"><h3>2. Results (saved web page)</h3><div class="drop" id="zr">Drop the saved results page here, or click to choose<input type="file" accept=".html,.htm" hidden></div><p class="mu">Waiting for results: ${waiting.join(', ')||'none'}. On the results print page press Ctrl+S, then drop that file here.</p></div></div>
+  <div class="card" style="margin-top:10px"><div id="status" class="mu">Nothing running.</div><div id="check"></div></div>`;
+  zone('zp','.pdf',async f=>{try{status('Reading '+esc(f.name)+'… this takes about half a minute.');$('check').innerHTML='';names=await post('/api/program',f);showCheck()}catch(e){status('<b class="neg">'+esc(e.message)+'</b>')}});
+  zone('zr','.html',async f=>{try{await post('/api/results',f);watch()}catch(e){status('<b class="neg">'+esc(e.message)+'</b>')}});
+}
+function showCheck(){
+  const c=names.check;status(`<b>Program for ${esc(names.date)}</b>: ${c.length?c.length+' names to confirm. Compare each with the picture from the page and fix any that are wrong.':'every name was recognised.'}`);
+  $('check').innerHTML=`<table>${c.map(x=>`<tr><td class="l">Race ${x.race}, post ${x.post}<br><span class="mu">${esc(x.why)}</span></td><td class="l"><div class="crop"><img src="/page/${names.token}/${x.race}" style="top:${-(x.y*0.5-6)}px"></div></td><td class="l"><input data-n="${x.race}:${x.post}" value="${esc(x.name||'')}" style="width:260px;text-transform:uppercase"></td></tr>`).join('')}</table>
+  <details><summary>All names</summary>${Object.entries(names.names).map(([r,a])=>`<div class="mu">Race ${r}: ${a.map((n,i)=>(i+1)+' '+esc(n)).join(' · ')}</div>`).join('')}</details><div class="row" style="margin-top:9px"><button id="go" class="on">Names are right: load it and lock the picks</button></div>`;
+  $('go').onclick=async()=>{document.querySelectorAll('[data-n]').forEach(i=>{const [r,p]=i.dataset.n.split(':');names.names[r][p-1]=i.value.trim().toUpperCase()});try{await post('/api/program/commit',JSON.stringify({token:names.token,names:names.names}));$('check').innerHTML='';watch()}catch(e){status('<b class="neg">'+esc(e.message)+'</b>')}};
+}
+function watch(){clearInterval(timer);timer=setInterval(async()=>{const j=await (await fetch('/api/job')).json();status(`<b>${esc(j.title)}</b><br>${j.log.map(esc).join('<br>')}${j.running?'<br>Working…':''}`);
+  if(!j.running){clearInterval(timer);if(j.ok){await load(true);if(view==='upload'){vUpload();status('<b class="pos">'+esc(j.title)+' finished.</b><br>'+j.log.map(esc).join('<br>'))}}}},1200)}
+
+let inboxTimer=null;
+const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+function vUploadWeb(){
+  $('main').innerHTML=`<div class="grid"><div class="card"><h3>1. Today's program (PDF)</h3><div class="drop" id="zp">Drop the program PDF here, or click to choose<input type="file" accept=".pdf" hidden></div></div><div class="card"><h3>2. Results (saved web page)</h3><div class="drop" id="zr">Drop the saved results page here, or click to choose<input type="file" accept=".html,.htm" hidden></div></div></div>
+  <p class="mu">Files sent from here wait in your online inbox. Your home computer reads them, locks the picks and updates the data, so it needs to be on with Dog Lab running.</p><div class="card"><div id="status"></div><div id="inbox" class="mu">Loading the inbox…</div></div>`;
+  const send=async(kind,f)=>{status('Sending '+esc(f.name)+'…');const {error}=await sb.from('dog_inbox').insert({kind,filename:f.name,content:await b64(f)});status(error?'<b class="neg">'+esc(error.message)+'</b>':'<b class="pos">Sent.</b>');inbox()};
+  zone('zp','.pdf',f=>send('program',f));zone('zr','.html',f=>send('results',f));
+  clearInterval(inboxTimer);inboxTimer=setInterval(()=>{if(view!=='upload')return clearInterval(inboxTimer);if(!document.activeElement||!document.activeElement.dataset.n)inbox()},6000);inbox();
+}
+let shown='';
+async function inbox(){const el=$('inbox');if(!el)return;const {data,error}=await sb.from('dog_inbox').select('id,kind,filename,status,log,names,checks,created_at').order('created_at',{ascending:false}).limit(6);
+  if(error){el.innerHTML='<span class="neg">Inbox not ready: '+esc(error.message)+'</span>';return}const key=JSON.stringify(data);if(key===shown&&el.dataset.full)return;shown=key;el.dataset.full=1;
+  const WORD={new:'waiting for the home computer',working:'being read',confirm:'please confirm the names',confirmed:'names confirmed, waiting',loading:'loading',done:'done',error:'stopped'};
+  el.innerHTML=data.length?data.map(x=>`<div style="border-bottom:1px solid var(--line);padding:7px 0"><b style="color:var(--tx)">${esc(x.filename)}</b> · <span class="${x.status==='done'?'pos':x.status==='error'?'neg':''}">${WORD[x.status]||x.status}</span><br>${(x.log||[]).map(esc).join('<br>')}${x.status==='confirm'?`<p>Compare these with your program and fix any that are wrong:</p>${(x.checks||[]).map(c=>`<div class="row">Race ${c.race}, post ${c.post} <input data-n="${c.race}:${c.post}" value="${esc(c.name||'')}" style="width:260px;text-transform:uppercase"> <span class="mu">${esc(c.why)}</span></div>`).join('')}<button class="on" data-ok="${x.id}">Names are right: load it and lock the picks</button>`:''}</div>`).join(''):'Nothing sent from the web yet.';
+  el.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const x=data.find(y=>y.id===b.dataset.ok),names=x.names;el.querySelectorAll('[data-n]').forEach(i=>{const [r,p]=i.dataset.n.split(':');names[r][p-1]=i.value.trim().toUpperCase()});b.disabled=true;const {error}=await sb.from('dog_inbox').update({names,status:'confirmed'}).eq('id',x.id);if(error)status('<b class="neg">'+esc(error.message)+'</b>');shown='';inbox()});
+}
+
+// ---------- frame ----------
+const VIEWS={day:['Race day',vDay],race:['3D race',vRace],dog:['Dogs',vDog],explore:['Explore',vExplore],lab:['Weight lab',vLab],upload:['Add program / results',vUpload]};
+function render(){tip(null);$('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-view="${k}" class="${k===view?'on':''}">${v[0]}</button>`).join('');VIEWS[view][1]();location.hash=[view,S.date,S.race||'',S.dog||''].join('/')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-view],[data-date],[data-race],[data-dog],[data-m],[data-f],[data-v]');if(!t)return;const d=t.dataset;
+  if(d.view){view=d.view;render()}else if(d.date){S.date=d.date;render()}else if(d.race){S.race=+d.race;S.date=R.get(S.race).race_date;view='race';V.upto=99;render();scrollTo(0,0)}else if(d.dog){S.dog=+d.dog;view='dog';render();scrollTo(0,0)}
+  else if(d.m){V.show[d.m]=!V.show[d.m];render()}else if(d.f!==undefined){V.focus=V.focus===+d.f?null:+d.f;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==V.focus));draw()}
+  else if(d.v){[V.yaw,V.pitch]=d.v==='3d'?[-.65,.5]:d.v==='side'?[0,.04]:[0,1.5];draw()}});
+async function load(fresh){D=WEB?await webData():await (await fetch('/api/data'+(fresh?'?fresh':''))).json();norms=null;build();$('src').textContent='Data from the '+D.source}
+$('reload').onclick=async()=>{if(!D)return;$('src').textContent='Reloading…';await load(true);render()};addEventListener('resize',draw);
+async function start(){
+  if(WEB){if(!sb){$('main').textContent='Could not load the sign-in library. Check the internet connection and reload.';return}const {data}=await sb.auth.getSession();if(!data.session)return signIn()}
+  $('main').textContent='Loading the dog data…';await load();
+  if(!D.races.length){if(WEB){const u=(await sb.auth.getUser()).data.user;await sb.auth.signOut();return signIn('Signed in as '+(u&&u.email)+', and that login does not have access to Dog Lab.')}return}
+  const [v,d,r,g]=location.hash.slice(1).split('/');if(VIEWS[v]){view=v;if(DATES.includes(d))S.date=d;S.race=+r||null;S.dog=+g||null}render()}
+start().catch(e=>$('main').textContent='Could not load the data: '+e.message);
+</script></body></html>
