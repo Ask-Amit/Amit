@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.01",
+    "helperVersion":  "3.02",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-05T00:00:48Z",
-    "notes":  "3.01: Show Amit Receipts: turns and straightens receipts, vendor address and phone, handwriting, Verified button with a dollar tally.",
+    "generated":  "2026-12-05T00:58:08Z",
+    "notes":  "3.02: Show Amit Receipts: reads PO and contract codes, checks them, one Job / customer line.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "9de168ef05906860e6c2db006b7614d82268fcb4047420b9226e8c5c25b7ff11",
-                      "bytes":  899453
+                      "sha256":  "a45e176c758367f64fa731d6ac50af734fcf273964dda17b37346d6cbbe5d9e3",
+                      "bytes":  902312
                   },
                   {
                       "name":  "amit_whisper.html",
