@@ -921,9 +921,52 @@ Rules:
 4. total is the printed grand total actually charged. subtotal and tax are the printed ones; if no tax is printed use 0. Numbers have a decimal point and no currency sign.
 5. date is YYYY-MM-DD and time is HH:MM (24 hour) if printed.
 6. A card payment fills TWO fields. paid_with is the kind of payment with the card's name if shown ("Capital One Visa", "Mastercard", "debit", "cash"), without the number. card_last4 is the last four digits of that card as a string, and must be filled whenever they are printed: for example "VISA- 1234" or "************1234" gives "1234". Use null only if no card digits are printed or you cannot read all four. Never give other card digits, and never take them from an approval, reference or account number.
-7. Reply with ONE JSON object and nothing else:
-{"receipts":[{"picture":1,"vendor":"...","date":"YYYY-MM-DD","time":"HH:MM","subtotal":0.00,"tax":0.00,"total":0.00,"paid_with":null,"card_last4":null,"memo":"a few words on what was bought"}]}
+7. address is the vendor's street, city, state and zip as printed, on one line; phone is the vendor's printed phone number. Take both from this receipt only; never from what you know about the store.
+8. written is anything a person added by hand with a pen or marker (a number, a job, a name, a note), exactly as written; null if nothing is hand-written. Printed text is never "written".
+9. A picture may be sideways, tilted or upside down; read it whichever way it lies.
+10. Reply with ONE JSON object and nothing else:
+{"receipts":[{"picture":1,"address":null,"phone":null,"written":null,"vendor":"...","date":"YYYY-MM-DD","time":"HH:MM","subtotal":0.00,"tax":0.00,"total":0.00,"paid_with":null,"card_last4":null,"memo":"a few words on what was bought"}]}
 '@
+}
+# Which way is a picture of a receipt lying? Windows' own text recognition (on this computer, no cost) reads it all four
+# ways; the way that reads as words is up. Gives the degrees to turn it clockwise, or -1 when it cannot tell.
+function global:As-UprightTurn([byte[]]$bytes) {
+    try {
+        Add-Type -AssemblyName System.Drawing, System.Runtime.WindowsRuntime
+        $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+        $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType = WindowsRuntime]
+        $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+        $wait = { param($op, $type) $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op)); if (-not $t.Wait(15000)) { throw 'slow' }; $t.Result }
+        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+        if (-not $engine) { return -1 }
+        $in = New-Object System.IO.MemoryStream (, $bytes)
+        $src = [System.Drawing.Image]::FromStream($in)
+        $best = -1; $top = 0
+        foreach ($deg in 0, 90, 270, 180) {
+            $b = New-Object System.Drawing.Bitmap $src
+            if ($deg) { $b.RotateFlip([System.Drawing.RotateFlipType]("Rotate${deg}FlipNone")) }
+            $f = [Math]::Min(1.0, 2400.0 / [Math]::Max($b.Width, $b.Height))
+            if ($f -lt 1) { $c = New-Object System.Drawing.Bitmap $b, ([int]($b.Width * $f)), ([int]($b.Height * $f)); $b.Dispose(); $b = $c }
+            $ms = New-Object System.IO.MemoryStream; $b.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); $ms.Position = 0
+            $ras = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($ms)
+            $dec = & $wait ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($ras)) ([Windows.Graphics.Imaging.BitmapDecoder])
+            $soft = & $wait ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+            $text = [string](& $wait ($engine.RecognizeAsync($soft)) ([Windows.Media.Ocr.OcrResult])).Text
+            $ms.Dispose()
+            $score = 5 * [regex]::Matches($text, '(?i)\b(total|subtotal|tax|visa|mastercard|cash|change|sale|thank|you|store|price|item|items|receipt|invoice|approved|payment|date|the|and|for)\b').Count + [regex]::Matches($text, '\b[A-Za-z]{4,}\b').Count
+            if ($score -gt $top) { $top = $score; $best = $deg }
+        }
+        $src.Dispose(); $in.Dispose()
+        if ($top -lt 8) { return -1 }
+        return $best
+    } catch { return -1 }
+}
+function global:As-TurnedJpeg([byte[]]$bytes, [int]$deg) {
+    $in = New-Object System.IO.MemoryStream (, $bytes)
+    $b = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromStream($in))
+    $b.RotateFlip([System.Drawing.RotateFlipType]("Rotate${deg}FlipNone"))
+    $ms = New-Object System.IO.MemoryStream; $b.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose(); $in.Dispose()
+    return , $ms.ToArray()
 }
 function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$model = '') {
     if ($job -notmatch '^[a-f0-9]{32}$') { return }
@@ -935,7 +978,13 @@ function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$mo
         $gate = As-ClaudeAtRun $userId
         if ($gate.allowed -ne $true) { $done.plain = [string]$gate.plain; As-OwnLog ($userId + "`treceipts not allowed: " + $gate.reason) }
         else {
-            $pics = @(@($req['pictures']) | ForEach-Object { As-SmallJpeg ([Convert]::FromBase64String([string]$_)) })
+            $turns = @()
+            $pics = @(foreach ($p in @($req['pictures'])) {
+                $raw = [Convert]::FromBase64String([string]$p)
+                $deg = As-UprightTurn $raw; $turns += $deg
+                if ($deg -gt 0) { $raw = As-TurnedJpeg $raw $deg }
+                As-SmallJpeg $raw
+            })
             if (-not $model) { $model = 'sonnet' }
             $r = As-ClaudeSay (As-ReceiptsSystem) ('There are ' + $pics.Count + ' pictures. Read them and answer in the JSON format you were given, and nothing else.') (Join-Path (As-Root) '_own') $model 240000 $pics
             if (-not $r.ok) { $done.plain = [string]$r.text; As-OwnLog ($userId + "`treceipts failed") }
@@ -950,8 +999,9 @@ function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$mo
                         $cell = { param($v) if ($null -eq $v) { '' } else { $x = (([string]$v) -replace '[\t\r\n]+', ' ').Trim(); if ($x.Length -gt 120) { $x.Substring(0, 120) } else { $x } } }
                         # never more than four card digits leave this function, whatever was answered
                         $last4 = { param($v) $d = ([string]$v) -replace '[^0-9]', ''; if ($d.Length -ge 4) { $d.Substring($d.Length - 4) } else { '' } }
+                        $upright = { param($pic) $n = 0; if ([int]::TryParse([string]$pic, [ref]$n) -and $n -ge 1 -and $n -le $turns.Count -and $turns[$n - 1] -gt 0) { [string]$turns[$n - 1] } else { '0' } }
                         $num = { param($v) $n = As-BillNum $v; if ($null -eq $n) { '' } else { $n.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture) } }
-                        [void]$lines.Add((@((& $cell (As-Get $rc 'picture' '')), (& $cell (As-Get $rc 'vendor' $null)), (& $cell (As-Get $rc 'date' $null)), (& $cell (As-Get $rc 'time' $null)), (& $num (As-Get $rc 'subtotal' $null)), (& $num (As-Get $rc 'tax' $null)), (& $num (As-Get $rc 'total' $null)), (& $cell (((As-Get $rc 'paid_with' '') -as [string]) -replace '[*xX#]*[0-9]{4,}', '')), (& $cell (As-Get $rc 'memo' $null)), (& $last4 (As-Get $rc 'card_last4' $null))) -join "`t"))
+                        [void]$lines.Add((@((& $cell (As-Get $rc 'picture' '')), (& $cell (As-Get $rc 'vendor' $null)), (& $cell (As-Get $rc 'date' $null)), (& $cell (As-Get $rc 'time' $null)), (& $num (As-Get $rc 'subtotal' $null)), (& $num (As-Get $rc 'tax' $null)), (& $num (As-Get $rc 'total' $null)), (& $cell (((As-Get $rc 'paid_with' '') -as [string]) -replace '[*xX#]*[0-9]{4,}', '')), (& $cell (As-Get $rc 'memo' $null)), (& $last4 (As-Get $rc 'card_last4' $null)), (& $cell (As-Get $rc 'address' $null)), (& $cell (As-Get $rc 'phone' $null)), (& $cell (As-Get $rc 'written' $null)), (& $upright (As-Get $rc 'picture' ''))) -join "`t"))
                     }
                     $done = @{ status = 'answered'; table = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))); plain = '' }
                     As-OwnLog ($userId + "`treceipts read with their own Claude (" + $lines.Count + " from " + $pics.Count + " pictures)")

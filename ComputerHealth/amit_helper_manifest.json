@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.00",
+    "helperVersion":  "3.01",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-04T23:28:29Z",
-    "notes":  "3.00: Show Amit Receipts: unverified receipts in red, double-click a receipt for its details.",
+    "generated":  "2026-12-05T00:00:48Z",
+    "notes":  "3.01: Show Amit Receipts: turns and straightens receipts, vendor address and phone, handwriting, Verified button with a dollar tally.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "561b33a89c5e29c0bc986be7400ae5e7b0805521c5adf9c014631b62f8147b39",
-                      "bytes":  887821
+                      "sha256":  "9de168ef05906860e6c2db006b7614d82268fcb4047420b9226e8c5c25b7ff11",
+                      "bytes":  899453
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "d1cc2fdc7dd717dfe18fe1aece3ad905ce59a39ba4f8c0d7e9bc1d933cb81ec0",
-                      "bytes":  119730
+                      "sha256":  "309dc41e4d39ca8b3405efa7bb8e3e4f9d13aea200de2d52138a8a07de28d9eb",
+                      "bytes":  123931
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
