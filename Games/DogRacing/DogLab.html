@@ -4,8 +4,8 @@
 <style>
 :root{--bg:#101624;--card:#1b2336;--card2:#222c44;--line:#3a465f;--tx:#eef1f7;--mu:#9aa6bd;--ac:#5aa8ff;--g:#46d046;--r:#ff7070}
 *{box-sizing:border-box}body{margin:0;font:13px Segoe UI,Arial;background:var(--bg);color:var(--tx)}
-header{display:flex;gap:6px;align-items:center;padding:9px 14px;background:#0b101b;position:sticky;top:0;z-index:5;flex-wrap:wrap}
-header b{font-size:17px;margin-right:14px}button,select,input{font:13px Segoe UI,Arial;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 8px 12px -10px #000}#sub .filters{margin:0;border-radius:10px}#sub:not(:empty){padding:8px 14px}header{display:flex;gap:6px;align-items:center;padding:9px 14px;background:#0b101b;flex-wrap:wrap}header button{padding:6px 9px}#nav{gap:5px}#acts{display:flex;gap:5px;white-space:nowrap}@media(max-width:1750px){#src{display:none}}
+header b{font-size:17px;margin-right:6px}button,select,input{font:13px Segoe UI,Arial;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:6px 11px}
 button{cursor:pointer}button:hover{border-color:var(--ac)}button.on{background:#eef1f7;color:#111;font-weight:600}
 main{padding:12px 14px}h2{font-size:16px;margin:16px 0 6px}h3{font-size:13px;margin:12px 0 5px;color:var(--ac)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(540px,1fr));gap:10px}
@@ -26,22 +26,33 @@ canvas{width:100%;display:block;background:linear-gradient(#18213a,#0c111d);bord
 .cal .g span{padding:6px 0;color:#5d6880;font-size:12px}.cal .g span.h{color:var(--mu);font-size:11px;padding:0}.cal .g button{padding:6px 0;border-color:var(--ac)}.cal .g button.res{border-color:var(--g)}.cal .k{font-size:11px;color:var(--mu);margin-top:8px}
 h3.fold{cursor:pointer;user-select:none;margin:3px 0}h3.fold:hover{color:#8cc4ff}
 table.across td{vertical-align:top;padding:8px 6px;line-height:1.5;font-size:12px}table.across td.l{vertical-align:middle}table.across .net{font-size:18px;font-weight:700}table.across th{font-size:12px}table.across .all{background:var(--card2)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;overflow:visible;border-color:var(--ac)}.filters>b{color:var(--ac);font-size:13px;text-transform:uppercase}
+#pop{display:none;position:fixed;inset:0;background:#05080fd9;z-index:7;overflow:auto;padding:26px}#pop .box{max-width:1500px;margin:0 auto;background:var(--bg);border:1px solid var(--ac);border-radius:12px;padding:14px 16px}
+#pop table.across td{padding:7px 6px}.card[data-pop]{cursor:pointer}.strip{display:flex;gap:8px;flex-wrap:wrap}.strip .p{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-width:150px}.strip .p b{font-size:20px;margin-right:6px}
+.picks{display:flex;gap:3px;margin-top:6px}.picks span{display:flex;flex-direction:column;align-items:center;min-width:25px}.picks i.n{min-width:22px;font-size:13px;padding:1px 0}.picks small{color:var(--mu);font-size:10px;margin-top:1px}
+.gapbar{display:grid;grid-template-columns:230px 1fr 70px;gap:8px;align-items:center;margin:3px 0}.gapbar .t{height:16px;background:#ffffff0d;border-radius:8px;position:relative}.gapbar .d{position:absolute;top:-1px;width:18px;height:18px;border-radius:50%;margin-left:-9px;font-size:11px;font-weight:700;color:#000;text-align:center;line-height:18px}
+th.s{cursor:pointer}th.s:hover{text-decoration:underline}.tabs button{padding:8px 16px}.calc td,.calc th{padding:4px 6px;font-size:12px}.calc td.sum{background:var(--card2);font-weight:700}.calc .raw{color:var(--mu);font-size:11px;display:block}ol.how{margin:4px 0 8px 18px;padding:0;line-height:1.6}details{margin:4px 0}summary{cursor:pointer;color:var(--ac)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;align-items:start}.cols .row{flex-wrap:nowrap;margin:1px 0!important;gap:7px}.cols .row>span:first-child{width:112px!important;flex:none}.cols input[type=range]{flex:1;width:auto!important;min-width:60px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+table.stack td{padding:5px 8px;vertical-align:middle}table.stack td.tk{white-space:normal;line-height:1.9}table.stack td.bet{font-weight:700;font-size:14px;border-bottom:2px solid var(--ac)}table.stack .who{margin-left:8px;font-weight:700}table.stack .chg{font-size:11px;line-height:1.4}table.stack tr.tot td{font-weight:700}
+table.stack tr.grp td{background:var(--card2);color:var(--ac);font-weight:700;font-size:13px;cursor:pointer;border-bottom:2px solid var(--ac);padding:8px}table.stack tr.W td,table.stack tr.A td{border-bottom:1px dashed #3a465f}table.stack tr.B td{border-bottom:2px solid var(--ac);background:#ffa94d0d}
+#pop .phead{position:sticky;top:-26px;z-index:3;background:var(--bg);margin:-14px -16px 10px;padding:14px 16px 2px;border-bottom:1px solid var(--ac);border-radius:12px 12px 0 0;box-shadow:0 8px 14px -8px #000}
 .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
 </style></head><body>
-<header><b>🐕 Dog Lab <span class="mu" style="font-size:11px">v1.01</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><button id="reload">↻ Reload data</button></header>
-<main id="main">Loading the dog data…</main><div id="tip"></div>
+<div id="top"><header><b>🐕 Dog Lab <span class="mu" style="font-size:11px">v1.02</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><span id="acts"><button id="reload">↻ Reload data</button><button id="rebet" disabled>↻ Re-bet</button></span></header><div id="sub"></div></div>
+<main id="main">Loading the dog data…</main><div id="tip"></div><div id="pop"></div>
 <script>
 'use strict';
+if(location.search.includes('side'))document.title='Dog Lab Preview';   // lets the split-screen script put this window beside the coding window
 // on the web (or with ?web) the page talks to the online tables with your own sign-in; on the home computer it talks to the Dog Lab program
 const WEB=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.search.includes('web');
 const sb=WEB&&window.supabase?window.supabase.createClient('https://hleqtjqojksurvkyqixt.supabase.co','sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF'):null;
 const TABLES={dogs:['dog_dogs','id,name,sex,color,whelp_date,sire_dam'],races:['dog_races','id,race_date,card,race_no,distance,grade,condition,win_time,is_program'],
   runs:['dog_runs','id,race_id,dog_id,line_idx,post,c1,c2,c3,finish,margin,her_time,odds,weight,comment,trouble,source'],card:['dog_card','id,race_id,dog_id,post,ml_odds,dog_grade,kennel,trainer,weight,best_time,low_grade,hi_grade,handicapper_rank'],
   results:['dog_results','id,race_id,dog_id,post,finish,win_pay,place_pay,show_pay'],payouts:['dog_payouts','id,race_id,bet_type,combo,amount'],methods:['dog_methods','id,name,description,params_json,created_at'],
-  forecasts:['dog_forecasts','id,race_id,dog_id,method_id,rank,p_win,exp_score,features_json,timing_status,created_at'],tickets:['dog_tickets','id,race_id,method_id,bet_type,combo,note,timing_status']};
+  forecasts:['dog_forecasts','id,race_id,dog_id,method_id,rank,p_win,exp_score,sd,why,features_json,timing_status,created_at'],tickets:['dog_tickets','id,race_id,method_id,bet_type,combo,prob,note,timing_status']};
 async function webData(){const out={};await Promise.all(Object.entries(TABLES).map(async([k,[t,cols]])=>{const rows=[];for(let from=0;;from+=1000){const {data,error}=await sb.from(t).select(cols).order('id').range(from,from+999);if(error)throw new Error(t+': '+error.message);rows.push(...data);if(data.length<1000)break}out[k]=rows}));
-  out.forecasts.forEach(f=>{f.parts=(f.features_json||{}).parts||{};delete f.features_json});out.methods.forEach(m=>{m.params=m.params_json;delete m.params_json});out.source='online database';return out}
-function signIn(msg){$('nav').innerHTML='';$('main').innerHTML=`<div class="card" style="max-width:430px;margin:40px auto"><h2 style="margin-top:0">Sign in to Dog Lab</h2><p class="mu">Private: only the two owner logins can open this. Use your Amit Hub email. This computer stays signed in afterwards.</p>${msg?'<p class="neg">'+esc(msg)+'</p>':''}
+  out.forecasts.forEach(f=>{const j=f.features_json||{};f.parts=j.parts||{};f.n=j.n;f.pTop3=j.pTop3;f.T=j.T;f.w=j.w;f.wkey=j.wkey;f.u=j.u;f.avgPlace=j.avgPlace;delete f.features_json});out.methods.forEach(m=>{m.params=m.params_json;delete m.params_json});out.source='online database';return out}
+function signIn(msg){$('nav').innerHTML='';$('sub').innerHTML='';$('main').innerHTML=`<div class="card" style="max-width:430px;margin:40px auto"><h2 style="margin-top:0">Sign in to Dog Lab</h2><p class="mu">Private: only the two owner logins can open this. Use your Amit Hub email. This computer stays signed in afterwards.</p>${msg?'<p class="neg">'+esc(msg)+'</p>':''}
   <div class="row"><input id="em" type="email" placeholder="Email" style="width:100%"></div><div class="row"><input id="pw" type="password" placeholder="Password (leave empty to get an email link)" style="width:100%"></div><div class="row"><button id="si" class="on">Sign in</button><span id="sm" class="mu"></span></div></div>`;
   const go=async()=>{const email=$('em').value.trim(),password=$('pw').value;if(!email)return;$('sm').textContent='Working…';const r=password?await sb.auth.signInWithPassword({email,password}):await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0],shouldCreateUser:false}});
     if(r.error){$('sm').textContent=r.error.message;return}if(password)start();else $('sm').textContent='Check your email and click the link, then come back to this page.'};
@@ -50,9 +61,9 @@ const $=id=>document.getElementById(id), esc=v=>v==null?'-':String(v).replace(/[
 const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const signed=v=>`<span class="${v>=0?'pos':'neg'}">${money(v)}</span>`, pct=(a,b)=>b?Math.round(100*a/b)+'%':'-', avg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null}, f1=v=>v==null?'-':v.toFixed(1), f2=v=>v==null?'-':v.toFixed(2);
 const COL=['#ff5a5a','#4f8dff','#f2f2f2','#2fcf7a','#8f8f9c','#ffd23a','#7be0b0','#ffb04a'];
-const METHODS=[{k:'amit',n:'My method',s:'Mine',c:'#c78bff'},{k:'user',n:'Your method',s:'Yours',c:'#4ad9e6'},{k:'orig',n:'Yours as first locked',s:'Yours 1st',c:'#7fa0ff'},{k:'ml',n:'Morning line',s:'Line',c:'#ffd23a'},{k:'cap',n:'Program handicapper',s:'Capper',c:'#ff9bb0'}];
+const METHODS=[{k:'amit',n:'Amit method',s:'Amit',c:'#c78bff'},{k:'user',n:'Weighted method',s:'Weighted',c:'#4ad9e6'},{k:'ml',n:'Morning line',s:'Line rank',c:'#ffd23a'},{k:'cap',n:'Program handicapper',s:'Capper',c:'#ff9bb0'}];
 const TYPES=['Win','Place','Show','Perfecta','Trifecta','Superfecta'], CODE={Perfecta:'EX',Trifecta:'TR',Superfecta:'SU'};
-let D, R, DOG, DATES, view='day', S={date:null,race:null,dog:null};
+let D, R, DOG, DATES, view='day', S={date:null,race:null,dog:null,ctx:null};
 
 // ---------- model of the data ----------
 function build(){
@@ -69,36 +80,52 @@ const card=rid=>[...(D.cardByRace.get(rid)||[])].sort((a,b)=>a.post-b.post);
 const done=rid=>D.resByRace.has(rid);
 const finishOf=(rid,post)=>{const x=(D.resByRace.get(rid)||[]).find(r=>r.post===post);return x?x.finish:done(rid)?'-':null};
 const chip=(rid,post)=>{const f=finishOf(rid,post);return `<i class="n ${f>=1&&f<=4?'f'+f:''}" style="${f>=1&&f<=4?'':'border:1px solid var(--line)'}">${post}</i>`};
-function methodId(rid,k){const l=D.fcByRace.get(rid)||[];const ids=[...new Set(l.map(f=>f.method_id))].filter(i=>{const m=D.method.get(i);return m.name===({user:'scorecard_v2',orig:'scorecard_v1',amit:'time_regress_v1'})[k]});return ids.length?Math.max(...ids):null}
+function idsOf(rid,name){return [...new Set((D.fcByRace.get(rid)||[]).filter(f=>D.method.get(f.method_id).name===name).map(f=>f.method_id))].sort((a,b)=>a-b)}
+const rebets=rid=>idsOf(rid,'scorecard_v2_rebet');
+// the bet that counts: the newest re-bet if there is one, otherwise the first lock
+function methodId(rid,k){return k==='user'&&rebets(rid).length?rebets(rid).pop():firstId(rid,k)}
+function firstId(rid,k){const l=D.fcByRace.get(rid)||[];const of=name=>{const ids=idsOf(rid,name);return ids.length?ids[ids.length-1]:null};
+  if(k==='amit')return of('time_regress_v1');if(k!=='user')return null;
+  const v2=of('scorecard_v2');return v2&&l.some(f=>f.method_id===v2&&/^made_before/.test(f.timing_status))?v2:of('scorecard_v1')||v2}   // the weighted picks as they stood when that day was bet
 // forecast: array of {dog_id,post,rank,p,score,parts} best first
-function forecast(rid,k){
+function forecast(rid,k,mid){
   const c=card(rid);
   if(k==='ml'){const s=c.reduce((a,x)=>a+1/(x.ml_odds+1),0);return [...c].sort((a,b)=>a.ml_odds-b.ml_odds||a.post-b.post).map((x,i)=>({dog_id:x.dog_id,post:x.post,rank:i+1,p:1/(x.ml_odds+1)/s}))}
   if(k==='cap')return c.filter(x=>x.handicapper_rank).sort((a,b)=>a.handicapper_rank-b.handicapper_rank).map((x,i)=>({dog_id:x.dog_id,post:x.post,rank:i+1}));
-  const id=methodId(rid,k);if(!id)return[];
-  return (D.fcByRace.get(rid)||[]).filter(f=>f.method_id===id).sort((a,b)=>a.rank-b.rank).map(f=>({dog_id:f.dog_id,post:c.find(x=>x.dog_id===f.dog_id)?.post,rank:f.rank,p:f.p_win,score:f.exp_score,parts:f.parts}));
+  const id=mid||methodId(rid,k);if(!id)return[];
+  return (D.fcByRace.get(rid)||[]).filter(f=>f.method_id===id).sort((a,b)=>a.rank-b.rank).map(f=>({...f,post:c.find(x=>x.dog_id===f.dog_id)?.post,p:f.p_win,score:f.exp_score}));
 }
-function fair(date,k){const r=program(date)[0],id=methodId(r.id,k);const f=(D.fcByRace.get(r.id)||[]).filter(f=>f.method_id===id);return f.length>0&&f.every(x=>/^made_before/.test(x.timing_status))}
-const fairTag=date=>['amit','user','orig'].map(k=>{const m=METHODS.find(x=>x.k===k);return methodId(program(date)[0].id,k)?`<span class="tag ${fair(date,k)?'ok':'no'}">${m.n}: ${fair(date,k)?'locked before the races':'look back, not a fair test'}</span>`:''}).join(' ');
+function fair(date,k){const l=program(date).map(r=>{const id=methodId(r.id,k);return id?(D.fcByRace.get(r.id)||[]).filter(f=>f.method_id===id):[]}).filter(f=>f.length);return l.length>0&&l.every(f=>f.every(x=>/^made_before/.test(x.timing_status)))}
+const fairTag=date=>['amit','user'].map(k=>{const m=METHODS.find(x=>x.k===k);return methodId(program(date)[0].id,k)?`<span class="tag ${fair(date,k)?'ok':'no'}">${m.n}: ${fair(date,k)?'locked before the races':'look back, not a fair test'}</span>`:''}).join(' ');
+// a dog that is alone in a spot cannot fill any later spot, so it is not listed there
+function cleanLegs(legs){const used=new Set();return legs.map(l=>{const k=l.filter(p=>!used.has(p));if(k.length===1)used.add(k[0]);return k})}
+const betMath=cost=>(cost/2)+' bet'+(cost===2?'':'s')+' × $2 = '+money(cost);
 // bets of one method in one race ($2 per combination)
-function bets(rid,k){
-  const r=R.get(rid),top=forecast(rid,k)[0];if(!top)return[];const res=D.resByRace.get(rid),pays=D.payByRace.get(rid)||[];const out=[];
+function bets(rid,k,mid){
+  const r=R.get(rid),top=forecast(rid,k,mid)[0];if(!top)return[];const res=D.resByRace.get(rid),pays=D.payByRace.get(rid)||[];const out=[];
   ['Win','Place','Show'].forEach((t,i)=>{const x=res&&res.find(f=>f.post===top.post);const hit=!!x&&x.finish<=i+1;out.push({type:t,legs:[[top.post]],cost:2,ret:hit?x[t.toLowerCase()+'_pay']||0:0,hit,done:!!res})});
-  if(k==='amit'||k==='user'||k==='orig'){const id=methodId(rid,k);for(const t of TYPES.slice(3)){const tk=(D.tkByRace.get(rid)||[]).find(x=>x.method_id===id&&x.bet_type==='POSITION '+t.toUpperCase());if(!tk)continue;
+  if(k==='amit'||k==='user'){const id=mid||methodId(rid,k);for(const t of TYPES.slice(3)){const tk=(D.tkByRace.get(rid)||[]).find(x=>x.method_id===id&&x.bet_type==='POSITION '+t.toUpperCase());if(!tk)continue;
     const legs=tk.combo.split(' / ').map(s=>s.split(',').map(Number)),p=pays.find(x=>x.bet_type===CODE[t]);if(res&&!p)continue;const order=res?[...res].sort((a,b)=>a.finish-b.finish).map(x=>x.post):[];
     const hit=!!res&&legs.every((l,i)=>l.includes(order[i]));out.push({type:t,legs,cost:2*+tk.note.match(/cost (\d+)/)[1],ret:hit?p.amount:0,hit,done:!!res})}}
   return out;
 }
 function score(races,k){const T=Object.fromEntries(TYPES.map(t=>[t,{n:0,hit:0,cost:0,ret:0,max:0}]));
   for(const r of races)if(done(r.id))for(const b of bets(r.id,k)){const x=T[b.type];x.n++;x.hit+=b.hit?1:0;x.cost+=b.cost;x.ret+=b.ret;x.max=Math.max(x.max,b.ret)}return T}
+const EXOTIC={Perfecta:2,Trifecta:3,Superfecta:4};
+function overlap(races,k,size){let n=0,order=0,any=0;const right=Array(size+1).fill(0);
+  for(const r of races){if(!done(r.id))continue;const picks=forecast(r.id,k).slice(0,size).map(f=>f.post);const fin=[...D.resByRace.get(r.id)].sort((a,b)=>a.finish-b.finish).slice(0,size).map(x=>x.post);if(picks.length<size||fin.length<size)continue;
+    n++;const m=picks.filter(p=>fin.includes(p)).length;right[m]++;if(m===size)any++;if(picks.every((p,i)=>p===fin[i]))order++}
+  return {n,order,any,right,size}}
+function hitCell(o){if(!o.n)return '<td class="mu">—</td>';const parts=[];for(let m=o.size-1;m>=1;m--)parts.push(`<div class="mu">${m} of ${o.size} dogs: ${o.right[m]} time${o.right[m]===1?'':'s'}</div>`);
+  return `<td><div class="net ${o.order?'pos':''}">${o.order} hit</div><div>in exact order, of ${o.n}</div><div>all ${o.size} dogs, any order: ${o.any}</div>${parts.join('')}</td>`}
 function scoreTable(races,types){
   const n=races.filter(r=>done(r.id)).length;if(!n)return '<p class="mu">No results yet for these races.</p>';
   const cell=x=>!x||!x.n?'<td class="mu">—</td>':`<td><div class="net">${signed(x.ret-x.cost)}</div><div>${x.hit} of ${x.n} hit · ${pct(x.ret,x.cost)}</div><div class="mu">spent ${money(x.cost)}</div><div class="mu">back ${money(x.ret)}</div><div class="mu">less best win ${signed(x.ret-x.max-x.cost)}</div></td>`;
   let h=`<table class="across"><tr><th class="l">Method</th>${types.map(t=>`<th>${t}</th>`).join('')}${types.length>1?'<th class="all">All shown</th>':''}</tr>`;
   for(const m of METHODS){const T=score(races,m.k),used=types.filter(t=>T[t].n);if(!used.length)continue;
     const a=used.reduce((s,t)=>{const x=T[t];return {n:s.n+x.n,hit:s.hit+x.hit,cost:s.cost+x.cost,ret:s.ret+x.ret,max:Math.max(s.max,x.max)}},{n:0,hit:0,cost:0,ret:0,max:0});
-    h+=`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span><b>${m.n}</b></td>${types.map(t=>cell(T[t])).join('')}${types.length>1?cell(a).replace('<td','<td class="all"'):''}</tr>`}
-  return h+'</table><p class="mu">$2 per combination, posted payouts. Big figure = net (back minus spent). &quot;Less best win&quot; = net without that column&#39;s biggest payout. Morning line and handicapper have win, place and show only.</p>';
+    h+=`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span><b>${m.n}</b></td>${types.map(t=>(m.k==='ml'||m.k==='cap')&&EXOTIC[t]?hitCell(overlap(races,m.k,EXOTIC[t])):cell(T[t])).join('')}${types.length>1?cell(a).replace('<td','<td class="all"'):''}</tr>`}
+  return h+'</table><p class="mu">$2 per combination, posted payouts. Big figure = net (back minus spent). &quot;Less best win&quot; = net without that column&#39;s biggest payout. Morning line = the odds the track prints in the program before the races (its own forecast). Program handicapper = the four "Picks" printed on each race page. Neither places exotic bets here, so their exotic boxes show hits only; their All shown box covers win, place and show.</p>';
 }
 const sel=(id,opts,val,label)=>`<label class="mu">${label} <select id="${id}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
 const dogLink=id=>`<a data-dog="${id}">${esc(DOG.get(id)?.name)}</a>`;
@@ -107,53 +134,239 @@ const dogLink=id=>`<a data-dog="${id}">${esc(DOG.get(id)?.name)}</a>`;
 const CAL={open:false,month:null};
 const dayName=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const hasRes=d=>program(d).some(r=>done(r.id));
-function picker(){
+function picker(allowAll){
+  const all=allowAll&&FILT.all;
   const i=DATES.indexOf(S.date),month=CAL.month||S.date.slice(0,7),[y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),len=new Date(y,m,0).getDate();
   let cal='';
   if(CAL.open){cal=`<div class="cal"><div class="m"><button data-cm="-1">◀</button><b>${new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cm="1">▶</button></div><div class="g">${'Su Mo Tu We Th Fr Sa'.split(' ').map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(first)}`;
     for(let n=1;n<=len;n++){const d=month+'-'+String(n).padStart(2,'0');cal+=DATES.includes(d)?`<button data-date="${d}" class="${d===S.date?'on':hasRes(d)?'res':''}">${n}</button>`:`<span>${n}</span>`}
     cal+='</div><div class="k">Boxed days have a program: green = results in, blue = waiting for results.</div></div>'}
-  return `<span class="pick"><button data-step="-1" title="Earlier race day" ${i<=0?'disabled':''}>◀</button>
-  <select id="day">${[...DATES].reverse().map(d=>`<option value="${d}" ${d===S.date?'selected':''}>${dayName(d)} · ${hasRes(d)?'results in':'waiting for results'}</option>`).join('')}</select>
-  <button data-step="1" title="Later race day" ${i>=DATES.length-1?'disabled':''}>▶</button><button data-cal="1" class="${CAL.open?'on':''}">📅 Calendar</button>${cal}</span>`;
+  return `<span class="pick"><button data-step="-1" title="Earlier race day" ${all||i<=0?'disabled':''}>◀</button>
+  <select id="day">${allowAll?`<option value="all" ${all?'selected':''}>All dates (${DATES.length} race days)</option>`:''}${[...DATES].reverse().map(d=>`<option value="${d}" ${!all&&d===S.date?'selected':''}>${dayName(d)} · ${hasRes(d)?'results in':'waiting for results'}</option>`).join('')}</select>
+  <button data-step="1" title="Later race day" ${all||i>=DATES.length-1?'disabled':''}>▶</button><button data-cal="1" class="${CAL.open?'on':''}">📅 Calendar</button>${cal}</span>`;
 }
-function wirePicker(){$('day').onchange=e=>{S.date=e.target.value;S.race=null;CAL.open=false;render()}}
+function wirePicker(){$('day').onchange=e=>{FILT.all=e.target.value==='all';if(!FILT.all)S.date=e.target.value;S.race=null;MORE=60;CAL.open=false;render()}}
 
 // finishing order once results are in (dogs with no known finish follow, by post); post order until then
 const byFinish=rid=>{const f=c=>{const v=finishOf(rid,c.post);return v>0?v:99};return card(rid).sort((a,b)=>f(a)-f(b)||a.post-b.post)};
 
 // ---------- Race day ----------
-const FOLD={score:false};try{FOLD.score=localStorage.getItem('dogFoldScore')==='1'}catch(e){}   // true = closed; remembered on this computer
+const SORT=new Map();
+function sortedCard(rid){const key=SORT.get(rid)||(done(rid)?'finish':'ml'),rank=k=>new Map(forecast(rid,k).map(f=>[f.post,f.rank])),line=rank('ml');
+  let v;if(key==='post')v=c=>c.post;else if(key==='odds')v=c=>c.ml_odds;else if(key==='dog')v=null;else if(key==='finish')v=c=>{const f=finishOf(rid,c.post);return f>0?f:99};else{const m=rank(key);v=c=>m.get(c.post)??99}
+  return card(rid).sort((a,b)=>(v?v(a)-v(b):DOG.get(a.dog_id).name.localeCompare(DOG.get(b.dog_id).name))||(line.get(a.post)-line.get(b.post))||a.post-b.post)}
+const th=(rid,key,label,cls,color)=>{const on=(SORT.get(rid)||(done(rid)?'finish':'ml'))===key;return `<th class="s ${cls||''}" data-sort="${rid}:${key}" title="Sort by this column" style="${color?'color:'+color:''}">${label}${on?' ▲':''}</th>`};
+const FILT={grade:'all',dist:'all',all:false};let MORE=60;
+function filterBar(day){const all=program(),opts=(key,label)=>{const vals=[...new Set(all.map(r=>r[key]))].sort((a,b)=>key==='distance'?a-b:String(a).localeCompare(String(b)));return vals.map(v=>[v,(key==='distance'?v+' yd':'Grade '+v)+' ('+day.filter(r=>r[key]===v).length+' races)'])};
+  return sel('f_grade',[['all','All grades'],...opts('grade')],FILT.grade,'Grade')+sel('f_dist',[['all','All distances'],...opts('distance')],FILT.dist,'Distance')+(FILT.grade!=='all'||FILT.dist!=='all'||FILT.all?'<button id="f_clear">Clear filters</button>':'')}
+const filtered=day=>day.filter(r=>(FILT.grade==='all'||r.grade===FILT.grade)&&(FILT.dist==='all'||r.distance===+FILT.dist));
+const filterWords=(shown,day)=>(FILT.grade!=='all'?' · grade '+FILT.grade:'')+(FILT.dist!=='all'?' · '+FILT.dist+' yd':'')+(shown!==day?' · '+shown+' of '+day+' races':FILT.all?' · '+day+' races':'');
+function lockedNote(date){const days=date?[date]:DATES.filter(d=>program(d).some(r=>done(r.id)));
+  return ['amit','user'].map(k=>{const n=METHODS.find(m=>m.k===k).n,bad=days.filter(d=>!fair(d,k));return n+': '+(!bad.length?'locked before the races':date?'made after the races, so not a fair test':'includes '+bad.join(', ')+', made after the races (not a fair test)')}).join(' · ')}
+const FOLD={score:false,miss:false,setw:true};try{FOLD.setw=localStorage.getItem('dogFold_setw')!=='0';FOLD.score=localStorage.getItem('dogFold_score')==='1';FOLD.miss=localStorage.getItem('dogFold_miss')==='1'}catch(e){}   // true = closed; remembered on this computer
 function vDay(){
-  const rs=program(S.date);
-  let h=`<div class="row">${picker()}${fairTag(S.date)}${WEB?'':`<a href="/report/${S.date}" target="_blank">Full printed report</a>`}</div>`;
-  h+=`<div class="card"><h3 class="fold" data-fold="1" title="Click to open or close">${FOLD.score?'▶':'▼'} How each method did on ${S.date}${FOLD.score?' <span class="mu">(click to open)</span>':''}</h3>${FOLD.score?'':scoreTable(rs,TYPES)}</div>${surprises(rs)}<h2>${rs.length} races</h2><div class="grid">`;
-  for(const r of rs){const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
-    h+=`<div class="card"><div class="row" style="justify-content:space-between;margin:0"><b>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}</b><button data-race="${r.id}">3D view ▸</button></div><table><tr><th>#</th><th class="l">Dog</th><th>Line</th>${METHODS.map(m=>`<th style="color:${m.c}">${m.s}</th>`).join('')}<th>Finish</th></tr>`+
-    byFinish(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post)}</td><td class="l">${dogLink(c.dog_id)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table></div>'}
-  $('main').innerHTML=h+'</div>';wirePicker();
+  const day=FILT.all?program().sort((a,b)=>b.race_date.localeCompare(a.race_date)||a.race_no-b.race_no):program(S.date),rs=filtered(day),when=FILT.all?'all dates':S.date;
+  let h=`<div class="card filters"><b>Filters</b>${picker(true)}${filterBar(day)}${WEB||FILT.all?'':`<a href="/report/${S.date}" target="_blank">Full printed report</a>`}</div>${FILT.all?'':rebetCard(S.date)}`;
+  h+=`<div class="card"><h3 class="fold" data-fold="score" title="Click to open or close">${FOLD.score?'▶':'▼'} How each method did on ${when}${filterWords(rs.length,day.length)}${FOLD.score?' <span class="mu">(click to open)</span>':''}</h3>${FOLD.score?'':scoreTable(rs,TYPES)+'<p class="mu">'+lockedNote(FILT.all?null:S.date)+'</p>'}</div>${surprises(rs)}<h2>${rs.length} race${rs.length===1?'':'s'}${rs.length?(FILT.all?', newest day first':''):' match this filter'}</h2><div class="grid">`;
+  for(const r of rs.slice(0,MORE)){const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
+    h+=`<div class="card" data-pop="${r.id}" title="Double-click for this race’s detail"><div class="row" style="justify-content:space-between;margin:0"><b>${FILT.all?r.race_date+' · ':''}Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}${rebets(r.id).length?' <span class="tag no">re-bet</span>':''}</b><span><button data-detail="${r.id}">Details</button> <button data-race="${r.id}">3D view ▸</button></span></div><table><tr>${th(r.id,'post','#')}${th(r.id,'dog','Dog','l')}${th(r.id,'odds','Line')}${METHODS.map(m=>th(r.id,m.k,m.s,'',m.c)).join('')}${th(r.id,'finish','Finish')}</tr>`+
+    sortedCard(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post)}</td><td class="l">${dogLink(c.dog_id)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table></div>'}
+  $('main').innerHTML=h+'</div>'+(rs.length>MORE?`<div class="row" style="margin-top:10px"><button id="more">Show more races (${rs.length-MORE} left)</button></div>`:'');wirePicker();wireRebet();if($('more'))$('more').onclick=()=>{MORE+=60;const y=scrollY;render();scrollTo(0,y)};
+  $('f_grade').onchange=e=>{FILT.grade=e.target.value;render()};$('f_dist').onchange=e=>{FILT.dist=e.target.value;render()};if($('f_clear'))$('f_clear').onclick=()=>{FILT.grade=FILT.dist='all';FILT.all=false;render()};
+}
+
+// ---------- re-bet and bet history ----------
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const stamp=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'-';
+const lockedAt=(rid,id)=>{const f=(D.fcByRace.get(rid)||[]).find(x=>x.method_id===id);return f?f.created_at:null};
+const legsHtml=(rid,legs)=>cleanLegs(legs).map(l=>l.map(p=>chip(rid,p)).join('')).join(' <b>/</b> ');
+// every version of the Weighted bet on one race, oldest first
+const versions=rid=>{const first=firstId(rid,'user');return first?[first,...rebets(rid)].map((id,i,a)=>({id,label:i?'Re-bet'+(a.length>2?' '+i:''):'First lock',at:lockedAt(rid,id),counts:i===a.length-1,bets:bets(rid,'user',id)})):[]};
+const betSum=l=>l.reduce((s,b)=>({cost:s.cost+b.cost,ret:s.ret+b.ret,hit:s.hit+(b.hit?1:0)}),{cost:0,ret:0,hit:0});
+function versionRows(r,list){return list.map(v=>{const s=betSum(v.bets),run=done(r.id);return `<tr class="k"><td class="l"><b>${v.label}</b>${v.counts?' <span class="tag ok">counts</span>':' <span class="tag">kept, not counted</span>'}<br><span class="mu">${stamp(v.at)}</span></td>${TYPES.map(t=>{const b=v.bets.find(x=>x.type===t);return b?`<td style="${b.hit?'background:#1e9e4a2e':''}">${legsHtml(r.id,b.legs)}<span class="raw">${money(b.cost)}${run?b.hit?' · back '+money(b.ret):' · miss':''}</span></td>`:'<td class="mu">—</td>'}).join('')}<td class="sum">${money(s.cost)}<span class="raw">${run?'net '+signed(s.ret-s.cost):'waiting'}</span></td></tr>`}).join('')}
+const versionHead=`<tr><th class="l">Version</th>${TYPES.map(t=>`<th>${t}</th>`).join('')}<th>Whole race</th></tr>`;
+function versionsCard(r){const v=versions(r.id);return v.length?`<div class="card" style="margin-bottom:10px;overflow:auto"><h3>Weighted: what was actually bet on this race</h3><table class="calc">${versionHead}${versionRows(r,v)}</table></div>`:''}
+// ----- the re-bet panel on Race day -----
+const REBET={open:false,from:null,msg:''};
+const savedSets=()=>((D.methods.find(m=>m.id===100000)||{}).params||{}).sets||{};
+const sameKey=(top,list)=>[top,...list.map(legs=>legs.map(l=>[...l].sort((a,b)=>a-b).join(',')).join(' / '))].join('|');
+function proposal(r){SAVED=savedSets();const w=setFor(r);if(!labField(r,w))return null;const n=labRace(r,w),now=bets(r.id,'user');if(!now.length)return null;
+  const old=now.filter(b=>EXOTIC[b.type]),neu=n.tickets.map(t=>({type:t.type,legs:t.legs,cost:2*t.combos}));
+  const was=sameKey(now[0].legs[0][0],old.map(b=>b.legs)),is=sameKey(n.top,neu.map(b=>b.legs));
+  return {r,box:boxFor(r.distance,r.grade),top:n.top,oldTop:now[0].legs[0][0],old,neu,changed:was!==is,key:is,oldCost:betSum(now).cost,newCost:6+neu.reduce((a,b)=>a+b.cost,0)}}
+const open_=date=>program(date).filter(r=>!done(r.id)&&firstId(r.id,'user'));
+function rebetCard(date){
+  const list=open_(date);if(!list.length||date<today()||program(date).some(r=>done(r.id)))return REBET.msg?`<div class="card" style="margin-top:10px">${REBET.msg}</div>`:'';
+  if(!REBET.open)return REBET.msg?`<div class="card" style="margin-top:10px">${REBET.msg}</div>`:'';
+  let h=`<div class="card" style="margin-top:10px;border-color:#4ad9e6;overflow:auto"><div class="row" style="justify-content:space-between;margin:0"><h3 style="color:#4ad9e6;margin:0">Re-bet the Weighted side · ${dayName(date)}</h3><button data-rb="close">✕ Close</button></div>
+  <div class="row" style="margin-top:8px"><label><b>Which race is next to run?</b> <select id="rb_from"><option value="">choose…</option>${list.map(r=>`<option value="${r.race_no}" ${REBET.from===r.race_no?'selected':''}>Race ${r.race_no}</option>`).join('')}</select></label><span class="mu">The program has no start times, so you tell it. Races before this one are left alone.</span></div>`;
+  if(!REBET.from)return h+'</div>';
+  const P=list.filter(r=>r.race_no>=REBET.from).map(proposal).filter(Boolean),ch=P.filter(p=>p.changed),sum=k=>ch.reduce((a,p)=>a+p[k],0);
+  if(!ch.length)return h+`<p><span class="tag ok">Your saved weights give the same bets as the ones locked now, for all ${P.length} races from race ${REBET.from}. Nothing to re-bet.</span></p><p class="mu">To change something: Weight lab, move the sliders, press Set weight, then come back here.</p></div>`;
+  const line=(r,top,l)=>`<div>W/P/S ${chip(r.id,top)}</div>`+l.map(b=>`<div><span class="mu" style="display:inline-block;width:76px">${b.type}</span>${legsHtml(r.id,b.legs)} <span class="mu">${money(b.cost)}</span></div>`).join('');
+  h+=`<table class="calc"><tr><th class="l">Race</th><th class="l">Bet locked now</th><th class="l">New bet from your saved weights</th></tr>${ch.map(p=>`<tr class="k"><td class="l"><b>${p.r.race_no}</b><span class="raw">${p.r.distance} yd ${esc(p.r.grade)} · box ${p.box.replace('|',' ')}</span><span class="raw">cost ${money(p.oldCost)} → <b style="color:var(--tx)">${money(p.newCost)}</b></span></td><td class="l" style="line-height:1.8;white-space:normal;width:44%;vertical-align:top">${line(p.r,p.oldTop,p.old)}</td><td class="l" style="line-height:1.8;white-space:normal;width:44%;vertical-align:top">${line(p.r,p.top,p.neu)}</td></tr>`).join('')}<tr class="k"><td class="l"><b>Total</b></td><td class="l">${money(sum('oldCost'))}</td><td class="l sum">${money(sum('newCost'))}</td></tr></table>
+  <p class="mu">${P.length-ch.length} other race${P.length-ch.length===1?'':'s'} from race ${REBET.from} keep the same bet. New bets use your saved weights and every past race on file now, including any added since the first lock. The Amit method is not changed.</p>
+  <div class="row" style="margin:0"><button data-rb="lock" class="on">Lock the new bets for ${ch.length} race${ch.length===1?'':'s'}</button><span id="rb_msg">${REBET.msg}</span></div></div>`;
+  return h}
+function wireRebet(){if($('rb_from'))$('rb_from').onchange=e=>{REBET.from=+e.target.value||null;REBET.msg='';keep()};
+  document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{const a=b.dataset.rb;if(a==='lock')return lockRebet(b);REBET.open=false;REBET.from=null;REBET.msg='';keep()})}
+const keep=()=>{const y=scrollY;render();scrollTo(0,y)};
+async function lockRebet(btn){const date=S.date,list=open_(date).filter(r=>r.race_no>=REBET.from).map(proposal).filter(p=>p&&p.changed);
+  if(!confirm('Lock new bets for race '+list.map(p=>p.r.race_no).join(', ')+'?\n\nOnly do this if race '+REBET.from+' has not run yet. The first bets are kept, but these new ones will be the ones that count.'))return;
+  const req={date,from:REBET.from,expect:Object.fromEntries(list.map(p=>[p.r.race_no,p.key]))},say=h=>{REBET.msg=h;const m=$('rb_msg');if(m)m.innerHTML=h};
+  btn.disabled=true;say('Sending…');
+  const finish=async(ok,log)=>{if(ok){await load(true);REBET.open=false}REBET.msg=`<span class="${ok?'pos':'neg'}">${ok?'Re-bet locked. ':''}${log.map(esc).join(' · ')}</span>`;if(view==='day')keep()};
+  try{
+    if(!WEB){await post('/api/rebet',JSON.stringify(req));const t=setInterval(async()=>{const j=await (await fetch('/api/job')).json();if(j.running)return say(j.log.map(esc).join('<br>'));clearInterval(t);finish(j.ok,j.log)},1200);return}
+    const {data,error}=await sb.from('dog_inbox').insert({kind:'rebet',filename:'Re-bet '+date+' from race '+req.from,content:btoa(JSON.stringify(req))}).select('id').single();if(error)throw new Error(/kind_check/.test(error.message)?'The database is not ready for re-bets yet: run the re-bet SQL script once.':error.message);
+    say('Sent. Waiting for the home computer…');let n=0;const t=setInterval(async()=>{const {data:x}=await sb.from('dog_inbox').select('status,log').eq('id',data.id).single();if(x&&(x.status==='done'||x.status==='error')){clearInterval(t);finish(x.status==='done',x.log||[])}else if(++n>100){clearInterval(t);say('<span class="neg">The home computer has not answered. It must be on with Dog Lab running. After 10 minutes this request is dropped.</span>')}},6000);
+  }catch(e){btn.disabled=false;say('<span class="neg">'+esc(e.message)+'</span>')}}
+// the header button: opens the panel on the chosen day, or on the newest day that has not run
+const canRebet=d=>d>=today()&&!program(d).some(r=>done(r.id))&&open_(d).length>0;
+function headRebet(){const b=$('rebet'),d=D&&(canRebet(S.date)?S.date:[...DATES].reverse().find(canRebet));b.disabled=!d;b.classList.toggle('on',REBET.open&&view==='day');
+  b.title=d?'Bet the races that have not run yet again with your saved weights ('+dayName(d)+'). The first bet is kept.':'No day is waiting to run, so there is nothing to re-bet.';
+  b.onclick=()=>{if(REBET.open&&view==='day')REBET.open=false;else{REBET.open=true;view='day';S.date=d;S.race=null;FILT.all=false}REBET.from=null;REBET.msg='';render();scrollTo(0,0)}}
+// ----- the Bet history tab -----
+const HF={date:'all',dist:'all',grade:'all'};
+function totals(races,k,pick){const T=Object.fromEntries(TYPES.map(t=>[t,{n:0,hit:0,cost:0,ret:0,max:0}]));for(const r of races){if(!done(r.id))continue;const id=pick(r.id);if(!id)continue;for(const b of bets(r.id,k,id)){const x=T[b.type];x.n++;x.hit+=b.hit?1:0;x.cost+=b.cost;x.ret+=b.ret;x.max=Math.max(x.max,b.ret)}}return T}
+function vHist(){
+  const P=program(),grades=[...new Set(P.map(r=>r.grade))].sort(),dists=[...new Set(P.map(r=>r.distance))].sort((a,b)=>a-b);
+  const rs=P.filter(r=>(HF.date==='all'||r.race_date===HF.date)&&(HF.dist==='all'||r.distance===+HF.dist)&&(HF.grade==='all'||r.grade===HF.grade)),fin=rs.filter(r=>done(r.id)),reb=rs.filter(r=>rebets(r.id).length);
+  const block=(title,color,T)=>`<h3 style="color:${color}">${title}</h3>${resultTable(T)}`;
+  let h=`<div class="card filters"><b>Filters</b>${sel('h_date',[['all','All dates'],...[...DATES].reverse().map(d=>[d,dayName(d)])],HF.date,'Date')}${sel('h_dist',[['all','All distances'],...dists.map(d=>[d,d+' yd'])],HF.dist,'Yards')}${sel('h_grade',[['all','All grades'],...grades.map(g=>[g,'Grade '+g])],HF.grade,'Grade')}<span class="mu">${fin.length} races with results · ${reb.length} re-bet race${reb.length===1?'':'s'}</span></div>`;
+  h+=`<div class="card" style="overflow:auto">${fin.length?block('Weighted, as it counts (re-bets in place of the first bet)','#4ad9e6',totals(fin,'user',id=>methodId(id,'user')))+(fin.some(r=>rebets(r.id).length)?block('Weighted, if you had never re-bet (first locks only)','#9aa6bd',totals(fin,'user',id=>firstId(id,'user'))):'<p class="mu">No re-bet race has results yet, so first locks and counted bets are the same.</p>')+block('Amit method','#c78bff',totals(fin,'amit',id=>methodId(id,'amit')))+'<p class="mu">'+lockedNote(HF.date==='all'?null:HF.date)+'</p>':'<p class="mu">No results yet for these races.</p>'}</div>`;
+  const events=[...new Set(reb.flatMap(r=>rebets(r.id)))].sort((a,b)=>b-a);
+  h+=`<h2>Re-bets</h2>`+(events.length?events.map(id=>{const m=D.method.get(id),list=reb.filter(r=>rebets(r.id).includes(id));let a=0,b=0,ca=0,cb=0,run=0;
+    const body=list.map(r=>{const all=versions(r.id),i=all.findIndex(v=>v.id===id),pair=[all[i-1],all[i]],x=betSum(pair[0].bets),y=betSum(pair[1].bets);ca+=x.cost;cb+=y.cost;if(done(r.id)){run++;a+=x.ret-x.cost;b+=y.ret-y.cost}return `<h3>${r.race_date} race ${r.race_no} · ${r.distance} yd ${esc(r.grade)}</h3><table class="calc">${versionHead}${versionRows(r,pair)}</table>`}).join('');
+    return `<details class="card" style="margin-bottom:8px;overflow:auto"><summary><b>Re-bet locked ${stamp(m.created_at)}</b> · ${esc(m.params.date)} from race ${m.params.from} · ${list.length} race${list.length===1?'':'s'} · cost ${money(ca)} → ${money(cb)}${run?' · net before '+signed(a)+', after '+signed(b)+' ('+(b>a?'re-bet better by '+money(b-a):b<a?'re-bet worse by '+money(a-b):'no difference')+', '+run+' run)':' · waiting for results'}</summary>${body}</details>`}).join(''):'<p class="mu">No re-bets yet. On Race day, for a day that has not run, press Re-bet races with my saved weights.</p>');
+  const log=[...(((D.methods.find(m=>m.id===100000)||{}).params||{}).history||[])].filter(x=>x.key!=='seed').reverse().slice(0,60),base=BASE(),words=w=>w==='defaults'||!w?'back to the default numbers':ALL.concat([['amit','Amit’s percentages on'],['share','Morning line share']]).filter(([k])=>w[k]!==undefined&&w[k]!==base[k]).map(([k,n])=>k==='amit'?n:n+' '+w[k]).join(', ')||'the default numbers';
+  h+=`<h2>Set weight history</h2><div class="card" style="overflow:auto">${log.length?`<table class="calc"><tr><th class="l">When</th><th class="l">Box</th><th class="l">Numbers that differ from the default</th></tr>${log.map(x=>`<tr class="k"><td class="l">${stamp(x.at)}</td><td class="l">${esc(keyWords(x.key))}</td><td class="l" style="white-space:normal">${esc(words(x.w))}</td></tr>`).join('')}</table>`:'<p class="mu">Nothing saved yet.</p>'}</div>`;
+  $('main').innerHTML=h;for(const k of ['date','dist','grade'])$('h_'+k).onchange=e=>{HF[k]=e.target.value;render()};
 }
 
 // ---------- what happened ----------
 const TROUBLE=/fell|bore out|reckless|rough|muzzle|bump|stumbl|collid|squeez|clip|block|check|interfer|pulled up|ran over/i;
 const chartOf=rid=>(D.runsByRace.get(rid)||[]).filter(x=>String(x.source).startsWith('results ')).sort((a,b)=>a.finish-b.finish);
-function picksOf(rid,dog,odds,best){const t=['amit','user'].filter(k=>forecast(rid,k)[0]?.dog_id===dog).map(k=>`<span class="tag" style="border-color:${METHODS.find(m=>m.k===k).c}">${k==='amit'?'my top pick':'your top pick'}</span>`);if(odds===best)t.push('<span class="tag" style="border-color:#ffd23a">crowd favorite</span>');return t.join(' ')}
+function picksOf(rid,dog,odds,best){const t=['amit','user'].filter(k=>forecast(rid,k)[0]?.dog_id===dog).map(k=>`<span class="tag" style="border-color:${METHODS.find(m=>m.k===k).c}">${k==='amit'?'Amit top pick':'Weighted top pick'}</span>`);if(odds===best)t.push('<span class="tag" style="border-color:#ffd23a">crowd favorite</span>');return t.join(' ')}
 function happened(r){const L=chartOf(r.id);if(!L.length)return done(r.id)?'<div class="card" style="margin-bottom:10px"><span class="mu">The detailed chart for this race has not been given yet (only the top four are on file).</span></div>':'';
   const best=Math.min(...L.map(x=>x.odds));
   return `<div class="card" style="margin-bottom:10px"><h3>What happened (the track's chart)</h3><table><tr><th>Finish</th><th class="l">Dog</th><th class="l">Picked by</th><th>Final odds</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Behind / ahead</th><th>Time</th><th class="l">Track comment</th></tr>${L.map(x=>`<tr class="k"><td class="${x.finish<=4?'f'+x.finish:''}">${x.finish}</td><td class="l">${x.post} ${dogLink(x.dog_id)}</td><td class="l">${picksOf(r.id,x.dog_id,x.odds,best)}</td><td>${f2(x.odds)}</td><td>${esc(x.c1)}</td><td>${esc(x.c2)}</td><td>${esc(x.c3)}</td><td>${esc(x.margin)}</td><td>${f2(x.her_time)}</td><td class="l" style="${TROUBLE.test(x.comment)?'color:#ffc21a;font-weight:600':''}">${TROUBLE.test(x.comment)?'⚠ ':''}${esc(x.comment)}</td></tr>`).join('')}</table></div>`}
 function surprises(rs){const out=[];for(const r of rs){const L=chartOf(r.id);if(!L.length)continue;const best=Math.min(...L.map(x=>x.odds));
     for(const x of L){const p=picksOf(r.id,x.dog_id,x.odds,best),bad=TROUBLE.test(x.comment);if(p&&(x.finish>=5||bad&&x.finish>3))out.push({r,x,p,bad})}}
   if(!out.length)return'';
-  return `<div class="card" style="margin-top:10px"><h3>Picks and favorites that did not show up (finished 5th or worse)</h3><table><tr><th class="l">Race</th><th class="l">Dog</th><th class="l">Picked by</th><th>Odds</th><th>1st corner</th><th>Finish</th><th class="l">Track comment</th></tr>${out.map(o=>`<tr class="k"><td class="l"><a data-race="${o.r.id}">Race ${o.r.race_no}</a></td><td class="l">${dogLink(o.x.dog_id)}</td><td class="l">${o.p}</td><td>${f2(o.x.odds)}</td><td>${esc(o.x.c2)}</td><td>${o.x.finish}</td><td class="l" style="${o.bad?'color:#ffc21a;font-weight:600':''}">${o.bad?'⚠ ':''}${esc(o.x.comment)}</td></tr>`).join('')}</table></div>`}
+  return `<div class="card" style="margin-top:10px"><h3 class="fold" data-fold="miss" title="Click to open or close">${FOLD.miss?'▶':'▼'} Picks and favorites that did not show up (finished 5th or worse) · ${out.length}${FOLD.miss?' <span class="mu">(click to open)</span>':''}</h3><table style="${FOLD.miss?'display:none':''}"><tr><th class="l">Race</th><th class="l">Dog</th><th class="l">Picked by</th><th>Odds</th><th>1st corner</th><th>Finish</th><th class="l">Track comment</th></tr>${out.map(o=>`<tr class="k"><td class="l"><a data-race="${o.r.id}">${FILT.all?o.r.race_date+' · ':''}Race ${o.r.race_no}</a></td><td class="l">${dogLink(o.x.dog_id)}</td><td class="l">${o.p}</td><td>${f2(o.x.odds)}</td><td>${esc(o.x.c2)}</td><td>${o.x.finish}</td><td class="l" style="${o.bad?'color:#ffc21a;font-weight:600':''}">${o.bad?'⚠ ':''}${esc(o.x.comment)}</td></tr>`).join('')}</table></div>`}
+
+// ---------- one race, opened over the page ----------
+let POP=null;
+const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
+let POPTAB='sum';
+function openRace(id){if(POP===null)POPTAB='sum';POP=id;drawPop();$('pop').scrollTop=0}
+function closePop(){POP=null;$('pop').style.display='none';tip(null)}
+// every pick the method made, in its order (1st choice on the left), colored by where the dog finished
+const picksLine=(rid,k)=>`<div class="picks">${forecast(rid,k).map((f,i)=>{const v=finishOf(rid,f.post);return `<span title="Pick ${i+1}${v>0?', finished '+nth(v):''}">${chip(rid,f.post)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div>`;
+// ---------- the calculations, laid out ----------
+const AMITF={wz:['Recent times','Its usable past times against the average for that distance, newest counting most'],last:['Last time','The most recent usable time'],best3:['Best of last 3','Its fastest of the last three'],wLag:['Gap behind winner','How far behind the winner its times have been'],wFin:['Finish positions','Where it has been finishing'],classMove:['Class move','Today’s grade against the grades it has been running'],classAbs:['Class level','How strong today’s grade is'],early:['Early speed','Position at the first recorded call in recent races'],rail:['Rail post','Bonus for posts 1 and 2'],outer:['Outer post','Bonus for posts 7 and 8']};
+const plus=v=>(v>=0?'+':'')+v.toFixed(2);
+function blendOf(r,f){const ml=forecast(r.id,'ml'),m=new Map(ml.map(x=>[x.post,x.p]));return new Map(f.map(x=>[x.post,.5*x.p+.5*m.get(x.post)]))}
+const userTag=f=>`<p><span class="tag no">Exotic tickets here were built by Amit’s rule, mixed ${f[0].w&&f[0].w.amit?f[0].w.share:50}% with the morning line. ${f[0].w&&f[0].w.amit?'You chose it for this box.':'I added that on my own for these days.'}</span></p>`;
+function ticketsTable(r,k,f){
+  if(k==='user'&&f[0].w&&f[0].w.p1!==undefined&&!f[0].w.amit){const w=f[0].w;return `<div class="card" style="margin-top:10px"><h3>Step: building the tickets, from your points only</h3><p class="mu">A dog can fill a spot when its points are within ${w.p1}% (1st), ${w.p2}% (2nd), ${w.p3}% (3rd) and ${w.p4}% (4th) of the top dog’s points. If too few qualify, the next dog by points is added.</p><table class="calc"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Result</th></tr>${bets(r.id,k).filter(b=>EXOTIC[b.type]).map(b=>`<tr class="k"><td class="l">${b.type}</td><td class="l">${cleanLegs(b.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${betMath(b.cost)}</td><td>${!b.done?'waiting':b.hit?'<span class="pos">hit, back '+money(b.ret)+'</span>':'<span class="neg">miss</span>'}</td></tr>`).join('')}</table></div>`}
+  const bl=blendOf(r,f),order=[...f].sort((a,b)=>bl.get(b.post)-bl.get(a.post)),ml=new Map(forecast(r.id,'ml').map(x=>[x.post,x.p])),id=methodId(r.id,k);
+  const tk=(D.tkByRace.get(r.id)||[]).filter(t=>t.method_id===id&&t.bet_type.startsWith('POSITION '));
+  return `<div class="card" style="margin-top:10px"><h3>Step: building the tickets</h3>${k==='user'?userTag(f):''}<p class="mu">Each dog's chance used for tickets is half this method's win chance and half the morning line's. Dogs are ordered by that blend, so a ticket can lead with a different dog than the method's number 1. For each bet type I try different sizes for each spot and keep the one with the best expected return among tickets that hit often enough (at least 12% perfecta, 8% trifecta, 4% superfecta, within a size limit). The track's cut is assumed, not verified: 19% perfecta, 25% trifecta and superfecta.</p>
+  <table class="calc"><tr><th>Ticket order</th><th class="l">Dog</th><th>Method win %</th><th>Morning line %</th><th>Blend %</th></tr>${order.map((x,i)=>`<tr class="k"><td>${i+1}</td><td class="l">${chip(r.id,x.post)} ${dogLink(x.dog_id)}</td><td>${(100*x.p).toFixed(1)}%</td><td>${(100*ml.get(x.post)).toFixed(1)}%</td><td class="sum">${(100*bl.get(x.post)).toFixed(1)}%</td></tr>`).join('')}</table>
+  <table class="calc" style="margin-top:8px"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Chance it hits</th><th>Expected back per $1</th><th>Result</th></tr>${bets(r.id,k).filter(b=>EXOTIC[b.type]).map(b=>{const t=tk.find(x=>x.bet_type==='POSITION '+b.type.toUpperCase());const er=t&&/exp return ([\d.]+)/.exec(t.note);return `<tr class="k"><td class="l">${b.type}</td><td class="l">${cleanLegs(b.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${betMath(b.cost)}</td><td>${t&&t.prob!=null?(100*t.prob).toFixed(1)+'%':'-'}</td><td>${er?er[1]:'-'}</td><td>${!b.done?'waiting':b.hit?'<span class="pos">hit, back '+money(b.ret)+'</span>':'<span class="neg">miss</span>'}</td></tr>`}).join('')}</table></div>`}
+function pastLines(r,f,mark){return `<div class="card" style="margin-top:10px"><h3>The past races behind each dog</h3>${f.map(x=>{const h=raced(x.dog_id,r.race_date,r.id);return `<details><summary>${x.rank}. ${x.post} ${esc(DOG.get(x.dog_id).name)} · ${h.length} past races on file</summary><table class="calc"><tr><th class="l">Date</th><th>Yards</th><th>Grade</th><th>Post</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Finish</th><th>Time</th><th class="l">Comment</th></tr>${h.map(l=>`<tr class="k"><td class="l">${l.r.race_date||'recent'}</td><td>${l.r.distance}</td><td>${esc(l.r.grade)}</td><td>${l.post}</td><td>${esc(l.c1)}</td><td>${esc(l.c2)}</td><td>${esc(l.c3)}</td><td>${esc(l.finish)}</td><td>${f2(l.her_time)}</td><td class="l">${esc(l.comment)}${mark&&l.trouble?' <span class="tag no">time left out: trouble</span>':''}</td></tr>`).join('')}</table></details>`}).join('')}</div>`}
+function explainAmit(r){const f=forecast(r.id,'amit');if(!f.length)return'<p>No Amit forecast for this race.</p>';const m=D.method.get(methodId(r.id,'amit')),p=m.params,ml=new Map(forecast(r.id,'ml').map(x=>[x.post,x.p]));
+  return `<div class="card"><h3>How the Amit method works</h3><ol class="how"><li>Every dog starts at the same level: <b>${plus(p.w[0])}</b>.</li><li>Ten things about its past races and today's race each add or take away. The weights were fitted on <b>${p.nsamples}</b> past races, by how well each predicted finishing time.</li><li>The total is the dog's expected speed. <b>0</b> is average for the distance; <b>+1</b> is one typical spread faster.</li><li>The race is then run <b>${(p.nsim||100000).toLocaleString()}</b> times, each dog varying by about its uncertainty. How often it wins is its win chance, and the order is ranked by that.</li></ol></div>
+  <div class="card" style="margin-top:10px;overflow:auto"><h3>Step: each dog's score, piece by piece</h3><table class="calc"><tr><th>Rank</th><th class="l">Dog</th><th>Start</th>${p.features.map((k,i)=>`<th title="${AMITF[k][1]}">${AMITF[k][0]}<span class="raw">weight ${plus(p.w[i+1])}</span></th>`).join('')}<th>Score</th><th>± </th><th>Win %</th><th>Top 3 %</th><th>Avg place</th><th>Line %</th><th>Usable races</th><th>Finished</th></tr>
+  ${f.map(x=>`<tr class="k"><td>${x.rank}</td><td class="l">${chip(r.id,x.post)} ${dogLink(x.dog_id)}</td><td>${plus(p.w[0])}</td>${p.features.map(k=>{const v=x.parts[k]||0;return `<td class="${v>.004?'pos':v<-.004?'neg':'mu'}">${plus(v)}</td>`}).join('')}<td class="sum">${plus(x.score)}</td><td>${f2(x.sd)}</td><td class="sum">${(100*x.p).toFixed(1)}%</td><td>${x.pTop3!=null?Math.round(100*x.pTop3)+'%':'-'}</td><td>${f1(x.avgPlace)}</td><td>${Math.round(100*ml.get(x.post))}%</td><td>${x.n??'-'}</td><td>${finishOf(r.id,x.post)??'-'}</td></tr>`).join('')}</table>
+  <p class="mu">${p.features.map(k=>'<b>'+AMITF[k][0]+'</b>: '+AMITF[k][1]).join(' · ')}</p></div>
+  <div class="card" style="margin-top:10px"><h3>Why this order, in words (saved when the pick was locked)</h3><table class="calc">${f.map(x=>`<tr class="k"><td>${x.rank}</td><td class="l">${chip(r.id,x.post)} ${esc(DOG.get(x.dog_id).name)}</td><td class="l" style="white-space:normal">${esc(x.why)}</td></tr>`).join('')}</table></div>`+ticketsTable(r,'amit',f)+pastLines(r,f,true)}
+const TRW=['trouble','check','bump','fall','slow','never in','ran out','back throughout','wide','squeezed','clipped','stumble','checked','collide','broke slow','no factor','lost ground','faded'];
+const LAD=['AAA','AA','A','B','C','D','M'];
+const gradeRank=g=>{g=(g||'').toUpperCase().trim();if(!g)return 5;if(g[0]==='S'&&g.length>1)g=g.slice(1);if(g[0]==='T'&&g.length>1){const b=g.slice(1),i=LAD.indexOf(b);g=i>=0&&i<6?LAD[i+1]:b}const i=LAD.indexOf(g);return i>=0?i+1:4};
+function rawStats(r,x,v2,RW,maxr){const T=r.distance,ls=raced(x.dog_id,r.race_date,r.id).filter(l=>l.r.grade!=null&&l.her_time!=null).slice(0,maxr||20).map(l=>{const s=l.r.distance<=340,fc=v2?l.c2:l.c1,fin=l.finish,adv=fc==null&&s?null:s?(fc!=null&&fin!=null?fc-fin:null):(l.c2!=null&&fin!=null?l.c2-fin:null);let spd=l.her_time,nfc=fc,nf=fin;if(l.r.distance!==T){spd=l.her_time*(T/l.r.distance);if(T===330&&l.r.distance===548){nf=fc;spd=l.her_time*(330/548)}}return {post:l.post,nfc,spd,nf,adv,gr:gradeRank(l.r.grade),tr:TRW.some(w=>(l.comment||'').toLowerCase().includes(w))}});
+  const g=(a,b,k)=>avg(ls.slice(a,b).map(l=>l[k])),rec=k=>{let t=0,w=0;[[g(0,3,k),RW.r3],[g(3,6,k),RW.r6],[g(6,99,k),RW.rAll]].forEach(([v,wt])=>{if(v!=null){t+=v*wt;w+=wt}});return w?t/w:null};
+  const l6=ls.slice(0,6),tg=gradeRank(r.grade),pr=ls.filter(l=>l.post!=null&&Math.abs(l.post-x.post)<=1);
+  return {n:ls.length,fc:rec('nfc'),spd:rec('spd'),fin:rec('nf'),adv:rec('adv'),post:avg(pr.map(l=>l.nf)),postN:pr.length,down:l6.filter(l=>l.gr<tg).length,up:l6.filter(l=>l.gr>tg).length,l6:l6.length,tr:l6.filter(l=>l.tr).length}}
+function explainWeighted(r){const f=forecast(r.id,'user');if(!f.length)return'<p>No weighted forecast for this race.</p>';const m=D.method.get(methodId(r.id,'user')),p=m.params,W={...p.W,...(f[0].w||{})},v2=m.name!=='scorecard_v1',ml=new Map(forecast(r.id,'ml').map(x=>[x.post,x.p]));
+  const raw=new Map(f.map(x=>[x.post,rawStats(r,x,v2,f[0].w&&f[0].w.r3!=null?{r3:f[0].w.r3/100,r6:f[0].w.r6/100,rAll:f[0].w.rold/100}:p.RW,f[0].w&&f[0].w.maxr)]));
+  const col=(k,max,x,txt)=>{const v=x.parts[k]||0;return `<td>${v.toFixed(1)}<span class="raw">${txt}</span></td>`};
+  const breakName=v2?'1st corner':'out of the box';
+  return `<div class="card"><h3>How the Weighted method works</h3><ol class="how"><li>Your weights: Break ${W.fc}, Speed ${W.spd}, Finish ${W.fin}, Advance ${W.adv}, Grade ${W.grade}, Post history ${W.post}, Trend ${W.trend}, Trouble −${W.trouble}.</li><li>Past races count by age: last 3 at <b>${f[0].w&&f[0].w.r3!=null?f[0].w.r3:p.RW.r3*100}%</b>, races 4 to 6 at <b>${f[0].w&&f[0].w.r6!=null?f[0].w.r6:p.RW.r6*100}%</b>, older at <b>${f[0].w&&f[0].w.rold!=null?f[0].w.rold:p.RW.rAll*100}%</b>, up to ${f[0].w&&f[0].w.maxr||20} races.</li><li>For break, speed, finish, advance and post history, the best dog in this race gets full points, the worst gets 0, and the rest fall in between.</li><li>Grade: races in harder grades than today add (times ${p.DOWN}), easier ones subtract (times ${p.UP}), over the last 6, kept within ±${W.grade}.</li><li>Trouble takes up to ${W.trouble} points; 3 troubled races in the last 6 takes them all. If the top dog has been fading, some points come off.</li><li>The points total (0 to 100) becomes a win chance by sharing exp(points ÷ ${p.T}) across the eight dogs.</li></ol>
+  <p class="mu">This day was bet with break = <b>${breakName}</b>${v2?' (your corrected definition)':' (the first version, before your correction to the first corner)'}.</p></div>
+  <div class="card" style="margin-top:10px;overflow:auto"><h3>Step: each dog's points, with the numbers behind them</h3><table class="calc"><tr><th>Rank</th><th class="l">Dog</th><th>Break /${W.fc}</th><th>Speed /${W.spd}</th><th>Finish /${W.fin}</th><th>Advance /${W.adv}</th><th>Grade /±${W.grade}</th><th>Post history /${W.post}</th><th>Trouble</th>${f[0].parts.line!==undefined?'<th>Morning line</th><th>Handicapper</th>':''}<th>Fade</th><th>Total</th><th>Win %</th><th>Line %</th><th>Races used</th><th>Finished</th></tr>
+  ${f.map(x=>{const s=raw.get(x.post);return `<tr class="k"><td>${x.rank}</td><td class="l">${chip(r.id,x.post)} ${dogLink(x.dog_id)}</td>${col('fc',W.fc,x,'avg '+f1(s.fc))}${col('spd',W.spd,x,s.spd==null?'-':s.spd.toFixed(2)+' s')}${col('fin',W.fin,x,'avg '+f1(s.fin))}${col('adv',W.adv,x,s.adv==null?'-':(s.adv>=0?'gains ':'loses ')+Math.abs(s.adv).toFixed(1))}${col('grade',W.grade,x,s.down+' harder, '+s.up+' easier of '+s.l6)}${col('post',W.post,x,s.postN?'avg '+f1(s.post)+' in '+s.postN:'no history: half')}${col('trouble',W.trouble,x,s.tr+' of '+s.l6)}${x.parts.line!==undefined?`<td>${x.parts.line.toFixed(1)}</td><td>${(x.parts.capper||0).toFixed(1)}</td>`:''}<td>${x.parts.fade?x.parts.fade.toFixed(1):'-'}</td><td class="sum">${x.score.toFixed(1)}</td><td class="sum">${(100*x.p).toFixed(1)}%</td><td>${Math.round(100*ml.get(x.post))}%</td><td>${s.n}</td><td>${finishOf(r.id,x.post)??'-'}</td></tr>`}).join('')}</table>
+  <p class="mu">Large figure = points earned. Small figure under it = what the dog actually did. Lower is better for break, finish, speed in seconds and post history; higher is better for advance.</p></div>`+ticketsTable(r,'user',f)+pastLines(r,f,false)}
+
+// one race by itself: the Weighted bets with the spot percentages beside the bets with Amit's forecasted percentages
+let POPSHARE=null;const POPFOLD={norm:false,spec:false};try{POPFOLD.norm=localStorage.getItem('dogPop_norm')==='1';POPFOLD.spec=localStorage.getItem('dogPop_spec')==='1'}catch(e){}
+function compareBody(r){SAVED=((D.methods.find(m=>m.id===100000)||{}).params||{}).sets||{};
+  const box=setFor(r),share=POPSHARE??box.share,A={...box,amit:0},B={...box,amit:1,share};if(!labField(r,A))return'<p class="mu">No weighted forecast for this race.</p>';
+  const rank=labRank(r,A),ta=labTickets(rank,A),tb=amitTickets(rank,B),mix=new Map(amitChances(rank,B).map(q=>[q.x.d.post,q])),res=[...(D.resByRace.get(r.id)||[])].sort((a,b)=>a.finish-b.finish),order=res.map(x=>x.post),pays=D.payByRace.get(r.id)||[],isDone=res.length>0,top=rank[0].s||1;
+  const nm=p=>DOG.get(card(r.id).find(c=>c.post===p).dog_id).name,sum={a:[0,0],b:[0,0]};
+  // three lines per bet, on top of each other: Amit method, Weighted, Weighted + Amit; normal and special bets in groups that open and close
+  const WHO=[['A','Amit method','#c78bff'],['W','Weighted','#4ad9e6'],['B','Weighted + Amit','#ffa94d']],own=bets(r.id,'amit'),entries={};
+  ['Win','Place','Show'].forEach((t,i)=>{const x=res.find(y=>y.post===rank[0].d.post),hit=!!x&&x.finish<=i+1,w={legs:[[rank[0].d.post]],cost:2,ret:hit?x[t.toLowerCase()+'_pay']||0:0,hit,paid:true};entries[t]={A:own.find(k=>k.type===t),W:w,B:w}});
+  ['Perfecta','Trifecta','Superfecta'].forEach((t,i)=>{const a=ta[i],b=tb[i],p=pays.find(y=>y.bet_type===a.code),skip=isDone&&!p,mk=k=>{const hit=!!p&&k.legs.every((l,j)=>l.includes(order[j]));return {legs:k.legs,cost:skip?0:2*k.combos,ret:hit?p.amount:0,hit,paid:!skip}},o=own.find(k=>k.type===t);
+    entries[t]={A:o?{...o,paid:true}:null,W:mk(a),B:mk(b)}});
+  const names=['1st','2nd','3rd','4th'],diffs=(x,y,sign)=>x.legs.map((l,j)=>{const m=l.filter(d=>!y.legs[j].includes(d));return m.length?names[j]+' '+m.map(d=>sign+'#'+d).join(' '):''}).filter(Boolean);
+  const total=(types,k)=>types.reduce((s,t)=>{const e=entries[t][k];if(e&&e.paid!==false){s.n++;s.cost+=e.cost;s.ret+=e.ret;s.hit+=e.hit?1:0}return s},{n:0,cost:0,ret:0,hit:0});
+  const sumRows=(types,label)=>WHO.map(([k,n,c],i)=>{const x=total(types,k);return `<tr class="tot ${k}">${i?'':`<td class="l bet" rowspan="3">${label}</td>`}<td class="l tk"><span class="who" style="color:${c};margin:0">${n}</span> <span class="mu">${isDone?x.hit+' of '+x.n+' bets hit':x.n+' bets'}</span></td><td>${money(x.cost)}</td><td>${isDone?'back '+money(x.ret)+' · net '+signed(x.ret-x.cost):'waiting'}</td></tr>`}).join('');
+  const group=(key,title,types)=>{const closed=POPFOLD[key];let h=`<tr class="grp" data-pf="${key}" title="Click to open or close"><td class="l" colspan="4">${closed?'▶':'▼'} ${title}${closed?' <span class="mu">(click for the tickets)</span>':''}</td></tr>`;
+    if(!closed)for(const t of types)h+=WHO.map(([k,n,c],i)=>{const e=entries[t][k],head=i?'':`<td class="l bet" rowspan="3">${t}</td>`;if(!e)return `<tr class="${k}">${head}<td class="l tk"><span class="who" style="color:${c};margin:0">(${n})</span> <span class="mu">no bet</span></td><td>-</td><td>-</td></tr>`;
+      let note='';if(k==='B'&&EXOTIC[t]){const w=entries[t].W,add=diffs(e,w,'+'),gone=diffs(w,e,'−');note=(add.length?'<span class="pos">adds '+add.join(', ')+'</span> ':'')+(gone.length?'<span class="neg">drops '+gone.join(', ')+'</span>':'')}
+      return `<tr class="${k}">${head}<td class="l tk">${cleanLegs(e.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' <b>/</b> ')} <span class="who" style="color:${c}">(${n})</span>${note?'<div class="chg">than Weighted: '+note+'</div>':''}</td><td>${betMath(e.cost)}</td><td style="${e.hit?'background:#1e9e4a2e':''}">${!isDone?'waiting':e.paid===false?'not paid':e.hit?'<span class="pos">back '+money(e.ret)+'</span>':'<span class="neg">miss</span>'}</td></tr>`}).join('');
+    return h+sumRows(types,title.split(':')[0]+' total')};
+  const picks=(n,c,list)=>`<div class="row" style="margin:0 18px 0 0;gap:6px"><b style="color:${c};min-width:112px">${n}</b><div class="picks" style="margin:0">${list.map(p=>{const v=finishOf(r.id,p);return `<span>${chip(r.id,p)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div></div>`;
+  const rows=group('norm','Normal bets: win, place, show',['Win','Place','Show'])+group('spec','Special bets: perfecta, trifecta, superfecta',['Perfecta','Trifecta','Superfecta'])+sumRows(TYPES,'Whole race');
+  return `<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px"><span class="mu">Picks, first choice on the left:</span>${picks('Amit method','#c78bff',forecast(r.id,'amit').map(f=>f.post))}${picks('Weighted','#4ad9e6',rank.map(x=>x.d.post))}${picks('Weighted + Amit','#ffa94d',[...rank].sort((x,y)=>mix.get(y.d.post).blend-mix.get(x.d.post).blend).map(x=>x.d.post))}</div>
+  <table class="stack"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th · Weighted uses ${box.p1}/${box.p2}/${box.p3}/${box.p4}, Weighted + Amit uses ${share}% morning line</th><th>Cost</th><th>Result</th></tr>${rows}</table>
+  <details><summary>Why: each dog’s points, chances and place in line</summary><table class="calc"><tr><th>Amit’s order</th><th class="l">Dog</th><th>Your points</th><th>Your rank</th><th>Behind your top</th><th>Chance from points</th><th>Morning line chance</th><th>Mixed</th>${isDone?'<th>Finished</th>':''}</tr>${[...rank].sort((x,y)=>mix.get(y.d.post).blend-mix.get(x.d.post).blend).map((x,j)=>{const q=mix.get(x.d.post);return `<tr class="k"><td>${j+1}</td><td class="l">${chip(r.id,x.d.post)} ${esc(nm(x.d.post))}</td><td>${x.s.toFixed(1)}</td><td>${rank.indexOf(x)+1}</td><td>${Math.round(100*(top-x.s)/top)}%</td><td>${(100*q.p).toFixed(1)}%</td><td>${(100*q.crowd).toFixed(1)}%</td><td class="sum">${(100*q.blend).toFixed(1)}%</td>${isDone?'<td>'+(finishOf(r.id,x.d.post)??'-')+'</td>':''}</tr>`}).join('')}</table></details>`}
+function compareCard(r){SAVED=((D.methods.find(m=>m.id===100000)||{}).params||{}).sets||{};const box=setFor(r),key=boxFor(r.distance,r.grade).replace('|',' yd, grade ');
+  return `<div class="card" style="margin-bottom:10px;border-color:#c78bff;overflow:auto"><h3>This race: Amit method, Weighted, and Weighted + Amit</h3><div class="row"><span class="mu">Weights from your saved box for ${key}.${box.amit?' That box is set to bet with Amit’s percentages.':' That box is set to bet with your spot percentages.'}</span><span class="mu">Morning line share</span><input id="p_share" type="range" min="0" max="100" value="${POPSHARE??box.share}" style="width:260px;padding:0"><b id="p_sharev">${POPSHARE??box.share}</b><span class="mu">%</span></div><div id="p_cmpb">${compareBody(r)}</div><p class="mu">${done(r.id)?'This race has been run: this shows what each way of betting would have done.':'Not run yet.'} Amit method shows its locked bet for the day. Weighted and Weighted + Amit are worked from your saved box with your current definitions. Changing the share here changes nothing saved.</p></div>`}
+function drawPop(){
+  const r=R.get(POP),list=program(r.race_date),i=list.findIndex(x=>x.id===r.id),res=[...(D.resByRace.get(r.id)||[])].sort((a,b)=>a.finish-b.finish),chart=chartOf(r.id),pays=D.payByRace.get(r.id)||[];
+  const nm=post=>DOG.get(card(r.id).find(c=>c.post===post).dog_id).name;
+  let h=`<div class="box"><div class="phead"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${dayName(r.race_date)} · Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}</h2><span><button data-detail="${list[i-1]?.id||''}" ${i?'':'disabled'}>◀ Race ${list[i-1]?.race_no||''}</button> <button data-detail="${list[i+1]?.id||''}" ${i<list.length-1?'':'disabled'}>Race ${list[i+1]?.race_no||''} ▶</button> <button data-race="${r.id}">🧊 3D race</button> <button id="p_x" class="on">✕ Close</button></span></div>
+  <div class="row">${['amit','user'].map(k=>`<span class="tag ${fair(r.race_date,k)?'ok':'no'}">${METHODS.find(m=>m.k===k).n}: ${fair(r.race_date,k)?'locked before the races':'made after the races, not a fair test'}</span>`).join('')}</div>`;
+  h+=`<div class="row tabs">${[['sum','Summary'],['amit','Amit: how it was calculated'],['user','Weighted: how it was calculated']].map(([k,n])=>`<button data-ptab="${k}" class="${POPTAB===k?'on':''}">${n}</button>`).join('')}</div></div>`;
+  if(POPTAB!=='sum'){$('pop').innerHTML=h+(POPTAB==='amit'?explainAmit(r):explainWeighted(r))+'</div>';$('pop').style.display='block';$('p_x').onclick=closePop;return}
+  if(res.length){h+=`<div class="strip">${res.slice(0,4).map(x=>{const c=chart.find(y=>y.post===x.post);return `<div class="p"><b>${nth(x.finish)}</b>${chip(r.id,x.post)} ${esc(nm(x.post))}<br><span class="mu">${[x.win_pay&&'win '+money(x.win_pay),x.place_pay&&'place '+money(x.place_pay),x.show_pay&&'show '+money(x.show_pay)].filter(Boolean).join(' · ')||'&nbsp;'}${c?'<br>'+f2(c.her_time)+' s · odds '+f2(c.odds):''}</span></div>`}).join('')}</div>
+    <p class="mu">Payouts per $2: ${pays.map(p=>esc(p.bet_type)+' '+esc(p.combo)+' <b style="color:var(--tx)">'+money(p.amount)+'</b>').join(' · ')}</p>`}
+  else h+='<p><span class="tag no">No results yet: showing what each method picked and what the bets cost</span></p>';
+  // each method's bets in this race
+  h+=compareCard(r)+versionsCard(r);
+  h+=`<div class="card"><h3>Morning line and program handicapper in this race</h3><table class="across"><tr><th class="l">Method</th>${TYPES.map(t=>`<th>${t}</th>`).join('')}<th class="all">This race</th></tr>`;
+  for(const m of METHODS.filter(x=>x.k==='ml'||x.k==='cap')){const b=bets(r.id,m.k);if(!b.length)continue;let cost=0,ret=0;b.forEach(x=>{cost+=x.cost;ret+=x.ret});
+    const cells=TYPES.map(t=>{const x=b.find(y=>y.type===t);
+      if(x)return `<td style="${x.hit?'background:#1e9e4a2e':''}"><div class="net">${x.done?(x.hit?signed(x.ret-x.cost):'<span class="neg">miss</span>'):'<span class="mu">waiting</span>'}</div><div>${cleanLegs(x.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</div><div class="mu">${betMath(x.cost)}</div><div class="mu">${x.done?'back '+money(x.ret):'&nbsp;'}</div></td>`;
+      if(EXOTIC[t]&&(m.k==='ml'||m.k==='cap')){const n=EXOTIC[t],picks=forecast(r.id,m.k).slice(0,n).map(f=>f.post),fin=res.slice(0,n).map(y=>y.post),right=picks.filter(p=>fin.includes(p)).length,exact=fin.length===n&&picks.every((p,j)=>p===fin[j]);
+        return `<td style="${exact?'background:#1e9e4a2e':''}"><div class="net">${!res.length?'<span class="mu">waiting</span>':exact?'<span class="pos">hit</span>':right+' of '+n}</div><div>${picks.map(p=>chip(r.id,p)).join(' / ')}</div><div class="mu">${!res.length?'no bet':exact?'exact order':right===n?'all dogs, wrong order':'dogs right'}</div></td>`}
+      return '<td class="mu">'+(t==='Trifecta'&&res.length?'not paid':'—')+'</td>'}).join('');
+    h+=`<tr><td class="l"><span class="swatch" style="background:${m.c}"></span><b>${m.n}</b>${picksLine(r.id,m.k)}</td>${cells}<td class="all"><div class="net">${res.length?signed(ret-cost):'<span class="mu">waiting</span>'}</div><div class="mu">spent ${money(cost)}</div><div class="mu">${res.length?'back '+money(ret):'&nbsp;'}</div></td></tr>`}
+  h+='</table><p class="mu">$2 per combination. Under each method: its picks in order, first choice on the left, with where each dog finished beneath. Dog numbers are colored by where they finished. Morning line and handicapper show no exotic money: only whether their dogs came in.</p></div>';
+  // who each method liked, and where those dogs ran
+  h+=`<div class="card" style="margin-top:10px"><h3>Morning line and handicapper order, 1 to 4, and where those dogs finished</h3><table><tr><th class="l">Method</th><th class="l">Their 1st</th><th class="l">Their 2nd</th><th class="l">Their 3rd</th><th class="l">Their 4th</th></tr>${METHODS.filter(x=>x.k==='ml'||x.k==='cap').map(m=>{const f=forecast(r.id,m.k);return f.length?`<tr class="k"><td class="l"><span class="swatch" style="background:${m.c}"></span>${m.n}</td>${[0,1,2,3].map(j=>{const x=f[j];if(!x)return'<td class="l">-</td>';const fp=finishOf(r.id,x.post);return `<td class="l">${chip(r.id,x.post)} ${esc(nm(x.post))} <span class="mu">${fp==null?'':fp>0?'→ '+nth(fp):'→ out of top 4'}${x.p!=null&&m.k==='amit'?' · '+Math.round(100*x.p)+'% win':''}${x.score!=null&&m.k==='user'?' · '+x.score.toFixed(0)+' pts':''}</span></td>`}).join('')}</tr>`:''}).join('')}</table></div>`;
+  if(chart.length){const mx=Math.max(...chart.map(x=>x.finish===1?0:x.margin),1);
+    h+=`<div class="card" style="margin-top:10px"><h3>How far back at the finish (lengths)</h3>${chart.map(x=>{const g=x.finish===1?0:x.margin;return `<div class="gapbar"><span>${nth(x.finish)} · ${x.post} ${esc(nm(x.post))}</span><span class="t"><span class="d" style="left:${100-96*g/mx-2}%;background:${COL[x.post-1]}">${x.post}</span></span><span style="text-align:right">${g?g+' L':'winner'}</span></div>`}).join('')}</div>`+happened(r).replace('style="margin-bottom:10px"','style="margin-top:10px"')}
+  else if(res.length)h+='<p class="mu">The detailed chart for this race has not been given, so there are no gaps or track comments.</p>';
+  $('pop').innerHTML=h+'</div>';$('pop').style.display='block';
+  $('p_x').onclick=closePop;
+  if($('p_share'))$('p_share').oninput=e=>{POPSHARE=+e.target.value;$('p_sharev').textContent=POPSHARE;$('p_cmpb').innerHTML=compareBody(r)};
+}
+document.addEventListener('dblclick',e=>{const c=e.target.closest('[data-pop]');if(!c||e.target.closest('a,button,th'))return;getSelection().removeAllRanges();openRace(+c.dataset.pop)});
+addEventListener('keydown',e=>{if(POP===null)return;if(e.key==='Escape')closePop()});
 
 // ---------- 3D race road ----------
-const METRIC={finish:{n:'Finish position',f:x=>x.finish,pos:true},first:{n:'First corner (your break)',f:x=>x.c2,pos:true},box:{n:'Out of the box',f:x=>x.c1,pos:true},
+const METRIC={behind:{n:'Lengths behind the winner (winner highest)',f:x=>x.finish===1?0:x.margin!=null?-Math.min(x.margin,30):null},finish:{n:'Finish position',f:x=>x.finish,pos:true},first:{n:'First corner (your break)',f:x=>x.c2,pos:true},box:{n:'Out of the box',f:x=>x.c1,pos:true},
   adv:{n:'Advance (first corner to finish)',f:x=>x.c2!=null&&x.finish!=null?x.c2-x.finish:null},time:{n:'Time (adjusted for distance, faster is higher)',f:x=>x.her_time!=null&&!x.trouble?speed(x):null}};
 let norms=null;
 function speed(x){const d=R.get(x.race_id).distance;if(!norms){norms={};const g={};for(const u of D.runs)if(u.her_time!=null&&!u.trouble){const k=R.get(u.race_id).distance;(g[k]=g[k]||[]).push(u.her_time)}for(const k in g){const m=avg(g[k]);norms[k]=[m,Math.sqrt(avg(g[k].map(v=>(v-m)**2)))||1]}}return (norms[d][0]-x.her_time)/norms[d][1]}
 const raced=(dog,before,skip)=>(D.runsByDog.get(dog)||[]).filter(x=>x.race_id!==skip).map(x=>({...x,r:R.get(x.race_id),seen:String(x.source).slice(8)})).filter(x=>x.seen<=before)
-  .sort((a,b)=>(b.r.race_date||b.seen).localeCompare(a.r.race_date||a.seen)||a.line_idx-b.line_idx);   // newest first
-const V={metric:'finish',same:false,grade:false,yaw:-0.65,pitch:0.5,zoom:1,focus:null,upto:99,show:{amit:true,user:true,orig:false,ml:false,cap:false}};
+  .sort((a,b)=>a.line_idx-b.line_idx);   // newest first, in the stored order (the same order the betting program uses)
+const V={mode:'race3d',src:'user',t:0,speed:1,metric:'behind',same:false,grade:false,yaw:-0.5,pitch:0.7,zoom:1,focus:null,upto:99,show:{amit:true,user:true,ml:false,cap:false}};
 let hot=[],anim=null,FIT={x:0,y:0,s:1};
 function laneData(r){return card(r.id).map(c=>{let h=raced(c.dog_id,r.race_date,r.id);if(V.same)h=h.filter(x=>x.r.distance===r.distance);if(V.grade)h=h.filter(x=>x.r.grade===r.grade);return {c,h:h.slice(0,8).reverse()}})}
 function vRace(){
@@ -161,20 +374,22 @@ function vRace(){
   const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
   let h=`<div class="row">${picker()}${all.map(x=>`<button data-race="${x.id}" class="${x.id===r.id?'on':''}">${x.race_no}</button>`).join('')}</div>
   <h2>Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)} · ${S.date} ${fairTag(S.date)}</h2>
-  <div class="row">${sel('metric',Object.entries(METRIC).map(([k,v])=>[k,v.n]),V.metric,'Height shows')}
+  <div class="row"><button data-mode="race3d" class="${V.mode==='race3d'?'on':''}">🧊 3D race chart</button><button data-mode="replay" class="${V.mode==='replay'?'on':''}">🏁 Race replay</button><button data-mode="history" class="${V.mode==='history'?'on':''}">📈 Their history</button></div>
+  ${V.mode!=='history'?replayControls(r):`<div class="row">${sel('metric',Object.entries(METRIC).map(([k,v])=>[k,v.n]),V.metric,'Height shows')}
   <button id="same" class="${V.same?'on':''}">Only ${r.distance} yd</button><button id="gr" class="${V.grade?'on':''}">Only grade ${esc(r.grade)}</button>
   ${METHODS.map(m=>`<button data-m="${m.k}" class="${V.show[m.k]?'on':''}"><span class="swatch" style="background:${m.c}"></span>${m.n}</button>`).join('')}</div>
   <canvas id="cv" height="620"></canvas>
-  <div class="row" style="margin-top:8px"><button id="play">▶ Replay their history</button><button data-v="3d">3D</button><button data-v="side">From the side</button><button data-v="top">From above</button><button id="spin">Turn slowly</button><span class="mu">Drag to turn · scroll to zoom · point at a dot for the race · click a dog to spotlight it</span></div>
+  <div class="row" style="margin-top:8px"><button id="play">▶ Replay their history</button><button data-v="3d">3D</button><button data-v="side">From the side</button><button data-v="top">From above</button><button id="spin">Turn slowly</button><span class="mu">Drag to turn · scroll to zoom · point at a dot for the race · click a dog to spotlight it</span></div>`}
   <div class="row">${c.map((x,i)=>`<button data-f="${i}" class="${V.focus===i?'on':''}"><span class="swatch" style="background:${COL[i]}"></span>${x.post} ${esc(DOG.get(x.dog_id).name)} ${finishOf(r.id,x.post)>0?'· '+finishOf(r.id,x.post):''}</button>`).join('')}</div>`;
   h+=happened(r);
-  h+=`<div class="card"><h3>Forecasts side by side</h3><table><tr><th class="l">Dog</th><th>Line</th><th>My win %</th><th>My rank</th><th>Your points</th><th>Your rank</th><th>Capper</th><th>Races on file</th><th>Avg finish</th><th>Avg 1st corner</th><th>Finished</th></tr>`+
+  h+=`<div class="card"><h3>Forecasts side by side</h3><table><tr><th class="l">Dog</th><th>Line</th><th>Amit win %</th><th>Amit rank</th><th>Weighted points</th><th>Weighted rank</th><th>Capper</th><th>Races on file</th><th>Avg finish</th><th>Avg 1st corner</th><th>Finished</th></tr>`+
   c.map(x=>{const g=k=>fc[k].find(f=>f.dog_id===x.dog_id),a=g('amit'),u=g('user'),p=g('cap'),hs=raced(x.dog_id,r.race_date,r.id);return `<tr class="k"><td class="l">${chip(r.id,x.post)} ${dogLink(x.dog_id)}</td><td>${x.ml_odds}-1</td><td>${a?Math.round(100*a.p)+'%':'-'}</td><td>${a?a.rank:'-'}</td><td>${u?u.score.toFixed(1):'-'}</td><td>${u?u.rank:'-'}</td><td>${p?p.rank:'-'}</td><td>${hs.length}</td><td>${f1(avg(hs.map(y=>y.finish)))}</td><td>${f1(avg(hs.map(y=>y.c2)))}</td><td>${finishOf(r.id,x.post)??'-'}</td></tr>`}).join('')+'</table></div>';
   const pays=D.payByRace.get(r.id)||[];
   h+=`<div class="card" style="margin-top:10px"><h3>Bets in this race</h3>${pays.length?'<p class="mu">Payouts per $2: '+pays.map(p=>esc(p.bet_type)+' '+esc(p.combo)+' '+money(p.amount)).join(' · ')+'</p>':''}<table><tr><th class="l">Method</th><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Back</th></tr>`+
-  ['amit','user','orig'].flatMap(k=>bets(r.id,k).map(b=>`<tr class="k"><td class="l">${METHODS.find(m=>m.k===k).n}</td><td class="l">${b.type}</td><td class="l">${b.legs.map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${money(b.cost)}</td><td class="${b.hit?'pos':''}">${b.done?money(b.ret):'waiting'}</td></tr>`)).join('')+'</table></div>';
+  ['amit','user'].flatMap(k=>bets(r.id,k).map(b=>`<tr class="k"><td class="l">${METHODS.find(m=>m.k===k).n}</td><td class="l">${b.type}</td><td class="l">${cleanLegs(b.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${betMath(b.cost)}</td><td class="${b.hit?'pos':''}">${b.done?money(b.ret):'waiting'}</td></tr>`)).join('')+'</table></div>';
   $('main').innerHTML=h;
-  wirePicker();$('metric').onchange=e=>{V.metric=e.target.value;render()};
+  wirePicker();if(V.mode!=='history'){wireReplay();return}
+  $('metric').onchange=e=>{V.metric=e.target.value;render()};
   $('same').onclick=()=>{V.same=!V.same;render()};$('gr').onclick=()=>{V.grade=!V.grade;render()};
   $('play').onclick=()=>{cancelAnimationFrame(anim);const t0=performance.now();const s=t=>{V.upto=(t-t0)/450;draw();if(V.upto<11)anim=requestAnimationFrame(s);else{V.upto=99;draw()}};anim=requestAnimationFrame(s)};
   $('spin').onclick=()=>{cancelAnimationFrame(anim);const on=$('spin').classList.toggle('on'),t0=performance.now();const s=t=>{if(!$('cv')||!$('spin').classList.contains('on'))return;V.yaw=-0.65+Math.sin((t-t0)/3500)*0.6;draw();anim=requestAnimationFrame(s)};if(on)anim=requestAnimationFrame(s)};
@@ -187,6 +402,7 @@ function vRace(){
 }
 function tip(h,e){const t=$('tip');if(!h){t.style.display='none';return}t.innerHTML=h;t.style.display='block';t.style.left=Math.min(innerWidth-340,e.clientX+14)+'px';t.style.top=e.clientY+14+'px'}
 function draw(){
+  if(V.mode!=='history')return drawRace();
   const cv=$('cv');if(!cv||view!=='race')return;const r=R.get(S.race),L=laneData(r),M=METRIC[V.metric],g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=620;cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;g.scale(dpr,dpr);hot=[];
   const vals=L.flatMap(l=>l.h.map(M.f)).filter(v=>v!=null);const lo=M.pos?1:Math.min(...vals,-1),hi=M.pos?8:Math.max(...vals,1);
   const height=v=>M.pos?(8-v)/7*100:(v-lo)/((hi-lo)||1)*100;
@@ -228,29 +444,212 @@ function draw(){
   if(!done(r.id))text('Results not in yet',P(xa,55,3.5),'#ffc21a',13);
 }
 
+// ---------- race replay: where each dog was, in lengths behind the leader ----------
+function replayData(r){
+  const c=card(r.id),stretchRace=r.distance>340;
+  const chart=chartOf(r.id);
+  let kind,order,fin,note;
+  const avgOf=(dog,key,def)=>avg(raced(dog,r.race_date,r.id).map(x=>x[key]))??def;
+  const rankBy=score=>{const a=[...c].sort((x,y)=>score(x)-score(y)||x.post-y.post);return new Map(a.map((x,i)=>[x.post,i+1]))};
+  if(chart.length===c.length){kind='actual';fin=new Map(chart.map(x=>[x.post,{pos:x.finish,gap:x.finish===1?0:x.margin,time:x.her_time,comment:x.comment}]));
+    const calls=[['Out of the box',x=>x.c1],['First corner',x=>x.c2]];if(stretchRace)calls.push(['Stretch',x=>x.c3]);
+    order=calls.map(([n,f])=>[n,new Map(chart.map(x=>[x.post,f(x)??x.finish]))]);
+    note='Finishing order and the gaps at the wire are from the track chart. The order at each call is from the chart; the gaps at those calls are estimated, because the chart gives order there, not lengths.'}
+  else{
+    const known=done(r.id)?new Map((D.resByRace.get(r.id)||[]).map(x=>[x.post,x.finish])):new Map();
+    const fc=forecast(r.id,V.src),rankOf=p=>fc.find(f=>f.post===p)?.rank??9;
+    const finPos=rankBy(x=>known.get(x.post)??(known.size?10+rankOf(x.post):rankOf(x.post)));
+    const gapList=[0,2,3.5,5,6.5,8,10,12];
+    fin=new Map(c.map(x=>[x.post,{pos:finPos.get(x.post),gap:gapList[finPos.get(x.post)-1],time:null,comment:null}]));
+    const calls=[['Out of the box','c1'],['First corner','c2']];if(stretchRace)calls.push(['Stretch','c3']);
+    order=calls.map(([n,key],i)=>{const w=(i+1)/(calls.length+1);return [n,rankBy(x=>(1-w)*avgOf(x.dog_id,key,4.5)+w*finPos.get(x.post))]});
+    kind=known.size?'partial':'projected';
+    note=known.size?'Only the top four finishes are on file for this race. Everything else here (gaps, the earlier calls, places 5 to 8) is filled in from each dog’s past races and is an estimate.'
+      :'NOT A RESULT. This race has no results yet. The finish follows the '+METHODS.find(m=>m.k===V.src).n+' forecast; the early running is each dog’s average from its past races.'}
+  const sorted=[...fin.values()].map(f=>f.gap).sort((a,b)=>a-b);
+  const stages=stretchRace?[[.12,.22],[.36,.45],[.7,.72]]:[[.14,.25],[.5,.55]];
+  const frames=[{t:0,label:'Start',gap:new Map(c.map(x=>[x.post,0]))}];
+  order.forEach(([label,pos],i)=>{const [t,share]=stages[i];frames.push({t,label,pos,gap:new Map(c.map(x=>{const p=pos.get(x.post);return [x.post,p<=1?0:Math.max((p-1)*(.5+.25*i),share*sorted[Math.min(p,8)-1])]}))})});
+  frames.push({t:1,label:'Finish',pos:new Map([...fin].map(([p,f])=>[p,f.pos])),gap:new Map([...fin].map(([p,f])=>[p,f.gap]))});
+  return {kind,frames,fin,note,c,r}}
+function gapAt(d,post,t){const f=d.frames;let i=0;while(i<f.length-2&&t>f[i+1].t)i++;const a=f[i],b=f[i+1],k=Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))),e=k*k*(3-2*k);return a.gap.get(post)+(b.gap.get(post)-a.gap.get(post))*e}
+function replayControls(r){const d=replayData(r);
+  return `${V.mode==='race3d'?'<div class="row"><button data-v="3d">3D</button><button data-v="side">From the side</button><button data-v="end">From the finish line</button><button data-v="top">From above</button><button id="r_flat" class="'+(V.flat?'on':'')+'">Flat track</button><span class="mu">Drag to turn · scroll to zoom</span></div>':''}<div class="row">${d.kind!=='projected'?'':sel('r_src',[['user','Weighted method forecast'],['amit','Amit method forecast'],['ml','Morning line']],V.src,'Project the finish from')}
+  <span class="tag ${d.kind==='actual'?'ok':'no'}">${d.kind==='actual'?'Actual race, from the track chart':d.kind==='partial'?'Partly estimated':'Projection, not a result'}</span><span class="mu">${esc(d.note)}</span></div>
+  <canvas id="cv" height="560"></canvas>
+  <div class="row" style="margin-top:8px"><button id="r_play" class="on">▶ Play the race</button>${d.frames.map((f,i)=>`<button data-stage="${i}">${f.label}</button>`).join('')}<input id="r_pos" type="range" min="0" max="1000" value="${Math.round(V.t*1000)}" style="flex:1;min-width:200px;padding:0">${sel('r_speed',[[0.5,'Slow'],[1,'Normal'],[2,'Fast']],V.speed,'Speed')}</div>`}
+function runRace(){cancelAnimationFrame(anim);if(V.t>=1)V.t=0;let last=performance.now();const dur=(R.get(S.race).distance>340?11000:8000)/V.speed;
+  const step=n=>{if(view!=='race'||V.mode==='history'||!$('cv'))return;V.t=Math.min(1,Math.max(0,V.t)+Math.max(0,n-last)/dur);last=n;drawRace();$('r_pos').value=Math.round(V.t*1000);if(V.t<1)anim=requestAnimationFrame(step);else $('r_play').textContent='↻ Play again'};
+  $('r_play').textContent='❚❚ Pause';V.running=true;anim=requestAnimationFrame(step)}
+function wireReplay(){cancelAnimationFrame(anim);V.t=1;V.running=false;$('r_pos').value=1000;
+  $('r_play').onclick=()=>{if($('r_play').textContent.startsWith('❚❚')){cancelAnimationFrame(anim);$('r_play').textContent='▶ Play the race'}else runRace()};
+  $('r_pos').oninput=e=>{cancelAnimationFrame(anim);$('r_play').textContent='▶ Play the race';V.t=e.target.value/1000;drawRace()};
+  $('r_speed').onchange=e=>{V.speed=+e.target.value};if($('r_flat'))$('r_flat').onclick=()=>{V.flat=!V.flat;$('r_flat').classList.toggle('on',V.flat);drawRace()};if($('r_src'))$('r_src').onchange=e=>{V.src=e.target.value;render()};
+  const d=replayData(R.get(S.race));document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{cancelAnimationFrame(anim);$('r_play').textContent='▶ Play the race';V.t=d.frames[+b.dataset.stage].t;$('r_pos').value=Math.round(V.t*1000);drawRace()});
+  const cv=$('cv');let drag=null;if(V.mode==='race3d'){cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;cv.onwheel=e=>{e.preventDefault();V.zoom=Math.max(.5,Math.min(2.2,V.zoom*(e.deltaY<0?1.08:.93)));drawRace()}}
+  cv.onpointermove=e=>{if(drag){V.yaw=Math.max(-1.571,Math.min(1.571,V.yaw+(e.clientX-drag[0])*.008));V.pitch=Math.max(.02,Math.min(1.5,V.pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];drawRace();return}const q=cv.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top,n=hot.find(p=>Math.hypot(p.x-x,p.y-y)<16);tip(n?n.t:null,e)};cv.onpointerleave=()=>tip(null);
+  drawRace()}
+const drawRace=()=>V.mode==='race3d'?draw3d():drawReplay();
+function drawReplay(){
+  const cv=$('cv');if(!cv||view!=='race')return;const d=replayData(R.get(S.race)),t=V.t,g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=560;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';g.scale(dpr,dpr);hot=[];
+  const board=290,left=34,right=W-board-70,top=92,laneH=52,slant=7;               // lanes slant back to give depth
+  const maxGap=Math.max(...[...d.fin.values()].map(f=>f.gap)),span=Math.max(10,Math.min(maxGap,24))*1.12;   // lengths shown across the track
+  const px=(right-left-40)/span,Y=i=>top+i*laneH+laneH/2,sk=i=>(7-i)*slant;
+  const X=(gap,i)=>right-Math.min(gap,span)*px+sk(i)-56;
+  const poly=(p,fill)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=fill;g.fill()};
+  const text=(s,x,y,col,size,al,bold)=>{g.fillStyle=col;g.font=(bold?'700 ':'')+size+'px Segoe UI';g.textAlign=al||'left';g.fillText(s,x,y)};
+  poly([[left+8*slant,top],[right+8*slant,top],[right,top+8*laneH],[left,top+8*laneH]],'#7a5a3a');
+  for(let i=0;i<8;i++)poly([[left+(8-i)*slant,top+i*laneH],[right+(8-i)*slant,top+i*laneH],[right+(7-i)*slant,top+(i+1)*laneH],[left+(7-i)*slant,top+(i+1)*laneH]],i%2?'#80603f':'#765636');
+  // the ground moves under them, and the wire comes into view
+  const yards=t*d.r.distance,step=95,shift=(t*3200)%step;
+  g.strokeStyle='#ffffff14';g.lineWidth=2;for(let x=right-shift;x>left;x-=step){g.beginPath();g.moveTo(x+8*slant,top);g.lineTo(x,top+8*laneH);g.stroke()}
+  g.setLineDash([4,5]);g.strokeStyle='#ffffff30';g.lineWidth=1;for(let L=2;L<span;L+=2){const x=right-L*px-56;g.beginPath();g.moveTo(x+8*slant,top);g.lineTo(x,top+8*laneH);g.stroke();text(L+'',x,top+8*laneH+15,'#9aa6bd',11,'center')}g.setLineDash([]);
+  text('lengths behind the leader',right-60,top+8*laneH+34,'#9aa6bd',12,'right');
+  const wire=right-56+16+Math.max(0,(.9-t))*10*(W*.5);
+  if(wire<right+20){for(let k=0;k<16;k++){const y0=top+k*laneH/2,o=(16-k)*slant/2;g.fillStyle=k%2?'#fff':'#111';g.fillRect(wire+o-5,y0,6,laneH/2);g.fillStyle=k%2?'#111':'#fff';g.fillRect(wire+o+1,y0,6,laneH/2)}text('FINISH',wire+8*slant,top-8,'#fff',12,'center',true)}
+  const now=d.c.map(x=>({x,gap:gapAt(d,x.post,t)})).sort((a,b)=>t<.001?a.x.post-b.x.post:a.gap-b.gap||d.fin.get(a.x.post).pos-d.fin.get(b.x.post).pos);
+  const place=new Map(now.map((o,i)=>[o.x.post,i+1]));
+  d.c.forEach((x,i)=>{const gap=gapAt(d,x.post,t),name=DOG.get(x.dog_id).name,col=COL[x.post-1],dim=V.focus!==null&&V.focus!==i,cx=X(gap,i),run=t>0&&t<1?Math.sin(t*140+i*1.7)*3:0,cy=Y(i)+run,f=d.fin.get(x.post);
+    g.globalAlpha=dim?.25:1;
+    const tr=g.createLinearGradient(cx-90,0,cx,0);tr.addColorStop(0,col+'00');tr.addColorStop(1,col+'aa');g.fillStyle=tr;g.fillRect(cx-90,cy-4,76,8);
+    g.fillStyle='#0006';g.beginPath();g.ellipse(cx,Y(i)+19,22,5,0,0,7);g.fill();
+    g.fillStyle='#fff';g.save();g.translate(cx+15,cy);g.scale(-1,1);g.font='30px Segoe UI Emoji';g.textAlign='center';g.textBaseline='middle';g.fillText('🐕',0,-2);g.restore();
+    g.beginPath();g.arc(cx-14,cy,13,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle='#000a';g.stroke();text(String(x.post),cx-14,cy+5,x.post===3||x.post===6||x.post===7||x.post===8?'#111':'#fff',14,'center',true);
+    const over=gap>span;const lab=name+(gap<.05?'':'  −'+gap.toFixed(1)+(over?' ◀ further back':''));
+    g.font='700 12px Segoe UI';const wl=g.measureText(lab).width,toRight=cx-34-wl<left+4;
+    g.fillStyle='#0009';g.fillRect(toRight?cx+34:cx-34-wl-8,cy-10,wl+8,19);text(lab,toRight?cx+38:cx-38,cy+4,'#fff',12,toRight?'left':'right',true);
+    if(t>=.999&&f.pos===1&&d.kind!=='projected')text('👑',cx+2,cy-20,'#ffd54a',18,'center');
+    hot.push({x:cx,y:cy,t:`<b style="color:${col}">${x.post} ${esc(name)}</b><br>Running ${place.get(x.post)} · ${gap.toFixed(1)} lengths behind<br>Finish ${f.pos}${d.kind==='projected'?' (projected)':''}${f.time?' · '+f.time.toFixed(2):''}${f.comment?'<br>'+esc(f.comment):''}`});g.globalAlpha=1});
+  // running order board
+  const bx=W-board,stage=[...d.frames].reverse().find(f=>t>=f.t-.001)||d.frames[0],next=d.frames.find(f=>f.t>t+.001);
+  text((t<.001?'AT THE BOX':t>=.999?(d.kind==='projected'?'PROJECTED FINISH':'FINAL'):next?'toward '+next.label.toLowerCase():stage.label).toUpperCase(),left,34,'#fff',18,'left',true);
+  text('Race '+d.r.race_no+' · '+d.r.distance+' yd · grade '+(d.r.grade||'-')+' · about '+Math.round(yards)+' yd run',left,56,'#9aa6bd',13);
+  g.fillStyle='#ffffff18';g.fillRect(left,66,right-left,6);g.fillStyle='#5aa8ff';g.fillRect(left,66,(right-left)*t,6);d.frames.slice(1,-1).forEach(f=>{g.fillStyle='#fff';g.fillRect(left+(right-left)*f.t-1,63,2,12)});
+  g.fillStyle='#0b101bd0';g.fillRect(bx,top-38,board-12,8*laneH+46);text('ORDER',bx+12,top-16,'#9aa6bd',12,'left',true);text('BEHIND',bx+board-24,top-16,'#9aa6bd',12,'right',true);
+  now.forEach((o,i)=>{const y=top+14+i*laneH,col=COL[o.x.post-1],f=d.fin.get(o.x.post);text(String(i+1),bx+14,y+5,'#fff',17,'left',true);g.fillStyle=col;g.beginPath();g.arc(bx+52,y,12,0,7);g.fill();text(String(o.x.post),bx+52,y+5,[3,6,7,8].includes(o.x.post)?'#111':'#fff',13,'center',true);
+    text(DOG.get(o.x.dog_id).name.slice(0,18),bx+72,y-1,'#eef1f7',12,'left',true);text(t>=.999&&f.time?f.time.toFixed(2)+' s':'',bx+72,y+15,'#9aa6bd',11);text(t<.001?'—':o.gap<.05?'leader':o.gap.toFixed(1)+' L',bx+board-24,y+5,'#eef1f7',13,'right')});
+}
+
+// ---------- the race itself in three dimensions: a road for every dog, height = how close to the leader ----------
+function draw3d(){
+  const cv=$('cv');if(!cv||view!=='race')return;const d=replayData(R.get(S.race)),t=V.t,g=cv.getContext('2d'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=720;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';g.scale(dpr,dpr);hot=[];
+  const board=270,area=W-board,maxGap=Math.max(...[...d.fin.values()].map(f=>f.gap)),span=Math.max(8,Math.min(maxGap,24))*1.1;
+  const hgt=gap=>V.flat?10:100*(1-Math.min(gap,span)/span);
+  // how far down the road a dog is: the leader is at the race distance covered, every other dog sits behind by its lengths (stretched so it can be seen)
+  const REACH=.42,along=(u,gap)=>Math.max(0,u-Math.min(gap,span)/span*REACH);
+  const cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch);let F={s:1,x:0,y:0};
+  const P=(x,y,z)=>{const a=(x-.5)*900,b=y*2.4-100,c=(z/7-.5)*520;const x1=a*cy-c*sy,z1=a*sy+c*cy,y2=b*cp+z1*sp,z2=z1*cp-b*sp,k=1500/(1500+z2);return [F.x+x1*k*F.s,F.y-y2*k*F.s,z2]};
+  const box=[];for(const x of [-.03,1.04])for(const y of [-6,106])for(const z of [-2.5,7.5])box.push(P(x,y,z));
+  const xs=box.map(p=>p[0]),ys=box.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=Math.min((area-170)/(x1-x0),(H-130)/(y1-y0))*V.zoom;
+  F={s:k,x:110+(area-150)/2-k*(x0+x1)/2,y:70+(H-110)/2-k*(y0+y1)/2};
+  const line=(a,b,col,w,dash)=>{g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.strokeStyle=col;g.lineWidth=w||1;g.setLineDash(dash||[]);g.stroke();g.setLineDash([])};
+  const poly=(pts,fill,edge)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill();if(edge){g.strokeStyle=edge;g.lineWidth=1;g.stroke()}};
+  const text=(s,x,y,col,size,al,bold)=>{g.fillStyle=col;g.font=(bold?'700 ':'')+size+'px Segoe UI';g.textAlign=al||'left';g.fillText(s,x,y)};
+  poly([P(0,0,-.5),P(1,0,-.5),P(1,0,7.5),P(0,0,7.5)],'#ffffff08','#ffffff30');
+  for(let z=0;z<8;z++)line(P(0,0,z),P(1,0,z),'#ffffff14');
+  for(const f of d.frames){line(P(f.t,0,-.5),P(f.t,0,7.5),'#ffffff40',1,[5,5]);const q=P(f.t,0,-1.7);if(f.t===0)q[0]-=55;text(f.label,q[0],q[1]+18,'#cdd6e8',12,'center',true);text(Math.round(f.t*d.r.distance)+' yd',q[0],q[1]+33,'#7f8ba3',11,'center')}
+  // finish wall
+  poly([P(1,0,-.5),P(1,106,-.5),P(1,106,7.5),P(1,0,7.5)],'#ffffff0d','#ffffff55');
+  const N=90,order=d.c.map((x,i)=>({x,i,z:x.post-1})).sort((a,b)=>P(.5,50,b.z)[2]-P(.5,50,a.z)[2]);
+  const now=d.c.map(x=>({x,gap:gapAt(d,x.post,t)})).sort((a,b)=>t<.001?a.x.post-b.x.post:a.gap-b.gap||d.fin.get(a.x.post).pos-d.fin.get(b.x.post).pos);
+  for(const {x,i,z} of order){
+    const col=COL[x.post-1],dim=V.focus!==null&&V.focus!==i,f=d.fin.get(x.post);g.globalAlpha=dim?.12:1;
+    const pts=[];for(let n=0;n<=N;n++){const u=n/N,gp=gapAt(d,x.post,u);pts.push([along(u,gp),hgt(gp),u])}
+    for(let n=0;n<N;n++){const [a,ya]=pts[n],[b,yb,ub]=pts[n+1],done_=ub<=t+1e-6;if(!done_&&t>=.999)continue;
+      poly([P(a,0,z),P(b,0,z),P(b,yb,z),P(a,ya,z)],col+(done_?'24':'08'));
+      poly([P(a,ya,z-.23),P(b,yb,z-.23),P(b,yb,z+.23),P(a,ya,z+.23)],col+(done_?'e0':'26'))}
+    d.frames.forEach(fr=>{if(fr.t>t+1e-6)return;const q=P(along(fr.t,fr.gap.get(x.post)),hgt(fr.gap.get(x.post)),z);g.beginPath();g.arc(q[0],q[1],4,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=2;g.strokeStyle=col;g.stroke();
+      if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${col}">${x.post} ${esc(DOG.get(x.dog_id).name)}</b><br>${fr.label}: ${fr.pos?'running '+fr.pos.get(x.post)+', ':''}${fr.gap.get(x.post).toFixed(1)} lengths behind${fr.label==='Finish'?'':' (estimated)'}`})});
+    const gap=gapAt(d,x.post,t),at=along(t,gap),q=P(at,hgt(gap),z),rad=f.pos===1&&t>=.999?12:10;
+    if(t>.001&&gap>.05){line(P(at,0,z),P(t,0,z),col,2,[3,4]);line(P(t,0,z-.2),P(t,0,z+.2),col,3)}line(P(at,0,z),q,col,2);const gr=g.createRadialGradient(q[0]-4,q[1]-4,1,q[0],q[1],rad);gr.addColorStop(0,'#fff');gr.addColorStop(.45,col);gr.addColorStop(1,'#222');g.fillStyle=gr;g.beginPath();g.arc(q[0],q[1],rad,0,7);g.fill();
+    text(String(x.post),q[0],q[1]+4,'#000',11,'center',true);
+    if(t>.001&&!dim){const lab=gap<.05?(t>=.999?'WINNER':'LEADER'):'−'+gap.toFixed(1)+' L';g.font='700 11px Segoe UI';const wl=g.measureText(lab).width;g.fillStyle='#000a';g.fillRect(q[0]+13,q[1]-8,wl+8,16);text(lab,q[0]+17,q[1]+4,'#fff',11,'left',true)}
+    if(t>=.999&&f.pos===1&&d.kind!=='projected')text('👑',q[0],q[1]-15,'#ffd54a',22,'center');
+    if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${col}">${x.post} ${esc(DOG.get(x.dog_id).name)}</b><br>${gap.toFixed(1)} lengths behind${t>=.999?'<br>Finished '+f.pos+(f.time?' · '+f.time.toFixed(2)+' s':'')+(f.comment?'<br>'+esc(f.comment):''):''}`});
+    const lab=P(-.13,0,z);text(x.post+' '+DOG.get(x.dog_id).name,lab[0]-6,lab[1]+4,col,11,'right',true);g.globalAlpha=1}
+  // ruler: lengths behind the leader, on the ground
+  if(t>.001){const st=span>16?4:2;for(let L=st;L<span;L+=st){const rx=t-L/span*REACH;if(rx<0)break;line(P(rx,0,-.5),P(rx,0,7.5),'#5aa8ff70',1,[2,5]);const q=P(rx,0,-.75);text(L+' L',q[0],q[1]+10,'#8cc4ff',11,'center',true)}
+    line(P(t,0,-.5),P(t,0,7.5),'#5aa8ff',2);if(t<.999)poly([P(t,0,-.5),P(t,106,-.5),P(t,106,7.5),P(t,0,7.5)],'#5aa8ff10','#5aa8ff66')}
+  text(t<.001?'AT THE BOX':t>=.999?(d.kind==='projected'?'PROJECTED FINISH':'FINAL'):'ABOUT '+Math.round(t*d.r.distance)+' YARDS',16,30,'#fff',18,'left',true);
+  text('Each dog sits behind the leader by its lengths'+(V.flat?'.':', and lower the further back.')+' Gaps are stretched along the road so you can see them.',16,50,'#9aa6bd',12);
+  const bx=W-board+8;g.fillStyle='#0b101be0';g.fillRect(bx,14,board-18,8*44+44);text(t>=.999?'FINISH ORDER':'ORDER NOW',bx+12,36,'#9aa6bd',12,'left',true);text('BEHIND',bx+board-30,36,'#9aa6bd',12,'right',true);
+  now.forEach((o,i)=>{const y=62+i*44,col=COL[o.x.post-1],f=d.fin.get(o.x.post);text(String(i+1),bx+12,y+5,'#fff',16,'left',true);g.fillStyle=col;g.beginPath();g.arc(bx+44,y,11,0,7);g.fill();text(String(o.x.post),bx+44,y+4,'#000',12,'center',true);
+    text(DOG.get(o.x.dog_id).name.slice(0,17),bx+62,y-1,'#eef1f7',12,'left',true);if(t>=.999&&f.time)text(f.time.toFixed(2)+' s',bx+62,y+14,'#9aa6bd',11);text(t<.001?'—':o.gap<.05?'leader':o.gap.toFixed(1)+' L',bx+board-30,y+5,'#eef1f7',13,'right')});
+}
+
 // ---------- Dog ----------
 function dogRows(id){const runs=raced(id,'9999').map(x=>({date:x.r.race_date,key:x.r.race_date||x.seen,dist:x.r.distance,grade:x.r.grade,cond:x.r.condition,post:x.post,c1:x.c1,c2:x.c2,c3:x.c3,finish:x.finish,time:x.her_time,odds:x.odds,comment:x.comment,run:x}));
   for(const c of D.cardByDog.get(id)||[]){const r=R.get(c.race_id);if(runs.some(x=>x.date===r.race_date&&x.dist===r.distance&&x.post===c.post))continue;const f=finishOf(r.id,c.post);runs.push({date:r.race_date,key:r.race_date,dist:r.distance,grade:r.grade,post:c.post,finish:f>0?f:null,odds:c.ml_odds,comment:done(r.id)?(f>0?'results page':'out of the top four'):'entered, no results yet',race:r.id})}
   return runs.sort((a,b)=>b.key.localeCompare(a.key)||(a.run?1:0)-(b.run?1:0))}
-function spark(title,vals,low){const v=vals.map((y,i)=>({y,i})).filter(p=>p.y!=null);if(v.length<2)return `<div class="card"><h3>${title}</h3><span class="mu">Not enough races.</span></div>`;
-  const mn=Math.min(...v.map(p=>p.y)),mx=Math.max(...v.map(p=>p.y)),X=i=>30+i*(330/Math.max(1,vals.length-1)),Y=y=>{const k=(y-mn)/((mx-mn)||1);return 15+95*(low?k:1-k)};
-  return `<div class="card"><h3>${title} <span class="mu">(oldest → newest, better is higher)</span></h3><svg viewBox="0 0 380 125" width="100%"><polyline fill="none" stroke="#5aa8ff" stroke-width="2.5" points="${v.map(p=>X(p.i)+','+Y(p.y)).join(' ')}"/>${v.map(p=>`<circle cx="${X(p.i)}" cy="${Y(p.y)}" r="4" fill="#fff"/><text x="${X(p.i)}" y="${Y(p.y)-8}" fill="#eef1f7" font-size="10" text-anchor="middle">${Number.isInteger(p.y)?p.y:p.y.toFixed(2)}</text>`).join('')}</svg></div>`}
+function spark(title,vals,low,fmt,tips,hint){const v=vals.map((y,i)=>({y,i})).filter(p=>p.y!=null);if(v.length<2)return `<div class="card"><h3>${title}</h3><span class="mu">Not enough races.</span></div>`;
+  const mn=Math.min(...v.map(p=>p.y)),mx=Math.max(...v.map(p=>p.y)),X=i=>30+i*(330/Math.max(1,vals.length-1)),Y=y=>{const k=(y-mn)/((mx-mn)||1);return 18+92*(low?k:1-k)},show=fmt||(y=>Number.isInteger(y)?y:y.toFixed(2)),every=Math.ceil(v.length/16);
+  return `<div class="card"><h3>${title} <span class="mu">(oldest → newest, ${hint||'better is higher'})</span></h3><svg viewBox="0 0 380 125" width="100%"><polyline fill="none" stroke="#5aa8ff" stroke-width="2.5" points="${v.map(p=>X(p.i)+','+Y(p.y)).join(' ')}"/>${v.map((p,n)=>`<circle cx="${X(p.i)}" cy="${Y(p.y)}" r="4" fill="#fff"><title>${tips?esc(tips[p.i]):''}</title></circle>${(v.length-1-n)%every?'':`<text x="${X(p.i)}" y="${Y(p.y)-8}" fill="#eef1f7" font-size="10" text-anchor="middle">${show(p.y)}</text>`}`).join('')}</svg></div>`}
 function split(title,rows,key){const m=new Map();for(const x of rows)if(x.finish!=null||x.time!=null){const k=key(x);if(k==null)continue;(m.get(k)||m.set(k,[]).get(k)).push(x)}
   return `<div class="card"><h3>${title}</h3><table><tr><th class="l"></th><th>Races</th><th>Won</th><th>Top 3</th><th>Avg finish</th><th>Avg corner</th><th>Best time</th></tr>${[...m].sort().map(([k,a])=>{const t=a.map(x=>x.time).filter(v=>v!=null);return `<tr class="k"><td class="l">${esc(k)}</td><td>${a.length}</td><td>${a.filter(x=>x.finish===1).length}</td><td>${a.filter(x=>x.finish<=3&&x.finish!=null).length}</td><td>${f1(avg(a.map(x=>x.finish)))}</td><td>${f1(avg(a.map(x=>x.c2)))}</td><td>${t.length&&new Set(a.map(x=>x.dist)).size===1?Math.min(...t).toFixed(2):'-'}</td></tr>`}).join('')}</table></div>`}
-const DF={dist:'all'};
+// grades from easiest to hardest; T grades sit just under their letter, S grades count as their letter
+const LEVEL=['M','D','TC','C','TB','B','TA','A','TAA','AA','TAAA','AAA'];
+const levelOf=g=>{g=String(g||'').toUpperCase();if(g[0]==='S'&&g.length>1)g=g.slice(1);const i=LEVEL.indexOf(g);return i<0?null:i+1};
+const isTrouble=c=>TRW.some(w=>String(c||'').toLowerCase().includes(w));
+// one race seen through your categories
+const cats=x=>({fc:x.c2,adv:x.c2!=null&&x.finish!=null?x.c2-x.finish:null,fin:x.finish,tr:x.run?(isTrouble(x.comment)?1:0):null,spd:x.run&&x.time!=null?speed(x.run):null});
+const plain=v=>v==null?'-':(v>=0?'+':'')+v.toFixed(1);
+const sumCats=a=>{const c=a.map(cats),t=c.map(x=>x.tr).filter(v=>v!=null);return {n:a.length,won:a.filter(x=>x.finish===1).length,top3:a.filter(x=>x.finish!=null&&x.finish<=3).length,fc:avg(c.map(x=>x.fc)),adv:avg(c.map(x=>x.adv)),fin:avg(c.map(x=>x.fin)),spd:avg(c.map(x=>x.spd)),tr:t.reduce((s,v)=>s+v,0),trN:t.length,best:a.length&&new Set(a.map(x=>x.dist)).size===1&&a.some(x=>x.time!=null)?Math.min(...a.map(x=>x.time).filter(v=>v!=null)):null}};
+const secs=(a,oneDist)=>oneDist?avg(a.filter(x=>x.run).map(x=>x.time)):avg(a.map(cats).map(x=>x.spd));
+function categoryCard(d,rows,oneDist,chosen){
+  SAVED=savedSets();const last=chosen&&labField(chosen.r,setFor(chosen.r))?chosen:(D.cardByDog.get(d.id)||[]).map(c=>({c,r:R.get(c.race_id)})).sort((a,b)=>b.r.race_date.localeCompare(a.r.race_date)||b.r.race_no-a.r.race_no).find(x=>labField(x.r,setFor(x.r)));
+  const w=last?setFor(last.r):BASE(),me=last?labRank(last.r,w).find(x=>x.d.post===last.c.post):null,lines=rows.filter(x=>x.run);
+  const groups=[lines.slice(0,3),lines.slice(3,6),lines.slice(6,w.maxr)],weigh=fn=>{let t=0,n=0;[w.r3,w.r6,w.rold].forEach((wt,i)=>{const v=fn(groups[i]);if(v!=null&&groups[i].length){t+=v*wt;n+=wt}});return n?t/n:null};
+  const pr=last?lines.slice(0,w.maxr).filter(x=>x.post!=null&&Math.abs(x.post-last.c.post)<=1):[];
+  const trouble=a=>a.length?a.filter(x=>isTrouble(x.comment)).length+' of '+a.length:'-';
+  const grades=a=>{const m=new Map();a.forEach(x=>x.grade&&m.set(x.grade,(m.get(x.grade)||0)+1));return [...m].sort((x,y)=>y[1]-x[1]).map(([g,n])=>g+' ×'+n).join(', ')||'-'};
+  const ROWS=[['fc','Break (1st corner)','average position, lower is better',a=>f1(sumCats(a).fc),()=>f1(weigh(a=>sumCats(a).fc))],
+    ['spd','Speed',oneDist?'average seconds, lower is better':'adjusted for distance, higher is faster',a=>oneDist?f2(secs(a,true)):f2(secs(a,false)),()=>f2(weigh(a=>secs(a,oneDist)))],
+    ['fin','Finish','average position, lower is better',a=>f1(sumCats(a).fin),()=>f1(weigh(a=>sumCats(a).fin))],
+    ['adv','Advance','places gained from the 1st corner to the finish',a=>plain(sumCats(a).adv),()=>plain(weigh(a=>sumCats(a).adv))],
+    ['grade','Grade','grades it ran in',grades,()=>last?'next to '+esc(last.r.grade):'-'],
+    ['post','Post history',last?'average finish from post '+last.c.post+' and its neighbors':'average finish',a=>f1(avg(a.filter(x=>!last||Math.abs(x.post-last.c.post)<=1).map(x=>x.finish))),()=>pr.length?'avg '+f1(avg(pr.map(x=>x.finish)))+' in '+pr.length:'no history'],
+    ['trouble','Trouble','races with trouble in the comment',trouble,()=>trouble(lines.slice(0,6))+' (last 6)']];
+  const pts=k=>{if(!me)return '-';const v=(me.d.u[k]||0)*w[k];return `<b>${v.toFixed(1)}</b> <span class="mu">of ${k==='trouble'?'−':k==='grade'?'±':''}${w[k]}</span>`};
+  const extra=me&&(w.line||w.capper)?[['line','Morning line'],['capper','Handicapper']].filter(([k])=>w[k]).map(([k,n])=>`<tr class="k"><td class="l"><b>${n}</b></td><td></td><td></td><td></td><td></td><td></td><td class="sum">${pts(k)}</td></tr>`).join(''):'';
+  return `<div class="card" style="margin-bottom:10px;overflow:auto"><h3>Your weighted categories for this dog</h3><table class="calc"><tr><th class="l">Category</th><th>All shown<span class="raw">${lines.length} race${lines.length===1?'':'s'}</span></th><th>Last 3</th><th>Races 4 to 6</th><th>Older</th><th>Weighed your way<span class="raw">${w.r3}/${w.r6}/${w.rold}</span></th><th>Points${last?`<span class="raw">${last.r.race_date} race ${last.r.race_no}, post ${last.c.post}</span>`:''}</th></tr>${ROWS.map(([k,n,note,fn,mine])=>`<tr class="k"><td class="l" style="white-space:normal"><b>${n}</b><span class="raw">${note}</span></td><td class="sum">${fn(rows)}</td><td>${fn(groups[0])}</td><td>${fn(groups[1])}</td><td>${fn(lines.slice(6))}</td><td>${mine()}</td><td class="sum">${pts(k)}</td></tr>`).join('')}${extra}${me?`<tr class="k"><td class="l"><b>Total</b></td><td></td><td></td><td></td><td></td><td></td><td class="sum"><b>${me.s.toFixed(1)}</b></td></tr>`:''}</table><p class="mu">The averages follow the distance and grade filters at the top. Points are what your saved weights give this dog in that one race, against the other seven, using all its past races up to then.</p></div>`}
+function gradeTable(rows,oneDist){const m=new Map();for(const x of rows)if(x.grade)(m.get(x.grade)||m.set(x.grade,[]).get(x.grade)).push(x);
+  const l=[...m].sort((a,b)=>(levelOf(b[0])||0)-(levelOf(a[0])||0));
+  return `<div class="card" style="margin-bottom:10px;overflow:auto"><h3>How it changes by grade <span class="mu">(hardest first; click a grade to filter)</span></h3><table class="calc"><tr><th class="l">Grade</th><th>Races</th><th>Won</th><th>Top 3</th><th>Break<span class="raw">1st corner</span></th><th>Speed<span class="raw">${oneDist?'avg seconds':'adjusted'}</span></th><th>Finish</th><th>Advance</th><th>Trouble</th></tr>${l.map(([g,a])=>{const c=sumCats(a);return `<tr class="k" style="${DF.grade===g?'background:var(--card2)':''}"><td class="l"><a data-dg="${esc(g)}">${esc(g)}</a></td><td>${c.n}${c.n<3?' <span class="tag no">thin</span>':''}</td><td>${c.won}</td><td>${c.top3}</td><td>${f1(c.fc)}</td><td>${f2(secs(a,oneDist))}</td><td>${f1(c.fin)}</td><td class="${c.adv>0?'pos':c.adv<0?'neg':''}">${plain(c.adv)}</td><td>${c.trN?c.tr+' of '+c.trN:'-'}</td></tr>`}).join('')}</table></div>`}
+function postChart(rows,oneDist,today_){const by=[1,2,3,4,5,6,7,8].map(p=>({p,a:rows.filter(x=>x.post===p&&(x.finish!=null||x.run))}));
+  const H=p=>p==null?0:Math.max(4,(9-p)/8*120);
+  const svg=by.map(({p,a},i)=>{const c=sumCats(a),x=20+i*92,thin=a.length<3;const bar=(v,dx,col)=>v==null?'':`<rect x="${x+dx}" y="${150-H(v)}" width="30" height="${H(v)}" rx="3" fill="${col}" opacity="${thin?.45:1}"/><text x="${x+dx+15}" y="${144-H(v)}" fill="#eef1f7" font-size="12" text-anchor="middle">${v.toFixed(1)}</text>`;
+    return bar(c.fc,8,'#4ad9e6')+bar(c.fin,42,'#ffa94d')+`${p===today_?`<rect x="${x+2}" y="2" width="80" height="198" rx="8" fill="none" stroke="#4ad9e6" stroke-width="2"/><text x="${x+42}" y="16" fill="#4ad9e6" font-size="12" text-anchor="middle">this race</text>`:''}<circle cx="${x+40}" cy="170" r="11" fill="${COL[p-1]}"/><text x="${x+40}" y="174" fill="#000" font-size="12" font-weight="700" text-anchor="middle">${p}</text><text x="${x+40}" y="196" fill="#9aa6bd" font-size="11" text-anchor="middle">${a.length?a.length+' race'+(a.length===1?'':'s')+' · '+c.won+' won':'no races'}</text>`}).join('');
+  return `<div class="card" style="margin-bottom:10px"><h3>Post history: how it runs from each post</h3><div class="row" style="margin:0"><span class="mu"><span class="swatch" style="background:#4ad9e6"></span>average at the 1st corner <span class="swatch" style="background:#ffa94d;margin-left:12px"></span>average finish · taller bar = closer to the front · faded = under 3 races</span></div><svg viewBox="0 0 760 202" width="100%"><line x1="14" y1="150" x2="750" y2="150" stroke="#3a465f"/>${svg}</svg>
+  <table class="calc"><tr><th class="l">Post</th><th>Races</th><th>Won</th><th>Top 3</th><th>Break</th><th>Speed<span class="raw">${oneDist?'avg seconds':'adjusted'}</span></th><th>Finish</th><th>Advance</th></tr>${by.filter(x=>x.a.length).map(({p,a})=>{const c=sumCats(a);return `<tr class="k"><td class="l"><i class="n" style="background:${COL[p-1]};color:#000">${p}</i></td><td>${c.n}</td><td>${c.won}</td><td>${c.top3}</td><td>${f1(c.fc)}</td><td>${f2(secs(a,oneDist))}</td><td>${f1(c.fin)}</td><td class="${c.adv>0?'pos':c.adv<0?'neg':''}">${plain(c.adv)}</td></tr>`}).join('')}</table></div>`}
+// what counts in a dog's figures: races that have been run, schooling races (no grade) left out, as the weighted scoring does
+const hasRun=x=>!!x.run||done(x.race), schooling=x=>!!x.run&&!x.grade, counts=x=>hasRun(x)&&!schooling(x);
+const DF={dist:'all',grade:'all'};
+// choose a dog; with a race, a line under the name says how it is entered in that race. Nothing is filtered by it.
+function pickDog(id,rid){S.dog=id||null;S.ctx=rid&&card(rid).some(c=>c.dog_id===id)?rid:null;DF.dist=DF.grade='all'}
+// where each method put this dog in a race; yellow when that is in the first four
+function forecastTags(r,entry){SAVED=savedSets();const w=labField(r,setFor(r))&&!done(r.id)?labRank(r,setFor(r)).findIndex(x=>x.d.post===entry.post)+1:0;
+  return ['user','amit'].map(k=>{const m=METHODS.find(x=>x.k===k),f=forecast(r.id,k),x=f.find(y=>y.post===entry.post);if(!x)return '';const top=x.rank<=4,now=k==='user'&&w&&w!==x.rank?' (your weights saved now: '+nth(w)+')':'';
+    return `<span class="tag" style="font-size:13px;${top?'background:#ffe13a;border-color:#ffe13a;color:#1a1a1a;font-weight:700':'color:var(--tx)'}">${m.s} forecast: ${nth(x.rank)} of ${f.length}${now}</span>`}).join(' ')}
 function vDog(){
-  const list=[...D.dogs].sort((a,b)=>a.name.localeCompare(b.name));if(!DOG.has(S.dog))S.dog=list[0].id;const d=DOG.get(S.dog),all=dogRows(d.id),dists=[...new Set(all.map(x=>x.dist))].sort();
-  if(DF.dist!=='all'&&!dists.includes(+DF.dist))DF.dist='all';const rows=DF.dist==='all'?all:all.filter(x=>x.dist===+DF.dist),old=[...rows].reverse().filter(x=>x.run);
-  const c=(D.cardByDog.get(d.id)||[]).slice(-1)[0];
-  let h=`<div class="row"><input id="find" list="dl" placeholder="Type a dog's name" style="width:280px"><datalist id="dl">${list.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>${sel('dist',[['all','All distances'],...dists.map(x=>[x,x+' yd'])],DF.dist,'Show')}<span class="mu">${D.dogs.length} dogs on file</span></div>
-  <h2>${esc(d.name)} <span class="mu">${esc(d.sex)} · whelped ${esc(d.whelp_date)} · ${esc(c?.kennel)} · trainer ${esc(c?.trainer)}</span></h2>
-  <div class="grid">${spark('Finish position',old.map(x=>x.finish),true)}${spark('First corner',old.map(x=>x.c2),true)}${DF.dist==='all'?spark('Speed, adjusted for distance',old.map(x=>x.time!=null?speed(x.run):null),false):spark('Time in seconds',old.map(x=>x.time),true)}
-  ${split('Inside or outside post',rows,x=>x.post<=2?'Rail (1-2)':x.post<=6?'Middle (3-6)':'Outside (7-8)')}${split('By grade',rows,x=>x.grade)}${split('By distance',rows,x=>x.dist+' yd')}</div>
-  <p class="mu">Few races sit behind most of these splits: read the race count first.</p>
-  <div class="card"><h3>Every race on file</h3><table><tr><th class="l">Date</th><th>Yards</th><th>Grade</th><th>Post</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Finish</th><th>Time</th><th>Odds</th><th class="l">Comment</th></tr>${rows.map(x=>`<tr class="k"><td class="l">${x.race?`<a data-race="${x.race}">${x.date}</a>`:x.date||'recent'}</td><td>${x.dist}</td><td>${esc(x.grade)}</td><td>${x.post}</td><td>${esc(x.c1)}</td><td>${esc(x.c2)}</td><td>${esc(x.c3)}</td><td class="${x.finish>=1&&x.finish<=4?'f'+x.finish:''}">${esc(x.finish)}</td><td>${f2(x.time)}</td><td>${esc(x.odds)}</td><td class="l">${esc(x.comment)}</td></tr>`).join('')}</table></div>`;
+  const list=[...D.dogs].sort((a,b)=>a.name.localeCompare(b.name)),finder=name=>`<input id="find" list="dl" placeholder="Type a dog's name" value="${name?esc(name):''}" style="width:240px"><datalist id="dl">${list.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist>`,wireFind=()=>{$('find').onfocus=e=>e.target.select();$('find').onchange=e=>{const x=list.find(y=>y.name===e.target.value.trim().toUpperCase());if(x){pickDog(x.id);render();scrollTo(0,0)}}};
+  if(!DOG.has(S.dog)){S.dog=S.ctx=null;$('main').innerHTML=`<div class="card filters">${finder()}<span class="mu">${D.dogs.length} dogs on file</span></div><p class="mu">Type a dog's name above, or click a dog in any race on Race day.</p>`;wireFind();return}
+  const d=DOG.get(S.dog),entry=S.ctx?card(S.ctx).find(c=>c.dog_id===d.id):null,race=entry?R.get(S.ctx):null,every=dogRows(d.id),all=every.filter(counts),dists=[...new Set(every.map(x=>x.dist).concat(race?[race.distance]:[]))].sort((a,b)=>a-b);
+  if(DF.dist!=='all'&&!dists.includes(+DF.dist))DF.dist='all';const inDist=DF.dist==='all'?all:all.filter(x=>x.dist===+DF.dist),grades=[...new Set(inDist.map(x=>x.grade).concat(race?[race.grade]:[]).filter(Boolean))].sort((a,b)=>(levelOf(b)||0)-(levelOf(a)||0));
+  if(DF.grade!=='all'&&!grades.includes(DF.grade))DF.grade='all';const rows=DF.grade==='all'?inDist:inDist.filter(x=>x.grade===DF.grade),listed=every.filter(x=>(DF.dist==='all'||x.dist===+DF.dist)&&(DF.grade==='all'||x.grade===DF.grade)),extra=[listed.filter(schooling).length&&listed.filter(schooling).length+' schooling',listed.filter(x=>!hasRun(x)).length&&listed.filter(x=>!hasRun(x)).length+' not run yet'].filter(Boolean).join(', '),old=[...rows].reverse().filter(x=>x.run),oneDist=new Set(rows.map(x=>x.dist)).size===1;
+  const c=entry||(D.cardByDog.get(d.id)||[]).slice(-1)[0],ran=race&&done(race.id),fin=ran?finishOf(race.id,entry.post):null,tips=old.map(x=>(x.date||'recent')+' · '+x.dist+' yd · grade '+(x.grade||'-')+' · post '+x.post+' · finished '+(x.finish??'-')),k=old.map(cats);
+  let h=`<div class="card filters">${finder(d.name)}${sel('dist',[['all','All distances'],...dists.map(x=>[x,x+' yd ('+all.filter(y=>y.dist===x).length+')'])],DF.dist,'Distance')}${sel('dgrade',[['all','All grades'],...grades.map(g=>[g,'Grade '+g+' ('+inDist.filter(y=>y.grade===g).length+')'])],DF.grade,'Grade')}<button id="dclear" title="Clear this dog and the filters">✕ Clear</button><span class="mu">${D.dogs.length} dogs on file</span>
+  <div style="width:100%"><h2 style="margin:0">${esc(d.name)}</h2>${race?`<div class="row" style="margin:5px 0 2px;font-size:14px"><span><b>${ran?'This race (run)':'Current race'}:</b> ${dayName(race.race_date)} · post <i class="n" style="background:${COL[entry.post-1]};color:#000;font-weight:700">${entry.post}</i> · race ${race.race_no} · ${race.distance} yd · grade ${esc(race.grade)}</span>${forecastTags(race,entry)}${ran?`<span><b>${fin>0?'Finished '+nth(fin):'Out of the top four'}</b></span>`:''}</div>`:''}
+  <div class="mu" style="font-size:12px;margin-top:2px">${esc(d.sex)} · whelped ${esc(d.whelp_date)} · ${esc(c?.kennel)} · trainer ${esc(c?.trainer)} · ${rows.length} race${rows.length===1?'':'s'} counted${DF.dist!=='all'||DF.grade!=='all'?' with these filters, '+all.length+' in all':''}${extra?' (not counted: '+extra+')':''}</div></div></div>
+  ${rows.length?'':`<div class="card" style="margin-bottom:10px;border-color:#ffc21a"><b>No past races counted${DF.dist!=='all'?' at '+DF.dist+' yd':''}${DF.grade!=='all'?' in grade '+esc(DF.grade):''}.</b> <button data-wide="1">Show ${DF.grade!=='all'?'all grades':'all distances'}</button></div>`}
+  ${categoryCard(d,rows,oneDist,race?{c:entry,r:race}:null)}${gradeTable(inDist,new Set(inDist.map(x=>x.dist)).size===1)}${postChart(rows,oneDist,entry&&entry.post)}
+  <div class="grid">${spark('Break: position at the 1st corner',k.map(x=>x.fc),true,null,tips)}${oneDist?spark('Speed: time in seconds',old.map(x=>x.time),true,null,tips):spark('Speed, adjusted for distance',k.map(x=>x.spd),false,null,tips)}${spark('Finish position',k.map(x=>x.fin),true,null,tips)}${spark('Advance: places gained after the 1st corner',k.map(x=>x.adv),false,y=>(y>0?'+':'')+y,tips)}${spark('Grade raced in',old.map(x=>levelOf(x.grade)),false,y=>LEVEL[y-1],tips,'harder is higher')}${spark('Post drawn',old.map(x=>x.post),true,null,tips,'post 1 is at the top')}
+  ${split('Inside or outside post',rows,x=>x.post<=2?'Rail (1-2)':x.post<=6?'Middle (3-6)':'Outside (7-8)')}${split('By distance',rows,x=>x.dist+' yd')}</div>
+  <p class="mu">Few races sit behind most of these splits: read the race count first. A day with only the top four posted has no finish for the other dogs until its detailed chart is added.</p>
+  <div class="card"><h3>Every race on file</h3><table><tr><th class="l">Date</th><th>Yards</th><th>Grade</th><th>Post</th><th>Box</th><th>1st corner</th><th>Stretch</th><th>Finish</th><th>Advance</th><th>Time</th><th>Odds</th><th class="l">Comment</th></tr>${listed.map(x=>`<tr class="k" style="${counts(x)?'':'opacity:.6'}"><td class="l">${counts(x)?'':'<span class="tag no">'+(schooling(x)?'schooling':'not run yet')+', not counted</span> '}${x.race?`<a data-race="${x.race}">${x.date}</a>`:x.date||'recent'}</td><td>${x.dist}</td><td>${esc(x.grade)}</td><td>${x.post}</td><td>${esc(x.c1)}</td><td>${esc(x.c2)}</td><td>${esc(x.c3)}</td><td class="${x.finish>=1&&x.finish<=4?'f'+x.finish:''}">${esc(x.finish)}</td><td>${cats(x).adv==null?'-':(cats(x).adv>0?'+':'')+cats(x).adv}</td><td>${f2(x.time)}</td><td>${esc(x.odds)}</td><td class="l">${esc(x.comment)}</td></tr>`).join('')}</table></div>`;
   const fcs=(D.cardByDog.get(d.id)||[]).map(x=>R.get(x.race_id));
   h+=`<div class="card" style="margin-top:10px"><h3>How it was forecast</h3><table><tr><th class="l">Day and race</th>${METHODS.map(m=>`<th>${m.n}</th>`).join('')}<th>Finished</th></tr>${fcs.map(r=>`<tr class="k"><td class="l"><a data-race="${r.id}">${r.race_date} race ${r.race_no}</a></td>${METHODS.map(m=>`<td>${forecast(r.id,m.k).find(f=>f.dog_id===d.id)?.rank??'-'}</td>`).join('')}<td>${finishOf(r.id,card(r.id).find(x=>x.dog_id===d.id).post)??'waiting'}</td></tr>`).join('')}</table></div>`;
-  $('main').innerHTML=h;$('find').onchange=e=>{const x=list.find(y=>y.name===e.target.value.toUpperCase());if(x){S.dog=x.id;render()}};$('dist').onchange=e=>{DF.dist=e.target.value;render()};
+  $('main').innerHTML=h;wireFind();$('dist').onchange=e=>{DF.dist=e.target.value;render()};$('dgrade').onchange=e=>{DF.grade=e.target.value;render()};$('dclear').onclick=()=>{pickDog(null);render();scrollTo(0,0);$('find').focus()};document.querySelectorAll('[data-wide]').forEach(x=>x.onclick=()=>{if(DF.grade!=='all')DF.grade='all';else DF.dist='all';render()});
+  document.querySelectorAll('[data-dg]').forEach(x=>x.onclick=()=>{DF.grade=DF.grade===x.dataset.dg?'all':x.dataset.dg;render()});
 }
 
 // ---------- Explore ----------
@@ -258,7 +657,7 @@ const E={date:'all',dist:'all',grade:'all',cond:'all',post:'all',types:'all',fai
 function vExplore(){
   const P=program(),grades=[...new Set(D.races.map(r=>r.grade).filter(Boolean))].sort(),dists=[...new Set(D.races.map(r=>r.distance))].sort((a,b)=>a-b),conds=[...new Set(D.races.map(r=>r.condition).filter(Boolean))].sort();
   const ok=r=>(E.dist==='all'||r.distance===+E.dist)&&(E.grade==='all'||r.grade===E.grade);
-  const races=P.filter(r=>ok(r)&&(E.date==='all'||r.race_date===E.date)&&(!E.fair||fair(r.race_date,'amit')&&fair(r.race_date,'orig')));
+  const races=P.filter(r=>ok(r)&&(E.date==='all'||r.race_date===E.date)&&(!E.fair||fair(r.race_date,'amit')&&fair(r.race_date,'user')));
   const runs=D.runs.filter(x=>{const r=R.get(x.race_id);return ok(r)&&(E.cond==='all'||r.condition===E.cond)&&(E.post==='all'||x.post===+E.post)&&x.finish!=null});
   const bars=(title,key,keys)=>{const rows=keys.map(k=>{const a=runs.filter(x=>key(x)===k);return {k,n:a.length,w:a.length?a.filter(x=>x.finish===1).length/a.length:0,f:avg(a.map(x=>x.finish)),c:avg(a.map(x=>x.c2))}}).filter(x=>x.n);const mx=Math.max(...rows.map(x=>x.w),.01);
     return `<div class="card"><h3>${title}</h3><table><tr><th class="l"></th><th class="l">Win rate</th><th></th><th>Runs</th><th>Avg finish</th><th>Avg 1st corner</th></tr>${rows.map(x=>`<tr class="k"><td class="l">${esc(x.k)}</td><td class="l"><div style="background:#5aa8ff;height:11px;width:${Math.round(160*x.w/mx)}px;border-radius:3px"></div></td><td>${Math.round(100*x.w)}%</td><td>${x.n}</td><td>${f1(x.f)}</td><td>${f1(x.c)}</td></tr>`).join('')}</table></div>`};
@@ -270,23 +669,115 @@ function vExplore(){
 }
 
 // ---------- Weight lab (your method) ----------
-const KEYS=[['fc','Break (1st corner)',24],['spd','Speed',16],['fin','Finish',16],['adv','Advance',15],['grade','Grade',13],['post','Post history',10],['trouble','Trouble',6]];
-const W={w:Object.fromEntries(KEYS.map(k=>[k[0],k[2]])),dist:'all',grade:'all'};
-function lab(weights,races){let n=0,win=0,pl=0,sh=0,cost=0,ret=0,mx=0,changed=0;for(const r of races){const base=forecast(r.id,'user');if(!base.length||!done(r.id))continue;
-  const top=base.map(f=>({f,s:KEYS.reduce((a,[k,,d])=>a+(f.parts[k]||0)*weights[k]/d,f.parts.fade||0)})).sort((a,b)=>b.s-a.s||a.f.rank-b.f.rank)[0].f;n++;if(top.post!==base[0].post)changed++;
-  const x=D.resByRace.get(r.id).find(y=>y.post===top.post);cost+=6;if(x){let got=0;if(x.finish===1){win++;got+=x.win_pay||0}if(x.finish<=2){pl++;got+=x.place_pay||0}if(x.finish<=3){sh++;got+=x.show_pay||0}ret+=got;mx=Math.max(mx,got)}}
-  return {n,win,pl,sh,cost,ret,mx,changed}}
+const KEYS=[['fc','Break (1st corner)',24],['spd','Speed',16],['fin','Finish',16],['adv','Advance',15],['grade','Grade',13],['post','Post history',10],['trouble','Trouble',6],['line','Morning line',0],['capper','Handicapper',0]];
+// exotic tickets: a dog can fill a spot when its points are within this percent of the top dog's points
+const SPOTS=[['p1','1st spot, within %',10],['p2','2nd spot, within %',18],['p3','3rd spot, within %',24],['p4','4th spot, within %',32]];
+// the recency chart: how much each group of past races counts, and how many races are looked at
+const RECENCY=[['r3','Last 3 races, %',50],['r6','Races 4 to 6, %',40],['rold','Races 7 and older, %',10],['maxr','Most races used',20]];
+const ALL=[...KEYS,...SPOTS,...RECENCY];
+const isSpot=i=>i>=KEYS.length&&i<KEYS.length+SPOTS.length;
+const BASE=()=>({...Object.fromEntries(ALL.map(k=>[k[0],k[2]])),amit:0,share:50});   // amit=1: exotic tickets by Amit's rule instead of the percentages
+const LF={date:'all',dist:'all',grade:'all'};let EVAL=null,SAVED={};
+const setKey=()=>LF.dist+'|'+LF.grade;
+// the set that would actually be bet: this distance and grade, then this distance, then this grade, then all/all, then the original
+const DISTS=['330','548','660'],GRADES=['M','D','C','B','A','AA','AAA'];
+const boxGrade=g=>{g=String(g||'').toUpperCase();if(g[0]==='S'&&g.length>1)g=g.slice(1);const L=['AAA','AA','A','B','C','D','M'];if(g[0]==='T'&&g.length>1){const x=g.slice(1),i=L.indexOf(x);g=i>=0&&i<6?L[i+1]:x}return g};
+const boxFor=(d,g)=>{d=+d===678?'660':String(d);return SAVED[d+'|'+g]?d+'|'+g:d+'|'+boxGrade(g)};
+const boxesOf=key=>{const [d,g]=key.split('|'),out=[];for(const x of d==='all'?DISTS:[d==='678'?'660':d])for(const y of g==='all'?GRADES:[g])out.push(x+'|'+y);return out};
+const asSet=k=>({...BASE(),...(SAVED[k]||{})});
+const setFor=r=>asSet(boxFor(r.distance,r.grade));
+// the boxes the current filter covers; when they all hold the same numbers that is the set, otherwise they differ
+const covered=()=>boxesOf(setKey()).map(k=>{const [d,g]=k.split('|');return SAVED[k]?k:boxFor(d,g)});
+const mixed=()=>new Set(covered().map(k=>JSON.stringify(asSet(k)))).size>1;
+const setW=()=>mixed()?BASE():asSet(covered()[0]);
+const keyWords=k=>{const [d,g]=k.split('|');return (d==='all'?'all distances':d+' yd')+', '+(g==='all'?'all grades':'grade '+g)};
+async function saveSet(key,w){if(WEB){const doc=(D.methods.find(m=>m.id===100000)||{}).params||{sets:{},history:[]};for(const b of boxesOf(key)){if(!w&&!GRADES.includes(b.split('|')[1]))delete doc.sets[b];else doc.sets[b]={...(w||BASE())}}(doc.history=doc.history||[]).push({at:new Date().toISOString(),key,w});
+    const {error}=await sb.from('dog_methods').upsert({id:100000,name:'weight_sets',side:'user',in_use:false,description:'Saved set weights by distance and grade',params_json:doc,created_at:new Date().toISOString(),user_id:'8b95d057-fd6b-44ec-abe7-658e08872d1a'});if(error)throw new Error(error.message);return doc}
+  return post('/api/weights',JSON.stringify({key,w}))}
+// the lab scores every race from your weights and nothing else, with your current definitions (break = first corner)
+function fieldNorm(list,v,lib){if(v==null)return 0;const a=list.filter(x=>x!=null);if(a.length<2)return .5;const mn=Math.min(...a),mx=Math.max(...a);if(mx===mn)return .5;return lib?1-(v-mn)/(mx-mn):(v-mn)/(mx-mn)}
+function labField(r,w){const R_={...BASE(),...(w||{})},rk=[R_.r3,R_.r6,R_.rold,R_.maxr].join('/');r._lab=r._lab||{};if(r._lab[rk]!==undefined)return r._lab[rk];
+  const ids=(D.fcByRace.get(r.id)||[]).filter(f=>D.method.get(f.method_id).name==='scorecard_v2');if(!ids.length)return r._lab[rk]=null;
+  const c=card(r.id),q=c.map(x=>1/(x.ml_odds+1)),mn=Math.min(...q),mx=Math.max(...q),sum=q.reduce((a,b)=>a+b,0),RW={r3:R_.r3/100,r6:R_.r6/100,rAll:R_.rold/100};
+  const raw=c.map(x=>rawStats(r,{dog_id:x.dog_id,post:x.post},true,RW,R_.maxr)),have=raw.filter(z=>z.n),list=k=>have.map(z=>z[k]);
+  const dogs=c.map((x,i)=>{const z=raw[i],has=!!z.n,f=ids.find(y=>y.dog_id===x.dog_id);
+    const ln=raced(x.dog_id,r.race_date,r.id).filter(l=>l.r.grade!=null&&l.her_time!=null).slice(0,R_.maxr).map(l=>{let a=l.c2,b=l.finish;if(l.r.distance!==r.distance&&r.distance===330&&l.r.distance===548)b=l.c2;return [a,b]}).filter(y=>y[0]!=null&&y[1]!=null).slice(0,6);
+    const u=has?{fc:fieldNorm(list('fc'),z.fc,true),spd:fieldNorm(list('spd'),z.spd,true),fin:fieldNorm(list('fin'),z.fin,true),adv:fieldNorm(list('adv'),z.adv,false),post:z.post!=null?fieldNorm(list('post'),z.post,true):.5,
+      grade:z.l6?Math.max(-1,Math.min(1,z.down/z.l6*1.75-z.up/z.l6*1.25)):0,trouble:-Math.min(z.tr/3,1),line:mx===mn?.5:(q[i]-mn)/(mx-mn),capper:x.handicapper_rank?(5-x.handicapper_rank)/4:0}:{};
+    return {post:x.post,u,crowd:q[i]/sum,T:f?f.T:98,has,fading:ln.length>=3&&ln.filter(y=>y[1]>y[0]).length>=3}});
+  return r._lab[rk]={dogs,T:dogs[0].T||98}}
+function labRank(r,w){const L=labField(r,w);
+  const o=L.dogs.map(d=>({d,s:d.has?Math.max(0,Math.min(100,KEYS.reduce((a,[k])=>a+(d.u[k]||0)*w[k],0))):0}));
+  const by=[...o].filter(x=>x.d.has).sort((a,b)=>b.s-a.s||a.d.post-b.d.post);
+  if(by.length>=2&&by[0].d.fading){const gap=by[0].s-by[1].s;by[0].s-=Math.min(gap*1.1,by[0].s*.1)}
+  return o.sort((a,b)=>b.s-a.s||a.d.post-b.d.post)}
+const BETK=[['Perfecta',2,'EX'],['Trifecta',3,'TR'],['Superfecta',4,'SU']];
+// Amit's rule: the one used before the percentages existed. Win chance from the points, mixed with the morning line by "share",
+// then every ticket size is tried and the one with the best expected return among those that hit often enough is bet.
+const harvest=(p,o)=>{let rem=1,pr=1;for(const i of o){pr*=p[i]/rem;rem-=p[i]}return pr};
+const SIZES={};function sizesFor(k,n){const key=k+'_'+n;if(SIZES[key])return SIZES[key];const out=[],mx=Math.min(n,k+3),rec=pre=>{if(pre.length===k){out.push(pre);return}for(let q=pre.length?pre[pre.length-1]:1;q<=mx;q++)rec([...pre,q])};rec([]);return SIZES[key]=out.filter(z=>z[0]<=3)}
+const RULE={2:{take:.19,floor:.12,cap:40},3:{take:.25,floor:.08,cap:40},4:{take:.25,floor:.04,cap:60}};
+function amitChances(rank,w){const L=[...rank].sort((a,b)=>a.d.post-b.d.post),T=L[0].d.T||98,e=L.map(x=>Math.exp(x.s/T)),z=e.reduce((a,b)=>a+b,0),sh=w.share/100;return L.map((x,i)=>({x,p:e[i]/z,crowd:x.d.crowd,blend:(1-sh)*e[i]/z+sh*x.d.crowd}))}
+function amitTickets(rank,w){const c=amitChances(rank,w),ps=c.map(q=>q.blend),crowd=c.map(q=>q.crowd),n=c.length,ord=[...ps.keys()].sort((a,b)=>ps[b]-ps[a]);
+  return BETK.map(([type,k,code])=>{const R_=RULE[k],cands=[];for(const sz of sizesFor(k,n)){const legs=sz.map(q=>ord.slice(0,q));let cost=0,hit=0,ret=0;const used=new Array(n).fill(false),pre=[];
+      const walk=pos=>{if(pos===k){cost++;const pp=harvest(ps,pre),q=harvest(crowd,pre);hit+=pp;ret+=pp*(1-R_.take)/q;return}for(const i of legs[pos])if(!used[i]){used[i]=true;pre.push(i);walk(pos+1);pre.pop();used[i]=false}};walk(0);cands.push({legs,cost,hit,roi:ret/cost})}
+    const ok=cands.filter(q=>q.hit>=R_.floor&&q.cost<=R_.cap),pool=ok.length?ok:cands;let b=pool[0];for(const q of pool)if(q.roi>b.roi)b=q;
+    return {type,code,legs:b.legs.map(l=>l.map(i=>c[i].x.d.post)),combos:b.cost,hit:b.hit,roi:b.roi}})}
+// how it came out, race by race, in the same "within % of the top dog" terms as the sliders
+function amitExplain(races,w){const list=races.filter(r=>done(r.id)&&labField(r)).slice(-30).reverse();
+  const how=`<div class="card" style="border-color:#c78bff"><h3 style="color:#c78bff">How Amit's percentages are worked out</h3><ol class="how"><li>Your weights give each dog its points. Win, place and show are not affected by this button.</li><li>The points become a win chance for each dog.</li><li>That chance is mixed with the morning line's chance: <b>${100-w.share}%</b> yours and <b>${w.share}%</b> morning line (the slider above).</li><li>The dogs are put in order of that mixed chance, which can differ from your points order.</li><li>For perfecta, trifecta and superfecta, every sensible number of dogs per spot is tried. The one bet is the one expected to pay back the most per dollar, among those likely enough to hit (at least 12%, 8% and 4%), up to 40, 40 and 60 bets. What a combination might pay is guessed from the morning line, less a track cut I assume (19% and 25%, not verified).</li></ol><p class="mu"><b>So there is no fixed percentage.</b> The number of dogs in each spot is decided again for every race. Below, "reaches" shows how far behind your top dog the ticket went in that spot, in the same terms as your four sliders.</p></div>`;
+  return how+list.map(r=>{const rank=labRank(r,w),top=rank[0].s||1,pts=new Map(rank.map(x=>[x.d.post,x.s])),t=amitTickets(rank,w),c=amitChances(rank,w).sort((a,b)=>b.blend-a.blend),res=[...D.resByRace.get(r.id)].sort((a,b)=>a.finish-b.finish).map(x=>x.post),pays=D.payByRace.get(r.id)||[];
+    return `<details><summary>${r.race_date} race ${r.race_no} · ${r.distance} yd ${esc(r.grade)} · finished ${res.slice(0,4).join('-')}</summary><table class="calc"><tr><th class="l">Dog, in Amit's order</th><th>Your points</th><th>Behind your top</th><th>Chance from points</th><th>Morning line chance</th><th>Mixed</th></tr>${c.map(q=>`<tr class="k"><td class="l">${chip(r.id,q.x.d.post)}</td><td>${q.x.s.toFixed(1)}</td><td>${Math.round(100*(top-q.x.s)/top)}%</td><td>${(100*q.p).toFixed(1)}%</td><td>${(100*q.crowd).toFixed(1)}%</td><td class="sum">${(100*q.blend).toFixed(1)}%</td></tr>`).join('')}</table>
+    <table class="calc" style="margin-top:6px"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th class="l">Reaches (behind your top dog)</th><th>Cost</th><th>Chance it hits</th><th>Result</th></tr>${t.map(k=>{const p=pays.find(y=>y.bet_type===k.code),hit=p&&k.legs.every((l,i)=>l.includes(res[i]));return `<tr class="k"><td class="l">${k.type}</td><td class="l">${cleanLegs(k.legs).map(l=>l.map(d=>chip(r.id,d)).join('')).join(' / ')}</td><td class="l">${k.legs.map(l=>Math.round(100*(top-Math.min(...l.map(d=>pts.get(d))))/top)+'%').join(' / ')}</td><td>${betMath(2*k.combos)}</td><td>${(100*k.hit).toFixed(1)}%</td><td>${!p?'not paid':hit?'<span class="pos">hit, back '+money(p.amount)+'</span>':'<span class="neg">miss</span>'}</td></tr>`}).join('')}</table></details>`}).join('')}
+// races that have not been run: the bets the Evaluator's sliders would make, built without any result
+function nextPicks(races,w){const list=races.filter(r=>!done(r.id)&&labField(r,w));if(!list.length)return'';
+  return `<div class="card" style="margin-top:10px;border-color:#4ad9e6"><h3 style="color:#4ad9e6">Picks for races not run yet · your Evaluator sliders · exotics by ${w.amit?'Amit’s forecasted percentages ('+w.share+'% morning line)':'your within-% spots'}</h3>${list.map((r,i)=>{const rank=labRank(r,w),t=labTickets(rank,w),top=rank[0].s||1,mix=w.amit?new Map(amitChances(rank,w).map(q=>[q.x.d.post,q])):null,order=mix?[...rank].sort((a,b)=>mix.get(b.d.post).blend-mix.get(a.d.post).blend):rank,box=setFor(r),differs=Object.keys(BASE()).some(k=>box[k]!==w[k]),nm=p=>DOG.get(card(r.id).find(c=>c.post===p).dog_id).name;
+    const total=6+t.reduce((a,k)=>a+2*k.combos,0);
+    return `<details ${i===0?'open':''}><summary><b>${r.race_date} race ${r.race_no}</b> · ${r.distance} yd ${esc(r.grade)} · top dog ${rank[0].d.post} ${esc(nm(rank[0].d.post))} · all bets ${money(total)}${differs?' · <span class="neg">sliders differ from this race’s saved box</span>':''}</summary>
+    <table class="calc"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th></tr><tr class="k"><td class="l">Win, place, show</td><td class="l">${chip(r.id,rank[0].d.post)} ${esc(nm(rank[0].d.post))}</td><td>${betMath(2)} each</td></tr>${t.map(k=>`<tr class="k"><td class="l">${k.type}</td><td class="l">${cleanLegs(k.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' / ')}</td><td>${betMath(2*k.combos)}</td></tr>`).join('')}</table>
+    <table class="calc" style="margin-top:6px"><tr><th>${mix?'Order used for exotics':'Rank'}</th><th class="l">Dog</th><th>Your points</th><th>Your rank</th>${mix?'<th>Chance from points</th><th>Morning line chance</th><th>Mixed</th>':'<th>Behind your top dog</th>'}</tr>${order.map((x,j)=>{const q=mix&&mix.get(x.d.post);return `<tr class="k"><td>${j+1}</td><td class="l">${chip(r.id,x.d.post)} ${esc(nm(x.d.post))}</td><td>${x.s.toFixed(1)}</td><td>${rank.indexOf(x)+1}</td>${mix?`<td>${(100*q.p).toFixed(1)}%</td><td>${(100*q.crowd).toFixed(1)}%</td><td class="sum">${(100*q.blend).toFixed(1)}%</td>`:`<td>${Math.round(100*(top-x.s)/top)}%</td>`}</tr>`}).join('')}</table></details>`}).join('')}</div>`}
+function labTickets(rank,w){if(w.amit)return amitTickets(rank,w);const top=rank[0].s,sets=SPOTS.map(([k],i)=>{const n=rank.filter(x=>x.s>=top*(1-w[k]/100)).length;return rank.slice(0,Math.max(n,i+1)).map(x=>x.d.post)});
+  return BETK.map(([type,k,code])=>{const legs=sets.slice(0,k);let combos=0;const walk=(pos,used)=>{if(pos===k){combos++;return}for(const p of legs[pos])if(!used.includes(p))walk(pos+1,[...used,p])};walk(0,[]);return {type,code,legs,combos}})}
+const TK=new Map();
+function labRace(r,w){const key=r.id+':'+Object.keys(BASE()).map(k=>w[k]).join(',');let t=TK.get(key);if(t)return t;if(TK.size>4000)TK.clear();const rank=labRank(r,w);t={top:rank[0].d.post,tickets:labTickets(rank,w)};TK.set(key,t);return t}
+function labScore(races,w){const T=Object.fromEntries(TYPES.map(t=>[t,{n:0,hit:0,cost:0,ret:0,max:0}]));
+  for(const r of races){if(!done(r.id)||!labField(r))continue;const t=labRace(r,typeof w==='function'?w(r):w),res=[...D.resByRace.get(r.id)].sort((a,b)=>a.finish-b.finish),pays=D.payByRace.get(r.id)||[];
+    const add=(type,cost,ret,hit)=>{const x=T[type];x.n++;x.cost+=cost;x.ret+=ret;x.hit+=hit?1:0;x.max=Math.max(x.max,ret)};
+    const f=res.find(y=>y.post===t.top);['Win','Place','Show'].forEach((type,i)=>{const hit=!!f&&f.finish<=i+1;add(type,2,hit?f[type.toLowerCase()+'_pay']||0:0,hit)});
+    const order=res.map(y=>y.post);for(const k of t.tickets){const p=pays.find(y=>y.bet_type===k.code);if(!p)continue;const hit=k.legs.every((l,i)=>l.includes(order[i]));add(k.type,2*k.combos,hit?p.amount:0,hit)}}
+  return T}
+const sumT=T=>TYPES.reduce((a,t)=>{const x=T[t];return {n:a.n+x.n,hit:a.hit+x.hit,cost:a.cost+x.cost,ret:a.ret+x.ret,max:Math.max(a.max,x.max)}},{n:0,hit:0,cost:0,ret:0,max:0});
+const pctv=x=>x.n?100*x.hit/x.n:0;
+function resultTable(T,ref){const cells=[...TYPES.map(t=>[T[t],ref&&ref[t]]),[sumT(T),ref&&sumT(ref)]];
+  const delta=(v,txt)=>Math.abs(v)<.005?'<span class="mu">no change</span>':`<span class="${v>0?'pos':'neg'}">${v>0?'▲':'▼'} ${txt}</span>`;
+  return `<table class="across"><tr>${TYPES.map(t=>`<th>${t}</th>`).join('')}<th class="all">All bets</th></tr><tr>${cells.map(([x,b],i)=>`<td class="${i===6?'all':''}"><div class="net">${pctv(x).toFixed(0)}% won</div><div>${x.hit} of ${x.n}</div>${b?`<div>${delta(pctv(x)-pctv(b),Math.abs(pctv(x)-pctv(b)).toFixed(0)+' points ('+(x.hit-b.hit>0?'+':'')+(x.hit-b.hit)+')')}</div>`:''}<div class="mu">spent ${money(x.cost)}</div><div class="mu">back ${money(x.ret)}</div><div>net ${signed(x.ret-x.cost)}</div>${b?`<div>${delta((x.ret-x.cost)-(b.ret-b.cost),money(Math.abs((x.ret-x.cost)-(b.ret-b.cost))))}</div>`:''}<div class="mu">less best win ${signed(x.ret-x.max-x.cost)}</div></td>`).join('')}</tr></table>`}
 function vLab(){
   const P=program(),grades=[...new Set(P.map(r=>r.grade))].sort(),dists=[...new Set(P.map(r=>r.distance))].sort((a,b)=>a-b);
-  $('main').innerHTML=`<h2>Weight lab: try your weighting and see what would have happened</h2><p class="mu">Nothing here changes your saved method or any locked pick. It re-ranks your top dog and bets $2 each to win, place and show on it.</p>
-  <div class="row">${sel('w_dist',[['all','All'],...dists],W.dist,'Yards')}${sel('w_grade',[['all','All'],...grades],W.grade,'Grade')}<button id="w_reset">Back to your defaults</button></div>
-  <div class="card">${KEYS.map(([k,n])=>`<div class="row" style="margin:3px 0"><span style="width:150px">${n}</span><input type="range" min="0" max="60" value="${W.w[k]}" data-w="${k}" style="width:420px;padding:0"><b id="wv_${k}">${W.w[k]}</b></div>`).join('')}</div><div id="w_out"></div>`;
-  const races=P.filter(r=>(W.dist==='all'||r.distance===+W.dist)&&(W.grade==='all'||r.grade===W.grade));
-  const out=()=>{const a=lab(W.w,races),b=lab(Object.fromEntries(KEYS.map(k=>[k[0],k[2]])),races);
-    const t=(name,x)=>`<tr class="k"><td class="l">${name}</td><td>${x.n}</td><td>${x.win} (${pct(x.win,x.n)})</td><td>${x.pl}</td><td>${x.sh}</td><td>${money(x.cost)}</td><td>${money(x.ret)}</td><td>${signed(x.ret-x.cost)}</td><td>${signed(x.ret-x.mx-x.cost)}</td></tr>`;
-    $('w_out').innerHTML=`<div class="card" style="margin-top:10px"><table><tr><th class="l">Weighting</th><th>Races</th><th>Won</th><th>Placed</th><th>Showed</th><th>Spent</th><th>Back</th><th>Net</th><th>Without best race</th></tr>${t('Your sliders',a)}${t('Your defaults',b)}</table><p class="mu">Top dog changed in ${a.changed} of ${a.n} races. ${a.n<50?'<b style="color:#ffc21a">Under 50 races: a result here can easily be luck.</b>':''}</p></div>`};
-  document.querySelectorAll('[data-w]').forEach(s=>s.oninput=()=>{W.w[s.dataset.w]=+s.value;$('wv_'+s.dataset.w).textContent=s.value;out()});
-  $('w_dist').onchange=e=>{W.dist=e.target.value;render()};$('w_grade').onchange=e=>{W.grade=e.target.value;render()};$('w_reset').onclick=()=>{W.w=Object.fromEntries(KEYS.map(k=>[k[0],k[2]]));render()};out();
+  SAVED=((D.methods.find(m=>m.id===100000)||{}).params||{}).sets||{};
+  const set=setW();if(!EVAL)EVAL={...set};
+  const races=P.filter(r=>(LF.date==='all'||r.race_date===LF.date)&&(LF.dist==='all'||r.distance===+LF.dist)&&(LF.grade==='all'||r.grade===LF.grade)),finished=races.filter(r=>done(r.id)).length;
+  const has=l=>l.some(r=>done(r.id)),F=P.filter(r=>done(r.id));
+  const near=has(races)?null:[['all '+LF.dist+' yd races, any grade',F.filter(r=>r.distance===+LF.dist),LF.dist!=='all'],['all grade '+LF.grade+' races, any distance',F.filter(r=>r.grade===LF.grade),LF.grade!=='all'],['every finished race',F,true]].find(x=>x[2]&&x[1].length);
+  const used=near?near[1]:races;
+  const count=(k,v)=>F.filter(r=>(LF.date==='all'||r.race_date===LF.date)&&(k==='distance'?(LF.grade==='all'||r.grade===LF.grade):(LF.dist==='all'||r.distance===+LF.dist))&&r[k]===v).length;
+  const label=(LF.dist==='all'?'all distances':LF.dist+' yd')+', '+(LF.grade==='all'?'all grades':'grade '+LF.grade);
+  const isMixed=mixed(),isOrig=!isMixed&&JSON.stringify(set)===JSON.stringify(BASE()),extra=Object.keys(SAVED).filter(k=>!GRADES.includes(k.split('|')[1]));
+  $('main').innerHTML=`<div class="card" style="margin-bottom:10px"><h3 class="fold" data-fold="setw" title="Click to open or close">${FOLD.setw?'▶':'▼'} Set weight · ${label} ${isMixed?'<span class="tag no">the boxes in this choice differ: each race is scored with its own box</span>':isOrig?'<span class="tag">at the default numbers</span>':'<span class="tag ok">your changed numbers</span>'}</h3><div style="${FOLD.setw?'display:none':''}">
+  <div class="row">${ALL.map(([k,n])=>`<span class="tag">${n} <b style="color:var(--tx);font-size:14px">${isMixed?'varies':set[k]}</b></span>`).join('')}${!isMixed&&set.amit?`<span class="tag" style="border-color:#c78bff">Exotics by Amit’s percentages, morning line share ${set.share}%</span>`:''}</div>${near?`<p><span class="tag no">No finished ${label} races yet, so the results below use ${near[0]} (${near[1].length}). Set weight still saves to ${label}.</span></p>`:''}<div id="l_set"></div></div></div>
+  <div class="card filters"><b>Filters</b>${sel('l_date',[['all','All dates'],...[...DATES].reverse().map(d=>[d,dayName(d)])],LF.date,'Date')}${sel('l_dist',[['all','All distances'],...dists.map(d=>[d,d+' yd ('+count('distance',d)+' finished)'])],LF.dist,'Yards')}${sel('l_grade',[['all','All grades'],...grades.map(g=>[g,'Grade '+g+' ('+count('grade',g)+' finished)'])],LF.grade,'Grade')}<button id="l_back">Evaluator back to set weight</button><button id="l_orig">Put these boxes back to default</button><span class="mu">${finished} races with results match</span></div>
+  <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between;margin:0"><h3>Evaluator · move a slider and see what would have happened</h3><span><button id="l_save" class="on" title="Save the evaluator’s sliders for ${label}. New programs are bet this way.">Set weight for ${label}</button> <button id="l_reset" title="Put every slider back to the original weights">↺ Reset to defaults</button></span></div>
+  <div class="cols"><div>${ALL.map(([k,n],i)=>`${i===KEYS.length+SPOTS.length?`<h3 style="margin:8px 0 2px">Your recency chart: how much each race back counts</h3><div class="mu" style="margin-bottom:2px">Default 50 / 40 / 10, up to 20 races. Total now ${EVAL.r3+EVAL.r6+EVAL.rold}% (the three are weighed against each other).</div>`:''}${i===KEYS.length?`</div><div><div class="row" style="justify-content:space-between;flex-wrap:wrap;margin:0 0 4px"><h3 style="margin:0">Perfecta, trifecta, superfecta: ${EVAL.amit?'Amit’s percentages':'within % of your top dog'}</h3><button id="l_amit" class="${EVAL.amit?'on':''}">${EVAL.amit?'✓ Using Amit’s forecasted percentages':'Use Amit’s forecasted percentages'}</button></div>${EVAL.amit?`<div class="row" style="margin:3px 0"><span style="width:150px">Morning line share</span><input type="range" min="0" max="100" value="${EVAL.share}" data-w="share" style="width:420px;padding:0"><b id="wv_share" style="width:28px">${EVAL.share}</b><span class="mu">% (50 = the earlier results)</span></div>`:''}`:''}<div class="row" style="margin:3px 0;${isSpot(i)&&EVAL.amit?'opacity:.35':''}"><span style="width:150px">${n}</span><input type="range" min="${k==='maxr'?1:0}" max="${i<KEYS.length?60:k==='maxr'?40:100}" value="${EVAL[k]}" data-w="${k}" ${isSpot(i)&&EVAL.amit?'disabled':''} style="width:420px;padding:0"><b id="wv_${k}" style="width:28px">${EVAL[k]}</b><span id="wd_${k}" style="width:68px"></span></div>`).join('')}</div></div>
+  <div class="mu" id="l_tot"></div><div id="l_eval"></div><div id="l_next"></div><div id="l_amitinfo"></div></div>
+  <p class="mu">Everything here comes from your weights only. Each dog is scored, ranked by points, win, place and show go on the top dog, and the exotic spots are filled by the percentages above (if too few dogs qualify, the next dog by points is added). Morning line and handicapper count only if you give them points. $2 per combination, posted payouts. This page uses your current definitions (break = first corner). Picks already locked do not change. Set weight saves into your database, and new programs are bet exactly this way, using the box for each race’s distance and grade (T grades use the grade below, 678 yards uses 660). With All distances or All grades chosen it writes into every box covered.${finished<50?' <b style="color:#ffc21a">Under 50 races: a result here can easily be luck.</b>':''}</p>`;
+  let base=null;const evalNow=()=>{ALL.forEach(([k])=>{const v=EVAL[k]-set[k];$('wd_'+k).innerHTML=v?`<span class="${v>0?'pos':'neg'}">${v>0?'+':''}${v}${k==='maxr'?' races':/^(p\d|r3|r6|rold)$/.test(k)?' %':' points'}</span>`:''});const t=w=>KEYS.reduce((a,k)=>a+(k[0]==='trouble'?0:w[k[0]]),0);$('l_tot').textContent='Points available: '+t(EVAL)+' (set weight: '+t(set)+'). Scores are capped at 100.';$('l_eval').innerHTML=resultTable(labScore(used,EVAL),base);$('l_amitinfo').innerHTML=EVAL.amit?amitExplain(used,EVAL):'';const open=[...document.querySelectorAll('#l_next details')].map(d=>d.open);$('l_next').innerHTML=nextPicks(races,EVAL);document.querySelectorAll('#l_next details').forEach((d,i)=>{if(open.length)d.open=!!open[i]})};
+  let wait=false;const later=()=>{if(wait)return;wait=true;setTimeout(()=>{wait=false;if(view==='lab')evalNow()},60)};
+  $('l_set').innerHTML='<p class="mu">Working…</p>';setTimeout(()=>{if(view!=='lab')return;base=labScore(used,setFor);$('l_set').innerHTML=resultTable(base);evalNow()},20);
+  document.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>{EVAL[x.dataset.w]=+x.value;$('wv_'+x.dataset.w).textContent=x.value;later()});
+  for(const k of ['date','dist','grade'])$('l_'+k).onchange=e=>{LF[k]=e.target.value;EVAL=null;render()};
+  const apply=async(w,btn)=>{btn.disabled=true;btn.textContent='Saving…';try{const doc=await saveSet(setKey(),w);let m=D.methods.find(x=>x.id===100000);if(!m){m={id:100000,name:'weight_sets'};D.methods.push(m);D.method.set(100000,m)}m.params=doc;if(!w)EVAL=null;render()}catch(e){alert('Not saved: '+e.message);render()}};
+  $('l_amit').onclick=()=>{EVAL.amit=EVAL.amit?0:1;const y=scrollY;render();scrollTo(0,y)};
+  $('l_reset').onclick=()=>{EVAL=BASE();const y=scrollY;render();scrollTo(0,y)};
+  $('l_save').onclick=e=>apply({...EVAL},e.target);$('l_back').onclick=()=>{EVAL={...set};render()};$('l_orig').onclick=e=>apply(null,e.target);
 }
 
 // ---------- Upload ----------
@@ -330,18 +821,18 @@ async function inbox(){const el=$('inbox');if(!el)return;const {data,error}=awai
 }
 
 // ---------- frame ----------
-const VIEWS={day:['Race day',vDay],race:['3D race',vRace],dog:['Dogs',vDog],explore:['Explore',vExplore],lab:['Weight lab',vLab],upload:['Add program / results',vUpload]};
-function render(){tip(null);$('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-view="${k}" class="${k===view?'on':''}">${v[0]}</button>`).join('');VIEWS[view][1]();location.hash=[view,S.date,S.race||'',S.dog||''].join('/')}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-view],[data-fold],[data-date],[data-cal],[data-cm],[data-step],[data-race],[data-dog],[data-m],[data-f],[data-v]');if(!t)return;const d=t.dataset;
-  if(d.view){view=d.view;render()}else if(d.fold){FOLD.score=!FOLD.score;try{localStorage.setItem('dogFoldScore',FOLD.score?'1':'0')}catch(e){}render()}else if(d.date){S.date=d.date;S.race=null;CAL.open=false;render()}else if(d.cal){CAL.open=!CAL.open;CAL.month=null;render()}else if(d.cm){const [y,m]=(CAL.month||S.date.slice(0,7)).split('-').map(Number),x=new Date(y,m-1+ +d.cm,1);CAL.month=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()}else if(d.step){S.date=DATES[DATES.indexOf(S.date)+ +d.step]||S.date;S.race=null;render()}else if(d.race){S.race=+d.race;S.date=R.get(S.race).race_date;view='race';V.upto=99;render();scrollTo(0,0)}else if(d.dog){S.dog=+d.dog;view='dog';render();scrollTo(0,0)}
+const VIEWS={day:['Race day',vDay],race:['3D race',vRace],dog:['Dogs',vDog],explore:['Explore',vExplore],lab:['Weight lab',vLab],hist:['Bet history',vHist],upload:['Add program / results',vUpload]};
+function render(){tip(null);if(POP!==null)closePop();$('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-view="${k}" class="${k===view?'on':''}">${v[0]}</button>`).join('');$('sub').innerHTML='';VIEWS[view][1]();const top_=$('main').querySelector(':scope > .filters:first-child');if(top_)$('sub').appendChild(top_);headRebet();location.hash=[view,S.date,S.race||'',S.dog||'',S.ctx||''].join('/')}
+document.addEventListener('click',e=>{if(e.target.id==='pop')return closePop();const pf=e.target.closest('[data-pf]');if(pf){const k=pf.dataset.pf;POPFOLD[k]=!POPFOLD[k];try{localStorage.setItem('dogPop_'+k,POPFOLD[k]?'1':'0')}catch(x){}$('p_cmpb').innerHTML=compareBody(R.get(POP));return}const pt=e.target.closest('[data-ptab]');if(pt){POPTAB=pt.dataset.ptab;drawPop();$('pop').scrollTop=0;return}const dt=e.target.closest('[data-detail]');if(dt){if(dt.dataset.detail)openRace(+dt.dataset.detail);return}const t=e.target.closest('[data-view],[data-sort],[data-mode],[data-fold],[data-date],[data-cal],[data-cm],[data-step],[data-race],[data-dog],[data-m],[data-f],[data-v]');if(!t)return;const d=t.dataset;
+  if(d.view){view=d.view;render()}else if(d.sort){const [rid,k]=d.sort.split(':'),y=scrollY;SORT.set(+rid,k);render();scrollTo(0,y)}else if(d.mode){cancelAnimationFrame(anim);V.mode=d.mode;render()}else if(d.fold){FOLD[d.fold]=!FOLD[d.fold];try{localStorage.setItem('dogFold_'+d.fold,FOLD[d.fold]?'1':'0')}catch(e){}render()}else if(d.date){FILT.all=false;S.date=d.date;S.race=null;CAL.open=false;render()}else if(d.cal){CAL.open=!CAL.open;CAL.month=null;render()}else if(d.cm){const [y,m]=(CAL.month||S.date.slice(0,7)).split('-').map(Number),x=new Date(y,m-1+ +d.cm,1);CAL.month=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render()}else if(d.step){FILT.all=false;S.date=DATES[DATES.indexOf(S.date)+ +d.step]||S.date;S.race=null;render()}else if(d.race){S.race=+d.race;S.date=R.get(S.race).race_date;view='race';V.upto=99;render();scrollTo(0,0)}else if(d.dog){const box=t.closest('[data-pop]'),rid=box?+box.dataset.pop:t.closest('#pop')?POP:view==='race'?S.race:view==='dog'?S.ctx:null;pickDog(+d.dog,rid);view='dog';render();scrollTo(0,0)}
   else if(d.m){V.show[d.m]=!V.show[d.m];render()}else if(d.f!==undefined){V.focus=V.focus===+d.f?null:+d.f;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f==V.focus));draw()}
-  else if(d.v){[V.yaw,V.pitch]=d.v==='3d'?[-.65,.5]:d.v==='side'?[0,.04]:[0,1.5];draw()}});
+  else if(d.v){[V.yaw,V.pitch]=d.v==='3d'?[-.5,.7]:d.v==='side'?[0,.04]:d.v==='end'?[-1.45,.12]:[0,1.5];draw()}});
 async function load(fresh){D=WEB?await webData():await (await fetch('/api/data'+(fresh?'?fresh':''))).json();norms=null;build();$('src').textContent='Data from the '+D.source}
 $('reload').onclick=async()=>{if(!D)return;$('src').textContent='Reloading…';await load(true);render()};addEventListener('resize',draw);
 async function start(){
   if(WEB){if(!sb){$('main').textContent='Could not load the sign-in library. Check the internet connection and reload.';return}const {data}=await sb.auth.getSession();if(!data.session)return signIn()}
   $('main').textContent='Loading the dog data…';await load();
   if(!D.races.length){if(WEB){const u=(await sb.auth.getUser()).data.user;await sb.auth.signOut();return signIn('Signed in as '+(u&&u.email)+', and that login does not have access to Dog Lab.')}return}
-  const [v,d,r,g]=location.hash.slice(1).split('/');if(VIEWS[v]){view=v;if(DATES.includes(d))S.date=d;S.race=+r||null;S.dog=+g||null}render()}
+  const [v,d,r,g,x]=location.hash.slice(1).split('/');if(VIEWS[v]){view=v;if(DATES.includes(d))S.date=d;S.race=+r||null;pickDog(DOG.has(+g)?+g:null,+x||null)}render()}
 start().catch(e=>$('main').textContent='Could not load the data: '+e.message);
 </script></body></html>
