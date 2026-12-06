@@ -1,4 +1,6 @@
-/* amit_coder_screen.js v0.20 (2026-12-06): the "Model: ... permission mode: ... API key in use" line is off the bench. The model and permission mode now show in the box around the usage gauge in the side bar (the API key part is gone). 
+/* amit_coder_screen.js v0.21 (2026-12-06): the "Connected to <computer>. Claude Code reports its details after your first message." line is gone from the bench (the computer name is already at the top of the screen); the line still appears for a problem (signed out, not connected).
+   Also v0.21: the conversation reads as a dialogue. The person's messages are indented to the right, Amit's replies sit on the left, and the Details button is on the same line as Amit's reply at the far right (a clock while Amit works, an "i" when finished). Clicking it opens a Details window over the conversation that can be minimized; the conversation itself no longer holds the steps.
+   Was v0.20 (2026-12-06): the "Model: ... permission mode: ... API key in use" line is off the bench. The model and permission mode now show in the box around the usage gauge in the side bar (the API key part is gone). 
    Was v0.19 (2026-12-06): the 5-hour and weekly meters and the session line are off the bench. The same readings now feed the usage gauge in the bottom-left corner of the page (amit_coder_gauge.js, AmitCoderGauge.set). The old rows are kept hidden so the code that fills them is unchanged.
    Was v0.18 (2026-12-06): "Permissions for this session" is no longer shown on the bench: every session uses the set chosen on Overview > Permissions (the row is kept hidden so it still loads and sends that set to the engine); New session, Sessions and Resume last are gone from the screen (kept hidden so the code that runs them is unchanged). Two Helper bar buttons press them: Previous sessions (opens the list) and Resume last (engine press keys 'sessions' and 'resume'). New session has no button now (Ryan: get rid of it).
    Was v0.17 (2026-12-06): the five buttons under the message box (Save and wrap up, Study Scripture, Talk with Amit, What apps are there?, Helper release rules) are gone from this page. Four of them are Amit Helper bar buttons in the Workshop profile; the Helper passes a press to the engine, the engine to this page (a 'press' event), and this page sends it exactly as its own button did. Talk with Amit was dropped (Ryan: Ask Amit already does it).
@@ -35,6 +37,7 @@
 #cd .gold{background:#c9a84c;color:#09141f;font-weight:700}
 #cd .cd-top{background:#0f2338;padding:7px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(201,168,76,.4)}
 #cd-info{font-size:12.5px;opacity:.75;width:100%}
+#cd-info:empty{display:none}
 #cd-meter{width:100%;display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13.5px}
 #cd .m{display:flex;gap:8px;align-items:center}
 #cd .m u{display:inline-block;width:130px;height:9px;border-radius:5px;background:#09141f;overflow:hidden;text-decoration:none}
@@ -61,6 +64,16 @@
 #cd-list small{display:block;opacity:.65;font-size:12px}
 #cd .row{display:flex;gap:9px;margin-bottom:7px}
 #cd .what{flex:1;min-width:0}
+#cd .row.mine{justify-content:flex-end}
+#cd .row.mine .what{flex:0 1 auto;max-width:80%}
+#cd .what.pending{opacity:.55;font-style:italic}
+#cd .row.amit .work-btn{margin-left:auto;flex:none;align-self:flex-start;white-space:nowrap}
+#cd .work-btn.finished i{display:inline-flex;align-items:center;justify-content:center}
+#cd .work-btn.finished i::after{content:"i";position:static;width:auto;height:auto;background:none;transform:none;animation:none;font:700 11px Georgia,serif;color:#e8c56a}
+#cd-details{position:absolute;right:14px;bottom:96px;width:min(640px,64%);max-height:62%;display:flex;flex-direction:column;background:#0b1a2b;border:2px solid #c9a84c;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.6);z-index:9}
+#cd-details .dhead{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid rgba(201,168,76,.4);font-weight:700;color:#e8c56a}
+#cd-details .dhead button{margin-left:auto}
+#cd-details .dbody{overflow:auto;padding:10px 12px}
 #cd .you{background:#14304c;border-radius:8px;padding:7px 11px;white-space:pre-wrap}
 #cd .say{white-space:pre-wrap;word-break:break-word}
 #cd .think{white-space:pre-wrap;opacity:.65;font-style:italic;border-left:3px solid #6b6f86;padding-left:9px}
@@ -88,7 +101,6 @@
 #cd .work-btn{display:inline-flex;align-items:center;gap:9px;font:13.5px Consolas,monospace;color:#e8c56a}
 #cd .work-btn i{width:16px;height:16px;border:2px solid #e8c56a;border-radius:50%;position:relative}
 #cd .work-btn i::after{content:"";position:absolute;left:5px;top:1px;width:2px;height:5px;background:#e8c56a;transform-origin:50% 100%;animation:cdhand 1s linear infinite}
-#cd .work-btn.finished i{display:none}
 @keyframes cdhand{to{transform:rotate(360deg)}}
 #cd .behind{margin:0 0 9px;border-left:3px solid #2b4a6b;padding-left:10px}
 #cd .extras{border-top:1px solid rgba(201,168,76,.4);padding:7px 12px 0;display:flex;gap:8px;flex-wrap:wrap}
@@ -142,6 +154,7 @@
 <div id="cd-newer" hidden><b>A newer version of this page is ready.</b> <button id="cd-newer-go" class="gold">Load it now</button> <span>A job that is running keeps going.</span></div>
 <div id="cd-log"></div>
 <div id="cd-past" hidden><div><b style="color:#e8c56a">Earlier sessions</b> <button id="cd-past-close">Close</button></div><div id="cd-past-bar"><input id="cd-find" placeholder="find by name or words"><label>Sort <select id="cd-sort"><option value="new">newest first</option><option value="name">by project name</option></select></label></div><div id="cd-list"></div></div>
+<div id="cd-details" hidden><div class="dhead"><span id="cd-details-title">Details</span><button id="cd-details-min" title="Minimize: the conversation stays as it is">Minimize</button></div><div class="dbody" id="cd-details-body"></div></div>
 <div id="cd-status" role="status" hidden><div class="head"><i></i><span id="cd-status-title"></span><span id="cd-status-time"></span></div><div id="cd-status-more"></div><div id="cd-status-acts"></div></div>
 <div id="cd-voice" hidden><b id="cd-voice-text"></b><button id="cd-hush" hidden>Stop reading</button></div>
 <div id="cd-pics" hidden></div>
@@ -177,15 +190,26 @@
     function row(cls, text, t, onForm) {
       var l = q('log'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
       var r = document.createElement('div'), w = document.createElement('div');
-      r.className = 'row'; w.className = 'what ' + (cls || ''); if (text != null) w.textContent = text;
+      r.className = 'row' + (cls === 'you' ? ' mine' : cls === 'say' ? ' amit' : ''); w.className = 'what ' + (cls || ''); if (text != null) w.textContent = text;
       r.appendChild(w); into.appendChild(r); if (stick) l.scrollTop = l.scrollHeight; return w;
     }
     // The form shows what was typed and the result. Everything in between sits behind one button with a running timer.
     function detailsButton() {
-      var w = row('', null, 0, true), b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span'), p = document.createElement('div');
-      b.className = 'work-btn'; s.textContent = 'Show details'; b.append(i, s); p.className = 'behind'; p.hidden = true; b.title = 'Show or hide what happened behind the scenes'; b.onclick = function () { p.hidden = !p.hidden; };
-      w.appendChild(b); q('log').appendChild(p); run.btn = b; run.label = s; run.panel = p; q('log').scrollTop = q('log').scrollHeight;
+      var w = row('say', null, 0, true), r = w.parentNode, b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span'), p = document.createElement('div');
+      w.classList.add('pending'); w.textContent = 'Working\u2026';
+      b.className = 'work-btn'; t.textContent = 'Details'; b.append(i, t); p.className = 'behind';
+      b.title = 'See what Amit did behind the scenes (opens a window you can minimize)';
+      b.onclick = function () { openDetails(p, t); };
+      r.appendChild(b); run.btn = b; run.label = t; run.panel = p; run.reply = w; q('log').scrollTop = q('log').scrollHeight;
     }
+    // the steps live in a window over the conversation, not in it; minimizing puts it away and the dialogue carries on
+    var shown = null;
+    function openDetails(p, t) {
+      var body = q('details-body'); body.textContent = ''; p.hidden = false; body.appendChild(p); shown = { p: p, t: t };
+      q('details-title').textContent = t.textContent === 'Details' ? 'Details (Amit is working)' : t.textContent;
+      q('details').hidden = false;
+    }
+    function closeDetails() { q('details').hidden = true; q('details-body').textContent = ''; shown = null; }
     function follow() { var l = q('log'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = l.scrollHeight; }
     function fold(title, body, t, open) { var w = row('', null, t), d = document.createElement('details'), s = document.createElement('summary'), p = document.createElement('pre'); s.textContent = title; p.textContent = body; d.open = !!open; d.append(s, p); w.appendChild(d); return { s: s, p: p, d: d }; }
 
@@ -305,7 +329,7 @@
     function end() {
       if (!run || run.over) return;
       run.done = performance.now() - run.p0; run.over = true;
-      if (run.btn) { run.btn.classList.add('finished'); run.label.textContent = 'Details · ' + secs(run.done) + 's'; }
+      if (run.btn) { run.btn.classList.add('finished'); run.label.textContent = 'Details \u00b7 ' + secs(run.done) + 's'; if (run.reply && run.reply.classList.contains('pending')) run.reply.textContent = 'No reply came back.'; if (shown && shown.t === run.label) q('details-title').textContent = run.label.textContent; }
       if (watch && watch.state !== 'stop') watchHide();
       controls();
     }
@@ -771,7 +795,8 @@
         replyFinished();
         end(); var u = o.usage || {};
         row('done', (o.is_error ? 'Ended with a problem (' + o.subtype + ')' : 'Finished') + ' · your stopwatch ' + (run ? secs(run.done) : '–') + 's · Claude Code\'s own count ' + secs(o.duration_ms || 0) + 's · ' + o.num_turns + ' turn(s)\nTokens: new input ' + (u.input_tokens || 0) + ', written to cache ' + (u.cache_creation_input_tokens || 0) + ', read from cache ' + (u.cache_read_input_tokens || 0) + ', output ' + (u.output_tokens || 0), t);
-        if (o.is_error) row('err', o.result || 'The job ended early (' + o.subtype + ').', t, true); else row('say', o.result || '(no reply text)', t, true);
+        var fill = function (cls, text) { if (run && run.reply) { run.reply.textContent = text; run.reply.className = 'what ' + cls; q('log').appendChild(run.reply.parentNode); } else row(cls, text, t, true); };
+        if (o.is_error) fill('err', o.result || 'The job ended early (' + o.subtype + ').'); else fill('say', o.result || '(no reply text)');
         q('log').scrollTop = q('log').scrollHeight;
         var had = all.slice();
         loadProjects(function () { var made = all.filter(function (p) { return had.indexOf(p) < 0; }); if (had.length && made.length === 1 && !chosen) pick(made[0]); });
@@ -813,7 +838,7 @@
       if (e.kind === 'understand') { understand = UIDS.indexOf(e.data.level); drawUnderstand(); return; }
       if (e.t && e.t < openedAt - 3000) { rememberPast(e); if (!pastTimer) pastTimer = setTimeout(recover, 1500); return; }                    // what happened before this page was opened is not replayed
       if (e.kind === 'history') {
-        watchHide(); extra = 0; run = null; q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); }); controls();
+        watchHide(); extra = 0; run = null; closeDetails(); q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); }); controls();
         row('quiet', 'Opened an earlier session. Type to continue it.' + (e.data.older ? ' (' + e.data.older + ' earlier message(s) are not shown, but they are still part of the session.)' : ''), 0, true);
         (e.data.turns || []).forEach(function (t) { row('you', t.you, 0, true); if (t.reply) row('say', t.reply, 0, true); });
         q('log').scrollTop = q('log').scrollHeight; return;
@@ -827,7 +852,7 @@
     }
 
     function fresh(resume) {
-      wantNew = false; end(); watchHide(); extra = 0; run = null; q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
+      wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
       if (!resume) { newTally(null); drawSession(); showWhere(null); }
       if (!resume && perms()) perms().newSessionStarting();
       link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); controls(); });
@@ -858,6 +883,7 @@
       link().sessions().then(function (all) { if (!Array.isArray(all)) { q('list').textContent = 'The list could not be read.'; return; } every = all; showList(); });
     };
     q('past-close').onclick = function () { q('past').hidden = true; };
+    q('details-min').onclick = closeDetails;
     q('find').oninput = showList; q('sort').onchange = showList;
 
     /* ── project menu: type to narrow it; only existing projects can be chosen ── */
@@ -910,7 +936,7 @@
     /* ── the connection ── */
     function connection(x) {
       var was = ready; ready = x.code === 'local-ready';
-      if (ready) { if (!was) { q('info').textContent = 'Connected to ' + x.computer + '. Claude Code reports its details after your first message.'; loadProjects(); setTimeout(askLevel, 200); if (perms()) perms().connected(); } }
+      if (ready) { if (!was) { q('info').textContent = ''; loadProjects(); setTimeout(askLevel, 200); if (perms()) perms().connected(); } }
       else {
         if (was && run && !run.over) { row('err', 'This job stopped: the connection to your computer was interrupted. Some steps may already be done.', 0, true); watchStopped('This job stopped: the connection was interrupted', 'The clock has stopped. Some steps may already be done, so check before anything is done again.', S.id); end(); }
         q('info').textContent = x.code === 'checking' ? 'Checking the connection…' : x.code === 'signed-out' ? 'Sign in to connect to your computer.' : 'Not connected. ' + (x.missing || []).join(' ');
@@ -955,7 +981,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.20',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.21',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
