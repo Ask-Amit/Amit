@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<h1>Amit Game Controller <small>v1.04</small></h1>
+<h1>Amit Game Controller <small>v1.05</small></h1>
 
 <div class="card">
   <div class="row"><span>This device is</span><b id="role">--</b></div>
@@ -264,7 +264,8 @@
     $('play').onclick = function () {
       document.body.classList.add('play'); window.scrollTo(0, 0);
       var el = document.documentElement;
-      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+      // not on Apple devices: there it can put the web address back across the top
+      if (!isApple && el.requestFullscreen) el.requestFullscreen().catch(function () {});
     };
     if (isApple && !navigator.standalone) $('barNote').textContent = 'To hide the address bar: tap Share, then Add to Home Screen, and open it from that icon.';
     $('leave').onclick = function () {
