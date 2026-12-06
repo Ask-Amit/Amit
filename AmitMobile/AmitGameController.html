@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Controller">
 <title>Amit Game Controller</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,22 +32,23 @@
   .key { height: 56px; border-radius: 8px; border: 2px solid #3a4768; display: flex; align-items: center; justify-content: center; font-size: 22px; }
   .key.on { background: #5fd18a; border-color: #5fd18a; color: #141414; }
   .note { font-size: 13px; color: #8a90a0; text-align: center; }
-  #pads { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; margin-top: 10px; height: 200px; }
-  .pad { margin: 0; padding: 4px; font-size: 20px; background: #2a3550; color: #e8e6df; overflow: hidden; -webkit-touch-callout: none; }
-  .pad.down { background: #5fd18a; color: #141414; }
+  #pads { position: relative; margin-top: 10px; width: 100%; aspect-ratio: 2.3 / 1; background: #101728; border-radius: 10px; overflow: hidden; }
+  .pad { position: absolute; margin: 0; padding: 2px; font-size: 18px; color: #fff; overflow: hidden; -webkit-touch-callout: none; touch-action: none; }
+  .pad.down { background: #5fd18a !important; color: #141414; }
   #leave { display: none; }
   /* controller screen: only the six buttons, three across the top and three across the bottom */
   body.play { overflow: hidden; }
-  body.play #pads { position: fixed; inset: 0; z-index: 10; margin: 0; height: auto; background: #0f1420; gap: 44px 10px;
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-  body.play .pad { font-size: 26px; }
-  body.play #leave { display: block; position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: auto; margin: 0; padding: 6px 18px; font-size: 13px; background: #182031; color: #8a90a0; }
+  body.play #pads { position: fixed; z-index: 10; margin: 0; width: auto; aspect-ratio: auto; border-radius: 0; background: #0f1420;
+    left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: env(safe-area-inset-top); bottom: calc(38px + env(safe-area-inset-bottom)); }
+  body.play::before { content: ''; position: fixed; inset: 0; background: #0f1420; z-index: 9; }
+  body.play .pad { font-size: 24px; }
+  body.play #leave { display: block; position: fixed; z-index: 11; right: max(10px, env(safe-area-inset-right)); bottom: max(4px, env(safe-area-inset-bottom));
+    width: 30px; height: 30px; margin: 0; padding: 0; font-size: 15px; border-radius: 6px; background: #182031; color: #8a90a0; }
   video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
 </style>
 </head>
 <body>
-<h1>Amit Game Controller <small>v1.02</small></h1>
+<h1>Amit Game Controller <small>v1.04</small></h1>
 
 <div class="card">
   <div class="row"><span>This device is</span><b id="role">--</b></div>
@@ -64,12 +69,10 @@
     <div class="note" id="posNote">Connect, hold the phone how it is comfortable, then set your starting position.</div>
   </div>
   <button id="start">Tap to connect</button>
-  <button id="play">Controller set</button>
-  <div id="pads">
-    <button class="pad">1</button><button class="pad">2</button><button class="pad">3</button>
-    <button class="pad">4</button><button class="pad">5</button><button class="pad">6</button>
-  </div>
-  <button id="leave">Back</button>
+  <button id="play">Start controller</button>
+  <div class="note" id="barNote"></div>
+  <div id="pads"></div>
+  <button id="leave">&#10005;</button>
   <button class="plain" id="mic">Microphone to computer speaker</button>
   <button class="plain" id="dictate">Dictation: send my words</button>
   <div class="card hide" id="heard"></div>
@@ -129,10 +132,38 @@
     var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var mustAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
     var myId = String(Math.random()).slice(2), g = null, zero = { r: 0, p: 0 }, now = { r: 0, p: 0 };
-    var held = [false, false, false, false, false, false], hello = null, senders = {}, stream = null, mode = 'off';
+    var held = [], hello = null, senders = {}, stream = null, mode = 'off';
     var words = null, listener = null;
 
-    var pads = Array.prototype.slice.call(document.querySelectorAll('.pad'));
+    // the computer decides how many buttons there are, where they sit and how big they are (fractions of the screen)
+    function build(layout) {
+      var box = $('pads');
+      box.textContent = '';
+      held = layout.map(function () { return false; });
+      layout.forEach(function (b, i) {
+        var el = document.createElement('button');
+        el.className = 'pad';
+        el.textContent = String(b.name || i + 1);
+        el.style.left = b.x * 100 + '%'; el.style.top = b.y * 100 + '%';
+        el.style.width = b.w * 100 + '%'; el.style.height = b.h * 100 + '%';
+        el.style.background = /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#2a3550';
+        el.style.borderRadius = b.round ? '50%' : '12px';
+        var set = function (down) { return function (e) { e.preventDefault(); held[i] = down; el.classList.toggle('down', down); post(); }; };
+        el.addEventListener('pointerdown', set(true));
+        el.addEventListener('pointerup', set(false));
+        el.addEventListener('pointercancel', set(false));
+        el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        box.appendChild(el);
+      });
+      post();
+    }
+    // tell the computer the shape of this screen so its drawing matches
+    function sendSize() {
+      if (!words || words.readyState !== 'open') return;
+      var long = Math.max(window.innerWidth, window.innerHeight), short = Math.min(window.innerWidth, window.innerHeight);
+      words.send(JSON.stringify({ size: [long, Math.max(100, short - 38)] }));
+    }
+    window.addEventListener('resize', sendSize);
 
     function onMotion(e) {
       var a = e.accelerationIncludingGravity;
@@ -161,22 +192,38 @@
       count++;
     }
 
+    function askAgain() {
+      if (!pc) return;
+      var old = pc; pc = null; chan = null; words = null; senders = {};
+      stopAll(); old.close();
+      myId = String(Math.random()).slice(2);
+      state('lost the computer, looking again');
+      $('start').textContent = 'Connecting...';
+      send('hello', { id: myId });
+      clearInterval(hello);
+      hello = setInterval(function () { send('hello', { id: myId }); }, 2000);
+    }
+
     function onOffer(m) {
       if (m.payload.id !== myId || pc) return;
       clearInterval(hello);
       var conn = pc = new RTCPeerConnection(RTC);
       watch(conn);
+      conn.addEventListener('connectionstatechange', function () { if (conn === pc && conn.connectionState === 'failed') askAgain(); });
       conn.ondatachannel = function (e) {
         if (e.channel.label === 'words') {
           words = e.channel;
           // the computer sends the button names
           words.onmessage = function (msg) {
-            var names = JSON.parse(msg.data).names;
-            if (names) pads.forEach(function (el, i) { el.textContent = String(names[i] || i + 1); });
+            var layout = JSON.parse(msg.data).layout;
+            if (layout) build(layout);
           };
+          words.onopen = sendSize;
+          if (words.readyState === 'open') sendSize();
           return;
         }
         chan = e.channel;
+        chan.onclose = function () { if (conn === pc) askAgain(); };
         chan.onmessage = function (msg) {
           var d = JSON.parse(msg.data);
           if (d.ping) chan.send(JSON.stringify({ echo: d.ping }));
@@ -214,15 +261,16 @@
       }).catch(function (err) { state('failed: ' + err.message); });
     };
 
-    pads.forEach(function (el, i) {
-      var set = function (down) { return function (e) { e.preventDefault(); held[i] = down; el.classList.toggle('down', down); post(); }; };
-      el.addEventListener('pointerdown', set(true));
-      el.addEventListener('pointerup', set(false));
-      el.addEventListener('pointercancel', set(false));
-      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    });
-    $('play').onclick = function () { document.body.classList.add('play'); window.scrollTo(0, 0); };
-    $('leave').onclick = function () { document.body.classList.remove('play'); };
+    $('play').onclick = function () {
+      document.body.classList.add('play'); window.scrollTo(0, 0);
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+    };
+    if (isApple && !navigator.standalone) $('barNote').textContent = 'To hide the address bar: tap Share, then Add to Home Screen, and open it from that icon.';
+    $('leave').onclick = function () {
+      document.body.classList.remove('play');
+      if (document.fullscreenElement) document.exitFullscreen();
+    };
     $('center').onclick = function () {
       if (!g) { $('posNote').textContent = 'Tap to connect first.'; return; }
       zero = { r: now.r, p: now.p };
