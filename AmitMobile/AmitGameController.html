@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<h1>Amit Game Controller <small>v1.05</small></h1>
+<h1>Amit Game Controller <small>v1.06</small></h1>
 
 <div class="card">
   <div class="row"><span>This device is</span><b id="role">--</b></div>
@@ -87,7 +87,7 @@
   var db = supabase.createClient('https://hleqtjqojksurvkyqixt.supabase.co', 'sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF',
                                  { auth: { persistSession: false } });
   var RTC = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-  var DEAD = 8; // degrees from center before a direction counts as pressed
+  var DEAD = 8; // degrees from center before a direction counts as pressed (the dashboard slider changes it)
   var room = (location.hash.match(/room=([a-f0-9]{32})/) || [])[1];
   var isPhone = !!room;
   var pc = null, chan = null, signal = null, count = 0;
@@ -215,7 +215,8 @@
           words = e.channel;
           // the computer sends the button names
           words.onmessage = function (msg) {
-            var layout = JSON.parse(msg.data).layout;
+            var d = JSON.parse(msg.data), layout = d.layout;
+            if (d.dead >= 4 && d.dead <= 40) DEAD = d.dead;
             if (layout) build(layout);
           };
           words.onopen = sendSize;
