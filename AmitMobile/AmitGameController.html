@@ -28,11 +28,22 @@
   .key { height: 56px; border-radius: 8px; border: 2px solid #3a4768; display: flex; align-items: center; justify-content: center; font-size: 22px; }
   .key.on { background: #5fd18a; border-color: #5fd18a; color: #141414; }
   .note { font-size: 13px; color: #8a90a0; text-align: center; }
+  #pads { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; margin-top: 10px; height: 200px; }
+  .pad { margin: 0; padding: 4px; font-size: 20px; background: #2a3550; color: #e8e6df; overflow: hidden; -webkit-touch-callout: none; }
+  .pad.down { background: #5fd18a; color: #141414; }
+  #leave { display: none; }
+  /* controller screen: only the six buttons, three across the top and three across the bottom */
+  body.play { overflow: hidden; }
+  body.play #pads { position: fixed; inset: 0; z-index: 10; margin: 0; height: auto; background: #0f1420; gap: 44px 10px;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  body.play .pad { font-size: 26px; }
+  body.play #leave { display: block; position: fixed; z-index: 11; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: auto; margin: 0; padding: 6px 18px; font-size: 13px; background: #182031; color: #8a90a0; }
   video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
 </style>
 </head>
 <body>
-<h1>Amit Game Controller <small>v1.01</small></h1>
+<h1>Amit Game Controller <small>v1.02</small></h1>
 
 <div class="card">
   <div class="row"><span>This device is</span><b id="role">--</b></div>
@@ -53,10 +64,12 @@
     <div class="note" id="posNote">Connect, hold the phone how it is comfortable, then set your starting position.</div>
   </div>
   <button id="start">Tap to connect</button>
-  <div class="pair">
-    <button class="big plain" id="btnA">A</button>
-    <button class="big plain" id="btnB">B</button>
+  <button id="play">Controller set</button>
+  <div id="pads">
+    <button class="pad">1</button><button class="pad">2</button><button class="pad">3</button>
+    <button class="pad">4</button><button class="pad">5</button><button class="pad">6</button>
   </div>
+  <button id="leave">Back</button>
   <button class="plain" id="mic">Microphone to computer speaker</button>
   <button class="plain" id="dictate">Dictation: send my words</button>
   <div class="card hide" id="heard"></div>
@@ -116,8 +129,10 @@
     var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var mustAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
     var myId = String(Math.random()).slice(2), g = null, zero = { r: 0, p: 0 }, now = { r: 0, p: 0 };
-    var held = { a: false, b: false }, hello = null, senders = {}, stream = null, mode = 'off';
+    var held = [false, false, false, false, false, false], hello = null, senders = {}, stream = null, mode = 'off';
     var words = null, listener = null;
+
+    var pads = Array.prototype.slice.call(document.querySelectorAll('.pad'));
 
     function onMotion(e) {
       var a = e.accelerationIncludingGravity;
@@ -142,7 +157,7 @@
       $('kUp').classList.toggle('on', k.up); $('kDown').classList.toggle('on', k.down);
       $('kLeft').classList.toggle('on', k.left); $('kRight').classList.toggle('on', k.right);
       if (!chan || chan.readyState !== 'open' || chan.bufferedAmount > 2000) return;
-      chan.send(JSON.stringify({ r: r, p: p, k: k, a: held.a, b: held.b, m: mode }));
+      chan.send(JSON.stringify({ r: r, p: p, k: k, b: held, m: mode }));
       count++;
     }
 
@@ -152,7 +167,15 @@
       var conn = pc = new RTCPeerConnection(RTC);
       watch(conn);
       conn.ondatachannel = function (e) {
-        if (e.channel.label === 'words') { words = e.channel; return; }
+        if (e.channel.label === 'words') {
+          words = e.channel;
+          // the computer sends the button names
+          words.onmessage = function (msg) {
+            var names = JSON.parse(msg.data).names;
+            if (names) pads.forEach(function (el, i) { el.textContent = String(names[i] || i + 1); });
+          };
+          return;
+        }
         chan = e.channel;
         chan.onmessage = function (msg) {
           var d = JSON.parse(msg.data);
@@ -191,13 +214,15 @@
       }).catch(function (err) { state('failed: ' + err.message); });
     };
 
-    ['a', 'b'].forEach(function (k) {
-      var el = $(k === 'a' ? 'btnA' : 'btnB');
-      var set = function (down) { return function (e) { e.preventDefault(); held[k] = down; el.classList.toggle('down', down); post(); }; };
+    pads.forEach(function (el, i) {
+      var set = function (down) { return function (e) { e.preventDefault(); held[i] = down; el.classList.toggle('down', down); post(); }; };
       el.addEventListener('pointerdown', set(true));
       el.addEventListener('pointerup', set(false));
       el.addEventListener('pointercancel', set(false));
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
+    $('play').onclick = function () { document.body.classList.add('play'); window.scrollTo(0, 0); };
+    $('leave').onclick = function () { document.body.classList.remove('play'); };
     $('center').onclick = function () {
       if (!g) { $('posNote').textContent = 'Tap to connect first.'; return; }
       zero = { r: now.r, p: now.p };
