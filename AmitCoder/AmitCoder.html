@@ -101,7 +101,7 @@
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
 <script src="amit_coder_gauge.js?v=0.02" defer></script>
-<script src="amit_coder_screen.js?v=0.21" defer></script>
+<script src="amit_coder_screen.js?v=0.22" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -435,7 +435,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.35</div>
+      <div class="page-version" id="pageVersion">v7.37</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1530,7 +1530,7 @@ function openCodeTutorial(){
     </ul>
     <h4>Why this exists</h4>
     <p>The same reason the shortcut system exists: so something one person figures out gets reused instead of re-solved from scratch by the next person who hits it.</p>
-    <p style="margin-top:16px;color:var(--dim);font-size:11.5px">Double-click the <b>Library</b> tab in Overview any time to see this again.</p>`);
+    <p style="margin-top:16px;color:var(--dim);font-size:11.5px">Double-click the <b>Library</b> tab in Setup any time to see this again.</p>`);
 }
 function onShowBuiltinsChange(){
   scShowBuiltins=document.getElementById('settingShowBuiltins').checked;
@@ -1668,7 +1668,7 @@ const CHECKLIST_STEPS=[
        <li>If Windows shows a security warning ("Windows protected your PC"), click <b>More info</b> then <b>Run anyway</b> - this is normal for a downloaded script, not a sign anything is wrong.</li>
        <li>It will ask where your project folder should live - press Enter to accept the default, or type your own path.</li>
        <li>It will ask what to call your project/app - type a real name (whatever you're building), or press Enter to use the folder name.</li>
-       <li>It will ask for your AmitCoder Account ID - find this in the Settings tab on the Overview page once you're signed in, or press Enter to skip for now.</li>
+       <li>It will ask for your AmitCoder Account ID - find this in the Settings tab on the Setup page once you're signed in, or press Enter to skip for now.</li>
        <li>When it finishes, it prints "=== Done ===" and tells you exactly where your project folder is.</li>
      </ol>`},
   {id:'confirm',title:'Start Claude Code in your project folder',
@@ -1843,12 +1843,12 @@ function renderAllPages(){
   let detailHtml='';
 
   // AmitCoder page 4: Overview
-  navHtml+=`<div class="page-nav active" id="page-4" onclick="openPage(4)" data-tip="Overview">
-    <div class="page-icon">📘</div>
-    <div class="page-info"><div class="page-name">Overview</div><div class="page-sub">Start here</div></div>
+  navHtml+=`<div class="page-nav active" id="page-4" onclick="openPage(4)" data-tip="Setup">
+    <div class="page-icon">⚙️</div>
+    <div class="page-info"><div class="page-name">Setup</div><div class="page-sub">Start here</div></div>
   </div>`;
   detailHtml+=`<div class="detail active" id="detail-4" style="flex-direction:column">
-    <div class="detail-head"><span class="detail-heading">Overview</span></div>
+    <div class="detail-head"><span class="detail-heading">Setup</span></div>
     ${overviewPageHtml()}
   </div>`;
 
@@ -1856,7 +1856,7 @@ function renderAllPages(){
   // AmitCoder page 7: Coding.
   if(!CODING_OWNER_ONLY||isAdminUser()){
     navHtml+=`<div class="page-nav" id="page-7" onclick="openPage(7)" data-tip="Workshop">
-      <div class="page-icon">💻</div>
+      <div class="page-icon">🛠️</div>
       <div class="page-info"><div class="page-name">Workshop</div><div class="page-sub">Work with Amit</div></div>
     </div>`;
     detailHtml+=`<div class="detail" id="detail-7" style="flex-direction:column">

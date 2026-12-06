@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.21 (2026-12-06): the "Connected to <computer>. Claude Code reports its details after your first message." line is gone from the bench (the computer name is already at the top of the screen); the line still appears for a problem (signed out, not connected).
+/* amit_coder_screen.js v0.22 (2026-12-06): colours of the bench. The conversation area is the lighter blue (the page's surface colour), so Amit's replies sit on it; the person's messages and the message box are the darker blue of the page backdrop.
+   Was v0.21 (2026-12-06): the "Connected to <computer>. Claude Code reports its details after your first message." line is gone from the bench (the computer name is already at the top of the screen); the line still appears for a problem (signed out, not connected).
    Also v0.21: the conversation reads as a dialogue. The person's messages are indented to the right, Amit's replies sit on the left, and the Details button is on the same line as Amit's reply at the far right (a clock while Amit works, an "i" when finished). Clicking it opens a Details window over the conversation that can be minimized; the conversation itself no longer holds the steps.
    Was v0.20 (2026-12-06): the "Model: ... permission mode: ... API key in use" line is off the bench. The model and permission mode now show in the box around the usage gauge in the side bar (the API key part is gone). 
    Was v0.19 (2026-12-06): the 5-hour and weekly meters and the session line are off the bench. The same readings now feed the usage gauge in the bottom-left corner of the page (amit_coder_gauge.js, AmitCoderGauge.set). The old rows are kept hidden so the code that fills them is unchanged.
@@ -55,7 +56,7 @@
 #cd-project,#cd-find,#cd-topic{background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:3px 8px}
 #cd-topic{width:220px}
 #cd-tip{display:none;width:100%;gap:12px;align-items:center;flex-wrap:wrap;background:#33280f;border:1px solid #e8be46;border-radius:8px;padding:6px 10px;font-size:13.5px}
-#cd-log{flex:1;min-height:120px;overflow:auto;padding:12px;background:#09141f}
+#cd-log{flex:1;min-height:120px;overflow:auto;padding:12px;background:var(--card-head,#0f2338)}
 #cd-past{position:absolute;inset:0;background:rgba(4,10,18,.97);z-index:9;display:flex;flex-direction:column;padding:14px}
 #cd [hidden]{display:none!important}
 #cd-past-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
@@ -74,7 +75,7 @@
 #cd-details .dhead{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid rgba(201,168,76,.4);font-weight:700;color:#e8c56a}
 #cd-details .dhead button{margin-left:auto}
 #cd-details .dbody{overflow:auto;padding:10px 12px}
-#cd .you{background:#14304c;border-radius:8px;padding:7px 11px;white-space:pre-wrap}
+#cd .you{background:var(--bg,#09141f);border:1px solid rgba(201,168,76,.22);border-radius:8px;padding:7px 11px;white-space:pre-wrap}
 #cd .say{white-space:pre-wrap;word-break:break-word}
 #cd .think{white-space:pre-wrap;opacity:.65;font-style:italic;border-left:3px solid #6b6f86;padding-left:9px}
 #cd .quiet{font-size:12.5px;opacity:.65}
@@ -132,7 +133,7 @@
 #cd .compose button.round{width:46px;height:46px;flex:none;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
 #cd .compose button.round.on{background:#50d78c;border-color:#50d78c;color:#06210f;opacity:1}
 #cd-box.listening{border:2px solid #50d78c;box-shadow:0 0 0 3px rgba(80,215,140,.2)}
-#cd-box{flex:1;background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:8px;padding:8px;height:70px;resize:vertical}
+#cd-box{flex:1;background:var(--bg,#09141f);border:1px solid rgba(201,168,76,.55);border-radius:8px;padding:8px;height:70px;resize:vertical}
 `;
 
   var HTML = `
@@ -981,7 +982,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.21',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.22',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
