@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.09",
+    "helperVersion":  "3.10",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-06T17:32:24Z",
-    "notes":  "3.09: Amit's Workshop buttons (Save and wrap up, Study Scripture, What apps are there?, Helper release rules) are Helper bar buttons now.",
+    "generated":  "2026-12-06T17:43:53Z",
+    "notes":  "3.10: two more Amit's Workshop bar buttons: Previous sessions and Resume last.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "ffc53d5cfe64433dd35600f636a0f5ca25de960f025cc654e96fe60f1e555879",
-                      "bytes":  947464
+                      "sha256":  "5b6b83a5a26a22e565f65dd8fc9b356b71697051690edae96d8868c13048b6df",
+                      "bytes":  948478
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "76c85d89e179e80c98aba6aaf61744db6408062ba0197334adc9f9eec050e366",
-                      "bytes":  63217
+                      "sha256":  "d72256a45c533faacf4b2020116acb711aca051d126a1f75f4ab5475ce844d0f",
+                      "bytes":  63412
                   },
                   {
                       "name":  "amit_coder_sessions.js",

@@ -1,4 +1,5 @@
-// amit_coder_engine.js v0.14 (2026-12-06): command 'press' (from a Helper bar button in Amit's Workshop) passes one of the known buttons to the page as a 'press' event; the page sends it the way its own button did, so the account check still runs. Nothing is sent to Claude from here.
+// amit_coder_engine.js v0.15 (2026-12-06): the 'press' command also passes 'sessions' (open the earlier-sessions list) and 'resume' (resume the last session) to the page.
+// Was v0.14 (2026-12-06): command 'press' (from a Helper bar button in Amit's Workshop) passes one of the known buttons to the page as a 'press' event; the page sends it the way its own button did, so the account check still runs. Nothing is sent to Claude from here.
 // Was v0.13 (2026-11-29): every question and every approval goes to the Amit Question window. Claude Code's AskUserQuestion tool is shown
 //   there and the answer returns as that tool's result; a reply that ends by asking in typed text is sent back to ask properly (--stop).
 // Was v0.12 (2026-11-28): permission sets chosen per session (command 'permissions'); changing Amit's own permissions asks in every set.
@@ -619,7 +620,7 @@ function run(cmd) {
     case 'projects': return S.projects();
     case 'press': {
       const k = String(b.button || '');
-      if (!Object.prototype.hasOwnProperty.call(BUTTONS, k) || k === 'amit') return false;
+      if (!(Object.prototype.hasOwnProperty.call(BUTTONS, k) || k === 'sessions' || k === 'resume') || k === 'amit') return false;
       push('press', { button: k }); return true;
     }
     case 'quit': setTimeout(() => { stopChild(); setTimeout(() => closeOthers('Amit Coder shut down'), 3000); setTimeout(() => process.exit(0), 8000); }, 50); return true;
