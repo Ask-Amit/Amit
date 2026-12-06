@@ -27,11 +27,12 @@
   #keys { display: grid; grid-template-columns: repeat(3, 70px); gap: 8px; justify-content: center; margin: 6px 0; }
   .key { height: 56px; border-radius: 8px; border: 2px solid #3a4768; display: flex; align-items: center; justify-content: center; font-size: 22px; }
   .key.on { background: #5fd18a; border-color: #5fd18a; color: #141414; }
+  .note { font-size: 13px; color: #8a90a0; text-align: center; }
   video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
 </style>
 </head>
 <body>
-<h1>Amit Game Controller <small>v1.00</small></h1>
+<h1>Amit Game Controller <small>v1.01</small></h1>
 
 <div class="card">
   <div class="row"><span>This device is</span><b id="role">--</b></div>
@@ -43,14 +44,23 @@
 
 <!-- phone side -->
 <div id="phone" class="hide">
-  <div class="card">Turn the phone sideways, hold it flat with the screen up, then tap connect.</div>
+  <button id="center">Set my starting position</button>
+  <div class="card">
+    <div id="keys">
+      <div></div><div class="key" id="kUp">&#9650;</div><div></div>
+      <div class="key" id="kLeft">&#9664;</div><div class="key" id="kDown">&#9660;</div><div class="key" id="kRight">&#9654;</div>
+    </div>
+    <div class="note" id="posNote">Connect, hold the phone how it is comfortable, then set your starting position.</div>
+  </div>
   <button id="start">Tap to connect</button>
   <div class="pair">
     <button class="big plain" id="btnA">A</button>
     <button class="big plain" id="btnB">B</button>
   </div>
-  <button class="plain" id="center">Center: this is how I hold it</button>
-  <button class="plain" id="media">Send camera and microphone</button>
+  <button class="plain" id="mic">Microphone to computer speaker</button>
+  <button class="plain" id="dictate">Dictation: send my words</button>
+  <div class="card hide" id="heard"></div>
+  <button class="plain" id="media">Camera and microphone</button>
   <div class="card hide" id="selfCard"><video id="self" autoplay playsinline muted></video></div>
 </div>
 
@@ -106,7 +116,8 @@
     var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var mustAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
     var myId = String(Math.random()).slice(2), g = null, zero = { r: 0, p: 0 }, now = { r: 0, p: 0 };
-    var held = { a: false, b: false }, hello = null, senders = {}, stream = null;
+    var held = { a: false, b: false }, hello = null, senders = {}, stream = null, mode = 'off';
+    var words = null, listener = null;
 
     function onMotion(e) {
       var a = e.accelerationIncludingGravity;
@@ -120,13 +131,18 @@
       else if (turn === 270) { sx = g[1]; sy = -g[0]; }
       else if (turn === 180) { sx = -g[0]; sy = -g[1]; }
       var deg = function (x) { return Math.asin(Math.max(-1, Math.min(1, x))) * 180 / Math.PI; };
-      now = { r: deg(sx), p: deg(sy) };
+      now = { r: deg(sx), p: Math.atan2(sy, g[2]) * 180 / Math.PI };
       post();
     }
     function post() {
-      if (!chan || chan.readyState !== 'open' || chan.bufferedAmount > 2000) return;
       // positive roll: right side higher. positive pitch: far side higher.
-      chan.send(JSON.stringify({ r: now.r - zero.r, p: now.p - zero.p, a: held.a, b: held.b }));
+      var r = now.r - zero.r, p = ((now.p - zero.p + 540) % 360) - 180;
+      // lower a side to press that way; tip the far side down to go forward
+      var k = { up: p < -DEAD, down: p > DEAD, left: r > DEAD, right: r < -DEAD };
+      $('kUp').classList.toggle('on', k.up); $('kDown').classList.toggle('on', k.down);
+      $('kLeft').classList.toggle('on', k.left); $('kRight').classList.toggle('on', k.right);
+      if (!chan || chan.readyState !== 'open' || chan.bufferedAmount > 2000) return;
+      chan.send(JSON.stringify({ r: r, p: p, k: k, a: held.a, b: held.b, m: mode }));
       count++;
     }
 
@@ -136,6 +152,7 @@
       var conn = pc = new RTCPeerConnection(RTC);
       watch(conn);
       conn.ondatachannel = function (e) {
+        if (e.channel.label === 'words') { words = e.channel; return; }
         chan = e.channel;
         chan.onmessage = function (msg) {
           var d = JSON.parse(msg.data);
@@ -181,26 +198,76 @@
       el.addEventListener('pointerup', set(false));
       el.addEventListener('pointercancel', set(false));
     });
-    $('center').onclick = function () { zero = { r: now.r, p: now.p }; };
+    $('center').onclick = function () {
+      if (!g) { $('posNote').textContent = 'Tap to connect first.'; return; }
+      zero = { r: now.r, p: now.p };
+      $('posNote').textContent = 'Starting position set. Move from here.';
+    };
 
-    $('media').onclick = function () {
-      if (!senders.video) { state('connect first, then send the camera'); return; }
-      if (stream) {
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        stream = null;
-        senders.video.replaceTrack(null); senders.audio.replaceTrack(null);
-        $('selfCard').classList.add('hide');
-        $('media').textContent = 'Send camera and microphone';
-        return;
-      }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true }).then(function (s) {
+    var LABELS = { mic: 'Microphone to computer speaker', media: 'Camera and microphone', dictate: 'Dictation: send my words' };
+    function stopAll() {
+      mode = 'off';
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      if (senders.video) { senders.video.replaceTrack(null); senders.audio.replaceTrack(null); }
+      if (listener) { var l = listener; listener = null; l.stop(); }
+      $('selfCard').classList.add('hide');
+      $('heard').classList.add('hide');
+      Object.keys(LABELS).forEach(function (id) { $(id).textContent = LABELS[id]; $(id).className = 'plain'; });
+    }
+    function lit(id, text) { $(id).textContent = text; $(id).className = ''; }
+
+    function startStream(id, withVideo) {
+      var wanted = withVideo ? 'cam' : 'mic';
+      var again = mode === wanted;
+      stopAll();
+      if (again) return;
+      if (!senders.audio) { state('connect first'); return; }
+      mode = wanted;
+      navigator.mediaDevices.getUserMedia({ video: withVideo ? { facingMode: 'environment' } : false, audio: true }).then(function (s) {
+        if (mode !== wanted) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = s;
-        senders.video.replaceTrack(s.getVideoTracks()[0]);
         senders.audio.replaceTrack(s.getAudioTracks()[0]);
-        $('self').srcObject = s;
-        $('selfCard').classList.remove('hide');
-        $('media').textContent = 'Stop camera and microphone';
-      }).catch(function (err) { state('camera or microphone failed: ' + err.message); });
+        if (withVideo) {
+          senders.video.replaceTrack(s.getVideoTracks()[0]);
+          $('self').srcObject = s;
+          $('selfCard').classList.remove('hide');
+        }
+        lit(id, 'Stop');
+      }).catch(function (err) { stopAll(); state('camera or microphone failed: ' + err.message); });
+    }
+    $('mic').onclick = function () { startStream('mic', false); };
+    $('media').onclick = function () { startStream('media', true); };
+
+    $('dictate').onclick = function () {
+      var again = mode === 'dictate';
+      stopAll();
+      if (again) return;
+      var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Speech) { state('this browser has no dictation'); return; }
+      if (!words || words.readyState !== 'open') { state('connect first'); return; }
+      mode = 'dictate';
+      lit('dictate', 'Stop dictation');
+      $('heard').classList.remove('hide');
+      $('heard').textContent = 'Listening...';
+      var run = function () {
+        var rec = listener = new Speech();
+        rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+        rec.onresult = function (e) {
+          for (var i = e.resultIndex; i < e.results.length; i++) {
+            var text = e.results[i][0].transcript, final = e.results[i].isFinal;
+            $('heard').textContent = text;
+            if (words.readyState === 'open') words.send(JSON.stringify({ text: text, final: final }));
+          }
+        };
+        rec.onerror = function (e) {
+          if (e.error === 'no-speech' || e.error === 'aborted') return;
+          stopAll(); state('dictation failed: ' + e.error);
+        };
+        // the phone ends a listening turn on its own; start the next one while dictation is on
+        rec.onend = function () { if (listener === rec && mode === 'dictate') setTimeout(function () { if (listener === rec) run(); }, 250); };
+        try { rec.start(); } catch (err) { stopAll(); state('dictation failed: ' + err.message); }
+      };
+      run();
     };
   }
 
