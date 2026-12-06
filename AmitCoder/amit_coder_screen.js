@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.18 (2026-12-06): "Permissions for this session" is no longer shown on the bench: every session uses the set chosen on Overview > Permissions (the row is kept hidden so it still loads and sends that set to the engine); New session, Sessions and Resume last are gone from the screen (kept hidden so the code that runs them is unchanged). Two Helper bar buttons press them: Previous sessions (opens the list) and Resume last (engine press keys 'sessions' and 'resume'). New session has no button now (Ryan: get rid of it).
+/* amit_coder_screen.js v0.19 (2026-12-06): the 5-hour and weekly meters and the session line are off the bench. The same readings now feed the usage gauge in the bottom-left corner of the page (amit_coder_gauge.js, AmitCoderGauge.set). The old rows are kept hidden so the code that fills them is unchanged.
+   Was v0.18 (2026-12-06): "Permissions for this session" is no longer shown on the bench: every session uses the set chosen on Overview > Permissions (the row is kept hidden so it still loads and sends that set to the engine); New session, Sessions and Resume last are gone from the screen (kept hidden so the code that runs them is unchanged). Two Helper bar buttons press them: Previous sessions (opens the list) and Resume last (engine press keys 'sessions' and 'resume'). New session has no button now (Ryan: get rid of it).
    Was v0.17 (2026-12-06): the five buttons under the message box (Save and wrap up, Study Scripture, Talk with Amit, What apps are there?, Helper release rules) are gone from this page. Four of them are Amit Helper bar buttons in the Workshop profile; the Helper passes a press to the engine, the engine to this page (a 'press' event), and this page sends it exactly as its own button did. Talk with Amit was dropped (Ryan: Ask Amit already does it).
    Was v0.16 (2026-12-06): Model, Effort, Setup, how often to ask and how to explain moved out of the top of the screen into Overview > Settings; the Project and Topic boxes moved into the Coding page header (AmitCoderScreen.place does the moving; the same elements, so nothing else changed).
    Was v0.14 (2026-11-29): the microphone comes back when the reply is finished (or after 8 quiet seconds while still working),
@@ -132,10 +133,8 @@
   <div id="cd-understand"><b>How should Amit explain things to you?</b><button data-un="0" disabled>Plain words</button><button data-un="1" disabled>Some experience</button><button data-un="2" disabled>Technical / coder</button></div>
 </div>
 <div class="cd-top">
-  <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div></div>
-  <div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div>
+  <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
   <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><span id="cd-where-text"></span></div>
-  <div id="cd-sess"></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
 </div>
@@ -641,8 +640,17 @@
         el.querySelector('small').textContent = past ? '' : mins < 1440 ? 'resets ' + clock + ' (in ' + Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm)' : 'resets ' + d.toLocaleDateString([], { weekday: 'short' }) + ' ' + clock;
       });
       if (meterAt) { var a = Math.floor((Date.now() - meterAt) / 60000); q('age').textContent = a < 1 ? 'read just now' : 'read ' + a + ' min ago'; }
+      gaugeFeed();
     }
     setInterval(drawMeter, 15000);
+    /* the gauge in the page's side bar shows what the meter row used to show (Ryan, 2026-12-06) */
+    function gaugeFeed() {
+      var G = window.AmitCoderGauge; if (!G) return;
+      function win(key) { var w = meter && meter[key]; if (!w) return null; var reset = w.resetsAt * 1000; return reset < Date.now() ? { pct: null, resetsAt: reset, past: true } : { pct: Math.round(w.utilization * 100), resetsAt: reset }; }
+      var bench = null;
+      if (S) { var pct = (S.win && S.jobs) ? Math.round(S.ctx / S.win * 100) : 0; bench = { pct: pct, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null }; }
+      G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0 });
+    }
 
     /* ── session cost and forecast. Tokens are counted as Claude Code reports them; the share of the 5-hour limit is learned, so it is rough ── */
     var S, jobN, lastPct = null, lastPctAt = 0;
@@ -697,6 +705,7 @@
       }
       if (S.win && S.ctx / S.win >= 0.7) advice = 'This session is nearly full and will soon be condensed. Save it and start a new one.';
       tip.style.display = advice ? 'flex' : 'none'; tip.querySelector('span').textContent = advice;
+      gaugeFeed();
     }
     setInterval(drawSession, 30000);
 
@@ -944,7 +953,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.18',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.19',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

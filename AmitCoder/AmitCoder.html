@@ -100,7 +100,8 @@
 <script src="amit_coder_link.js?v=0.10" defer></script>
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
-<script src="amit_coder_screen.js?v=0.18" defer></script>
+<script src="amit_coder_gauge.js?v=0.01" defer></script>
+<script src="amit_coder_screen.js?v=0.19" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -434,7 +435,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.32</div>
+      <div class="page-version" id="pageVersion">v7.33</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1818,6 +1819,11 @@ function mountPermissionsPage(){
   setTimeout(mountPermissionsPage,200);
 }
 // The coding screen loads from its own file; this waits for it, then puts the same screen back after any rebuild.
+// The usage gauge loads from its own file; this waits for it, then puts it back at the bottom of the side bar after any rebuild.
+function mountGauge(nav){
+  if(window.AmitCoderGauge){ AmitCoderGauge.mount(nav||document.getElementById('sidebarPages')); return; }
+  setTimeout(function(){ mountGauge(nav); },200);
+}
 function mountCodingScreen(){
   if(!document.getElementById('cd-mount'))return;
   if(window.AmitCoderScreen&&window.AmitCoderLink){
@@ -1901,6 +1907,7 @@ function renderAllPages(){
   const kept=[OVERVIEW_PAGE].map(id=>document.getElementById('detail-'+id)).filter(el=>el&&el.dataset.owner===owner);
   kept.forEach(el=>el.classList.remove('active'));
   nav.innerHTML=navHtml;
+  mountGauge(nav);   // the usage gauge sits at the bottom of the side bar (v7.33)
   main.innerHTML=detailHtml;
   [OVERVIEW_PAGE].forEach(id=>{document.getElementById('detail-'+id).dataset.owner=owner;});
   kept.forEach(el=>document.getElementById(el.id).replaceWith(el));
@@ -2112,6 +2119,7 @@ function buildTabbedViewHtml(detailNum){
 // that tab holds the working screen (only Design 1 does so far).
 function codingHead(t){
   const n=document.getElementById('cd-head-name'); if(n)n.textContent='Bench '+t;
+  if(window.AmitCoderGauge)AmitCoderGauge.bench(t);
   const w=document.getElementById('cd-where-mount'); if(w)w.style.display=(t===1)?'':'none';
 }
 // The Coding page in the same Tabbed View (2026-11-27): the whole coding screen sits in the first tab; the others are empty until its parts are moved into them.
