@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amit Game Controller</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1420; color: #e8e6df; font-family: -apple-system, Segoe UI, sans-serif; padding: 12px;
+         -webkit-user-select: none; user-select: none; }
+  h1 { font-size: 18px; color: #d4a94a; display: flex; justify-content: space-between; align-items: baseline; }
+  h1 small { font-size: 12px; color: #8a90a0; }
+  .card { background: #182031; border: 1px solid #2a3550; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 14px; }
+  .row b { text-align: right; font-variant-numeric: tabular-nums; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; border: 0; border-radius: 10px;
+           background: #d4a94a; color: #141414; margin-top: 10px; touch-action: none; }
+  button.plain { background: #2a3550; color: #e8e6df; }
+  .pair { display: flex; gap: 8px; }
+  .pair button { flex: 1; }
+  .big { padding: 34px 0; font-size: 22px; }
+  .big.down { background: #5fd18a; color: #141414; }
+  .hide { display: none; }
+  #qr { text-align: center; }
+  #qr img { background: #fff; padding: 12px; border-radius: 10px; width: 260px; height: 260px; image-rendering: pixelated; }
+  #link { font-size: 12px; color: #8a90a0; word-break: break-all; margin-top: 8px; text-align: center; -webkit-user-select: text; user-select: text; }
+  #keys { display: grid; grid-template-columns: repeat(3, 70px); gap: 8px; justify-content: center; margin: 6px 0; }
+  .key { height: 56px; border-radius: 8px; border: 2px solid #3a4768; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .key.on { background: #5fd18a; border-color: #5fd18a; color: #141414; }
+  video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Amit Game Controller <small>v1.00</small></h1>
+
+<div class="card">
+  <div class="row"><span>This device is</span><b id="role">--</b></div>
+  <div class="row"><span>Link</span><b id="state">not started</b></div>
+  <div class="row"><span>Path</span><b id="path">--</b></div>
+  <div class="row"><span>Round trip between devices</span><b id="rtt">--</b></div>
+  <div class="row"><span>Tilt messages per second</span><b id="rate">0</b></div>
+</div>
+
+<!-- phone side -->
+<div id="phone" class="hide">
+  <div class="card">Turn the phone sideways, hold it flat with the screen up, then tap connect.</div>
+  <button id="start">Tap to connect</button>
+  <div class="pair">
+    <button class="big plain" id="btnA">A</button>
+    <button class="big plain" id="btnB">B</button>
+  </div>
+  <button class="plain" id="center">Center: this is how I hold it</button>
+  <button class="plain" id="media">Send camera and microphone</button>
+  <div class="card hide" id="selfCard"><video id="self" autoplay playsinline muted></video></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var db = supabase.createClient('https://hleqtjqojksurvkyqixt.supabase.co', 'sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF',
+                                 { auth: { persistSession: false } });
+  var RTC = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  var DEAD = 8; // degrees from center before a direction counts as pressed
+  var room = (location.hash.match(/room=([a-f0-9]{32})/) || [])[1];
+  var isPhone = !!room;
+  var pc = null, chan = null, signal = null, count = 0;
+
+  function state(text) { $('state').textContent = text; }
+  function send(event, payload) { signal.send({ type: 'broadcast', event: event, payload: payload }); }
+
+  function gathered(conn) {
+    return new Promise(function (done) {
+      if (conn.iceGatheringState === 'complete') return done();
+      var t = setTimeout(done, 2500);
+      conn.addEventListener('icegatheringstatechange', function () {
+        if (conn.iceGatheringState === 'complete') { clearTimeout(t); done(); }
+      });
+    });
+  }
+
+  function watch(conn) {
+    conn.onconnectionstatechange = function () {
+      if (conn !== pc) return;
+      state(conn.connectionState);
+      if (conn.connectionState !== 'connected') return;
+      setTimeout(function () {
+        conn.getStats().then(function (stats) {
+          var pair = null;
+          stats.forEach(function (s) { if (s.type === 'transport' && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId); });
+          if (!pair) stats.forEach(function (s) { if (s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded') pair = s; });
+          if (!pair) return;
+          var a = stats.get(pair.localCandidateId), b = stats.get(pair.remoteCandidateId);
+          var types = [a && a.candidateType, b && b.candidateType];
+          $('path').textContent = types.indexOf('relay') >= 0 ? 'through a relay' : 'direct (' + types.join(' / ') + ')';
+        });
+      }, 500);
+    };
+  }
+
+  /* ---------- phone ---------- */
+  function phone() {
+    $('role').textContent = 'the phone';
+    $('phone').classList.remove('hide');
+    // only Apple devices report gravity with the opposite sign; other browsers may also ask permission
+    var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var mustAsk = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+    var myId = String(Math.random()).slice(2), g = null, zero = { r: 0, p: 0 }, now = { r: 0, p: 0 };
+    var held = { a: false, b: false }, hello = null, senders = {}, stream = null;
+
+    function onMotion(e) {
+      var a = e.accelerationIncludingGravity;
+      if (!a || a.x === null) return;
+      var s = isApple ? -1 : 1, len = Math.hypot(a.x, a.y, a.z);
+      if (len < 1) return;
+      var v = [s * a.x / len, s * a.y / len, s * a.z / len];
+      g = g ? g.map(function (old, i) { return old + (v[i] - old) * 0.4; }) : v;
+      var turn = ((window.orientation || 0) + 360) % 360, sx = g[0], sy = g[1];
+      if (turn === 90) { sx = -g[1]; sy = g[0]; }
+      else if (turn === 270) { sx = g[1]; sy = -g[0]; }
+      else if (turn === 180) { sx = -g[0]; sy = -g[1]; }
+      var deg = function (x) { return Math.asin(Math.max(-1, Math.min(1, x))) * 180 / Math.PI; };
+      now = { r: deg(sx), p: deg(sy) };
+      post();
+    }
+    function post() {
+      if (!chan || chan.readyState !== 'open' || chan.bufferedAmount > 2000) return;
+      // positive roll: right side higher. positive pitch: far side higher.
+      chan.send(JSON.stringify({ r: now.r - zero.r, p: now.p - zero.p, a: held.a, b: held.b }));
+      count++;
+    }
+
+    function onOffer(m) {
+      if (m.payload.id !== myId || pc) return;
+      clearInterval(hello);
+      var conn = pc = new RTCPeerConnection(RTC);
+      watch(conn);
+      conn.ondatachannel = function (e) {
+        chan = e.channel;
+        chan.onmessage = function (msg) {
+          var d = JSON.parse(msg.data);
+          if (d.ping) chan.send(JSON.stringify({ echo: d.ping }));
+        };
+        $('start').textContent = 'Connected';
+        if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
+      };
+      conn.setRemoteDescription({ type: 'offer', sdp: m.payload.sdp })
+        .then(function () {
+          conn.getTransceivers().forEach(function (t) {
+            t.direction = 'sendonly';
+            senders[t.receiver.track.kind] = t.sender;
+          });
+          return conn.createAnswer();
+        })
+        .then(function (ans) { return conn.setLocalDescription(ans); })
+        .then(function () { return gathered(conn); })
+        .then(function () { send('answer', { id: myId, sdp: conn.localDescription.sdp }); });
+    }
+
+    $('start').onclick = function () {
+      $('start').onclick = null;
+      var ask = mustAsk ? DeviceMotionEvent.requestPermission() : Promise.resolve('granted');
+      ask.then(function (answer) {
+        if (answer !== 'granted') { state('motion was not allowed: close Safari fully and try again'); return; }
+        window.addEventListener('devicemotion', onMotion);
+        $('start').textContent = 'Connecting...';
+        signal.on('broadcast', { event: 'offer' }, onOffer);
+        signal.subscribe(function (s) {
+          if (s !== 'SUBSCRIBED' || hello || pc) return;
+          state('asking the computer');
+          send('hello', { id: myId });
+          hello = setInterval(function () { send('hello', { id: myId }); }, 2000);
+        });
+      }).catch(function (err) { state('failed: ' + err.message); });
+    };
+
+    ['a', 'b'].forEach(function (k) {
+      var el = $(k === 'a' ? 'btnA' : 'btnB');
+      var set = function (down) { return function (e) { e.preventDefault(); held[k] = down; el.classList.toggle('down', down); post(); }; };
+      el.addEventListener('pointerdown', set(true));
+      el.addEventListener('pointerup', set(false));
+      el.addEventListener('pointercancel', set(false));
+    });
+    $('center').onclick = function () { zero = { r: now.r, p: now.p }; };
+
+    $('media').onclick = function () {
+      if (!senders.video) { state('connect first, then send the camera'); return; }
+      if (stream) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        stream = null;
+        senders.video.replaceTrack(null); senders.audio.replaceTrack(null);
+        $('selfCard').classList.add('hide');
+        $('media').textContent = 'Send camera and microphone';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true }).then(function (s) {
+        stream = s;
+        senders.video.replaceTrack(s.getVideoTracks()[0]);
+        senders.audio.replaceTrack(s.getAudioTracks()[0]);
+        $('self').srcObject = s;
+        $('selfCard').classList.remove('hide');
+        $('media').textContent = 'Stop camera and microphone';
+      }).catch(function (err) { state('camera or microphone failed: ' + err.message); });
+    };
+  }
+
+  if (!isPhone) {
+    state('open the dashboard on your computer and scan its code');
+  } else {
+    signal = db.channel('gamectl-' + room);
+    phone();
+  }
+
+  setInterval(function () { $('rate').textContent = count; count = 0; }, 1000);
+})();
+</script>
+</body>
+</html>
