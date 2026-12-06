@@ -91,7 +91,7 @@
      number — reorder pages by editing that array, never by renumbering
      pages/details themselves. See Templates\CLAUDE.md for why.
      ══════════════════════════════════════════════ -->
-<title>AmitCoder</title>
+<title>Amit’s Workshop</title>
 <link rel="icon" type="image/x-icon" href="../amit_icon.ico">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,7 +100,7 @@
 <script src="amit_coder_link.js?v=0.10" defer></script>
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
-<script src="amit_coder_screen.js?v=0.15" defer></script>
+<script src="amit_coder_screen.js?v=0.17" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -190,7 +190,7 @@ header{
 .page-icon{width:32px;height:32px;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 /* Round plug-status badge for the Sign In/Out rail icon — green when
    connected, red when not. Added 2026-08-07, ported from AmitBooks/
-   NEW.html as the new standard for this template's own Sign In/Out
+   AmitBooks.html as the new standard for this template's own Sign In/Out
    treatment (Ryan's direct instruction — same config becomes the base for
    every future project built from this file). Disconnected state pulses:
    red fills the circle from a point at the center out to the full edge,
@@ -433,8 +433,8 @@ select option{background:#132844;color:#fff;}
   <a class="brand brand-logo-link" href="../Hub/amit-hub.html" title="Back to the Amit Hub">
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
-      <div class="page-title" id="pageTitle" style="font-size:19px">AmitCoder</div>
-      <div class="page-version" id="pageVersion">v7.28</div>
+      <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
+      <div class="page-version" id="pageVersion">v7.31</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1279,12 +1279,20 @@ async function saveShortcut(){
 // except Shortcuts, which is its own page.
 // ══════════════════════════════════════════════
 const OVERVIEW_PAGE=4;
-const OVERVIEW_TABS=[[10,'Introduction'],[11,'Get Started'],[1,'Overview'],[3,'History'],[4,'Docs'],[5,'Dev Practices'],[7,'Library'],[8,'Settings'],[9,'Previewer'],[12,'Amit’s Builds']];
+// v7.29 (2026-12-06, Ryan): Shortcuts (13) and Permissions (14) are tabs here now, no longer pages on the left.
+// OWNER-ONLY SWITCH (v7.27, 2026-12-02, Ryan's instruction). The Coding page and the Permissions tab were shown to the owner only while the
+// coding connection was being built (added 2026-11-26 with amit_coder_link.js v0.03). Turned off so anyone signed in to Amit with their own
+// Claude account sees them; the Helper does the real checks. The two localhost items that made it owner-only were still open when it was
+// turned off. The full reasons and how to restore are written beside OWNER_ONLY in amit_coder_link.js. To turn back on: set CODING_OWNER_ONLY to true.
+const CODING_OWNER_ONLY=false;
+const OVERVIEW_TABS_ALL=[[10,'Introduction'],[11,'Get Started'],[1,'Overview'],[13,'Shortcuts'],[14,'Permissions'],[3,'History'],[4,'Docs'],[5,'Dev Practices'],[7,'Library'],[8,'Settings'],[9,'Previewer'],[12,'Amit’s Builds']];
+function overviewTabs(){ return OVERVIEW_TABS_ALL.filter(([t])=>t!==14||!CODING_OWNER_ONLY||isAdminUser()); }
 const OVERVIEW_LOADERS={3:()=>loadCoderSessions(),7:()=>loadLibrary(),8:()=>updateAccountIdDisplay(),9:()=>pvInit(),12:()=>loadAmitBuilds()};
 function overviewPageHtml(){
   const p=OVERVIEW_PAGE;
-  const nav=OVERVIEW_TABS.map(([t,name],i)=>`<button class="ch-tab-btn${i?'':' active'}" data-ovtab="${t}" onclick="showChTab(${p},${t});OVERVIEW_LOADERS[${t}]?.()"${t===7?' ondblclick="openCodeTutorial()"':''}>${name}</button>`).join('');
-  const body=OVERVIEW_TABS.map(([t],i)=>`<div class="ch-tab-content ov-page${i?'':' active'}" id="ch-tab-${p}-${t}">${overviewTabHtml(t)}</div>`).join('');
+  const tabs=overviewTabs();
+  const nav=tabs.map(([t,name],i)=>`<button class="ch-tab-btn${i?'':' active'}" data-ovtab="${t}" onclick="showChTab(${p},${t});OVERVIEW_LOADERS[${t}]?.()"${t===7?' ondblclick="openCodeTutorial()"':t===13?' ondblclick="openShortcutsTutorial()"':''}>${name}</button>`).join('');
+  const body=tabs.map(([t],i)=>`<div class="ch-tab-content ov-page${i?'':' active'}" id="ch-tab-${p}-${t}">${overviewTabHtml(t)}</div>`).join('');
   return `<div class="ch-tab-nav" id="ch-tab-nav-${p}">${nav}</div><div class="ch-tab-main">${body}</div>`;
 }
 function openOverviewTab(t){
@@ -1296,16 +1304,22 @@ function loadOverviewData(){
   [3,7,8].forEach(t=>OVERVIEW_LOADERS[t]());
 }
 function overviewTabHtml(t){
+  if(t===13){
+    return `<div class="sc-page">${shortcutsPageHtml()}</div>`;
+  }
+  if(t===14){
+    return `<div id="cp-mount" style="flex:1;min-height:0;overflow:auto;padding:4px 14px 20px"></div>`;
+  }
   if(t===12){
     return buildsPageHtml();
   }
   if(t===10){
     return `<div style="padding:8px 8px 20px;max-width:680px;line-height:1.8;color:var(--muted)">
-      <p style="margin-bottom:14px">Welcome to AmitCoder, your coding workspace with Amit. You use Claude Code on your own computer, with your own Claude account.</p>
+      <p style="margin-bottom:14px">Welcome to Amit’s Workshop, where you do your work with Amit. It runs on your own computer, with your own Claude account.</p>
       <p style="margin-bottom:8px"><b style="color:var(--gold2)">Where to go:</b></p>
       <p><a class="check-link" href="#" onclick="openOverviewTab(11);return false">Get Started</a> — set up your computer, step by step.</p>
       <p><a class="check-link" href="#" onclick="openOverviewTab(1);return false">The other tabs</a> — history, how things work, the code library, settings and the previewer.</p>
-      <p><a class="check-link" href="#" onclick="openPage(3);return false">Shortcuts</a> — short words that tell Amit what to do.</p>
+      <p><a class="check-link" href="#" onclick="openOverviewTab(13);return false">Shortcuts</a> — short words that tell Amit what to do.</p>
       <p><a class="check-link" href="#" onclick="openOverviewTab(12);return false">Amit’s Builds</a> — Amit using this tool.</p>
     </div>`;
   }
@@ -1430,7 +1444,8 @@ function overviewTabHtml(t){
       <iframe class="pv-view" id="pvFrame" sandbox="allow-scripts allow-pointer-lock" title="Previewer"></iframe>
     </div>`;
   }
-  return `<div class="settings-row">
+  return `<div id="cd-prefs-mount" style="padding:6px 0 14px;border-bottom:1px solid var(--border)"></div>
+    <div class="settings-row">
       <div><div class="settings-label">Your Account ID</div><div class="settings-sub">Paste this into the Starter Kit to link your local hooks (shortcuts + session history) to this account</div></div>
       <span id="accountIdDisplay" style="color:var(--dim);font-size:11px">sign in to see it</span>
     </div>
@@ -1805,7 +1820,12 @@ function mountPermissionsPage(){
 // The coding screen loads from its own file; this waits for it, then puts the same screen back after any rebuild.
 function mountCodingScreen(){
   if(!document.getElementById('cd-mount'))return;
-  if(window.AmitCoderScreen&&window.AmitCoderLink){ AmitCoderScreen.mount(document.getElementById('cd-mount')); return; }
+  if(window.AmitCoderScreen&&window.AmitCoderLink){
+    AmitCoderScreen.mount(document.getElementById('cd-mount'));
+    // the preferences live in Overview > Settings and the project/topic in the Coding header (v7.30)
+    AmitCoderScreen.place(document.getElementById('cd-prefs-mount'),document.getElementById('cd-where-mount'));
+    return;
+  }
   setTimeout(mountCodingScreen,200);
 }
 function renderAllPages(){
@@ -1826,39 +1846,16 @@ function renderAllPages(){
     ${overviewPageHtml()}
   </div>`;
 
-  // AmitCoder page 3: Shortcuts
-  navHtml+=`<div class="page-nav" id="page-3" onclick="openPage(3)" ondblclick="event.stopPropagation();openShortcutsTutorial()" data-tip="Shortcuts">
-    <div class="page-icon">⚡</div>
-    <div class="page-info"><div class="page-name">Shortcuts</div><div class="page-sub">Your commands</div></div>
-  </div>`;
-  detailHtml+=`<div class="detail" id="detail-3">
-    <div class="detail-head"><span class="detail-heading">Shortcuts</span></div>
-    <div class="sc-page">${shortcutsPageHtml()}</div>
-  </div>`;
-
-  // AmitCoder page 7: Coding, and page 8: Permissions.
-  // OWNER-ONLY SWITCH (v7.27, 2026-12-02, Ryan's instruction). These two tabs were shown to the owner only while the coding connection was
-  // being built (added 2026-11-26 with amit_coder_link.js v0.03). Turned off so anyone signed in to Amit with their own Claude account sees
-  // them; the Helper does the real checks. The two localhost items that made it owner-only were still open when it was turned off. The full
-  // reasons and how to restore are written beside OWNER_ONLY in amit_coder_link.js. To turn back on: set CODING_OWNER_ONLY to true.
-  const CODING_OWNER_ONLY=false;
+  // Shortcuts and Permissions are tabs inside the Overview page (v7.29); CODING_OWNER_ONLY is defined beside OVERVIEW_TABS_ALL.
+  // AmitCoder page 7: Coding.
   if(!CODING_OWNER_ONLY||isAdminUser()){
-    navHtml+=`<div class="page-nav" id="page-7" onclick="openPage(7)" data-tip="Coding">
+    navHtml+=`<div class="page-nav" id="page-7" onclick="openPage(7)" data-tip="Workshop">
       <div class="page-icon">💻</div>
-      <div class="page-info"><div class="page-name">Coding</div><div class="page-sub">On your computer</div></div>
+      <div class="page-info"><div class="page-name">Workshop</div><div class="page-sub">Work with Amit</div></div>
     </div>`;
     detailHtml+=`<div class="detail" id="detail-7" style="flex-direction:column">
-      <div class="detail-head"><span class="detail-heading">Coding</span></div>
+      <div class="detail-head"><span class="detail-heading" id="cd-head-name">Bench 1</span><span id="cd-where-mount" style="margin-left:auto;min-width:0"></span></div>
       ${codingTabsHtml(7)}
-    </div>`;
-    // AmitCoder page 8: Permissions (permission sets) — same owner-only rule as Coding
-    navHtml+=`<div class="page-nav" id="page-8" onclick="openPage(8)" data-tip="Permissions">
-      <div class="page-icon">🛡️</div>
-      <div class="page-info"><div class="page-name">Permissions</div><div class="page-sub">What Amit may do</div></div>
-    </div>`;
-    detailHtml+=`<div class="detail" id="detail-8" style="flex-direction:column">
-      <div class="detail-head"><span class="detail-heading">Permissions</span></div>
-      <div id="cp-mount" style="flex:1;min-height:0;overflow:auto;padding:4px 14px 20px"></div>
     </div>`;
   }
 
@@ -1901,11 +1898,11 @@ function renderAllPages(){
   // refresh never wipes half-typed text. A different sign-in gets fresh pages,
   // so nothing from the last account stays on screen.
   const owner=currentUser?currentUser.id:'';
-  const kept=[SHORTCUTS_PAGE,OVERVIEW_PAGE].map(id=>document.getElementById('detail-'+id)).filter(el=>el&&el.dataset.owner===owner);
+  const kept=[OVERVIEW_PAGE].map(id=>document.getElementById('detail-'+id)).filter(el=>el&&el.dataset.owner===owner);
   kept.forEach(el=>el.classList.remove('active'));
   nav.innerHTML=navHtml;
   main.innerHTML=detailHtml;
-  [SHORTCUTS_PAGE,OVERVIEW_PAGE].forEach(id=>{document.getElementById('detail-'+id).dataset.owner=owner;});
+  [OVERVIEW_PAGE].forEach(id=>{document.getElementById('detail-'+id).dataset.owner=owner;});
   kept.forEach(el=>document.getElementById(el.id).replaceWith(el));
   initPageTooltips('sidebarPages','right');
   mountCodingScreen();
@@ -2111,12 +2108,18 @@ function buildTabbedViewHtml(detailNum){
     <div class="ch-tab-main">${tabContentHtml}</div>`;
 }
 
+// v7.30 (2026-12-06): the Coding page's second header names the active design tab, and the project and topic show at its right while
+// that tab holds the working screen (only Design 1 does so far).
+function codingHead(t){
+  const n=document.getElementById('cd-head-name'); if(n)n.textContent='Bench '+t;
+  const w=document.getElementById('cd-where-mount'); if(w)w.style.display=(t===1)?'':'none';
+}
 // The Coding page in the same Tabbed View (2026-11-27): the whole coding screen sits in the first tab; the others are empty until its parts are moved into them.
 function codingTabsHtml(detailNum){
   let nav='',body='';
   for(let t=1;t<=5;t++){
-    nav+=`<button class="ch-tab-btn${t===1?' active':''}" onclick="showChTab(${detailNum},${t})">${t===1?'Coding':'Tab '+t}</button>`;
-    body+=`<div class="ch-tab-content${t===1?' active':''}" id="ch-tab-${detailNum}-${t}">${t===1?'<div id="cd-mount"></div>':'<div style="padding:28px 32px">Tab '+t+' content goes here</div>'}</div>`;
+    nav+=`<button class="ch-tab-btn${t===1?' active':''}" onclick="showChTab(${detailNum},${t});codingHead(${t})">Bench ${t}</button>`;
+    body+=`<div class="ch-tab-content${t===1?' active':''}" id="ch-tab-${detailNum}-${t}">${t===1?'<div id="cd-mount"></div>':'<div style="padding:28px 32px">Bench '+t+' content goes here</div>'}</div>`;
   }
   return `<div class="ch-tab-nav" id="ch-tab-nav-${detailNum}">${nav}</div>
     <div class="ch-tab-main coding-tabs">${body}</div>`;

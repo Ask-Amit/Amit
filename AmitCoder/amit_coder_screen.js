@@ -1,4 +1,6 @@
-/* amit_coder_screen.js v0.14 (2026-11-29): the microphone comes back when the reply is finished (or after 8 quiet seconds while still working),
+/* amit_coder_screen.js v0.17 (2026-12-06): the five buttons under the message box (Save and wrap up, Study Scripture, Talk with Amit, What apps are there?, Helper release rules) are gone from this page. Four of them are Amit Helper bar buttons in the Workshop profile; the Helper passes a press to the engine, the engine to this page (a 'press' event), and this page sends it exactly as its own button did. Talk with Amit was dropped (Ryan: Ask Amit already does it).
+   Was v0.16 (2026-12-06): Model, Effort, Setup, how often to ask and how to explain moved out of the top of the screen into Overview > Settings; the Project and Topic boxes moved into the Coding page header (AmitCoderScreen.place does the moving; the same elements, so nothing else changed).
+   Was v0.14 (2026-11-29): the microphone comes back when the reply is finished (or after 8 quiet seconds while still working),
    and a question that arrives while it is turning on cancels that.
    Was v0.13 (2026-11-29): the microphone is off while a question waits and comes back after the last one, with the cursor in the message box.
    Was v0.12 (2026-11-29): after an answer in the question window the cursor goes back to the message box.
@@ -21,9 +23,12 @@
 
   var CSS = `
 #cd{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;font-size:15px;line-height:1.5;color:var(--amit-text,#f0e8d0)}
-#cd button,#cd select,#cd textarea,#cd input{font:inherit;color:inherit}
-#cd button,#cd select{background:#0f2338;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:4px 11px;cursor:pointer}
-#cd button:disabled{opacity:.4;cursor:default}
+#cd button,#cd select,#cd textarea,#cd input,#cd-prefs button,#cd-prefs select,#cd-where button,#cd-where input{font:inherit;color:inherit}
+#cd button,#cd select,#cd-prefs button,#cd-prefs select{background:#0f2338;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:4px 11px;cursor:pointer}
+#cd button:disabled,#cd-prefs button:disabled{opacity:.4;cursor:default}
+#cd-prefs{color:var(--amit-text,#f0e8d0);display:flex;flex-direction:column;gap:14px;font-size:14px}
+#cd-prefs .prefrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+#cd-prefs [hidden],#cd-where [hidden]{display:none!important}
 #cd .gold{background:#c9a84c;color:#09141f;font-weight:700}
 #cd .cd-top{background:#0f2338;padding:7px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(201,168,76,.4)}
 #cd-info{font-size:12.5px;opacity:.75;width:100%}
@@ -34,9 +39,11 @@
 #cd .m small,#cd-age{opacity:.6;font-size:12px}
 #cd-sess,#cd-where{width:100%;font-size:13.5px}
 #cd-where{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#9be8bf}
+.detail-head #cd-where{width:auto;justify-content:flex-end;flex-wrap:nowrap;text-transform:none;letter-spacing:0}
+.detail-head #cd-where-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cd-where.ask-name{color:#ffd36b}
-#cd .combo{position:relative}
-#cd-drop{position:absolute;left:0;top:100%;z-index:8;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
+#cd .combo,#cd-where .combo{position:relative}
+#cd-drop{position:absolute;right:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
 #cd-drop div{padding:4px 10px;cursor:pointer}
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
 #cd-project,#cd-find,#cd-topic{background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:3px 8px}
@@ -114,16 +121,20 @@
 `;
 
   var HTML = `
-<div class="cd-top">
+<div id="cd-prefs">
+<div class="prefrow">
   <label>Model <select id="cd-model"><option value="">my default</option><option value="opus">opus</option><option value="claude-sonnet-5-5">Sonnet 5.5</option><option value="sonnet">sonnet</option><option value="haiku">haiku</option></select></label>
   <label>Effort <select id="cd-effort"><option value="">my default</option><option>low</option><option>medium</option><option>high</option></select></label>
   <label>Setup <select id="cd-hooks"><option value="light">light (buttons)</option><option value="full">my full setup</option></select></label>
-  <button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button>
-  <div id="cd-perm"></div>
+</div>
   <div id="cd-levels"><b>How often should Amit ask you?</b><button data-lv="0" disabled>Ask me everything</button><button data-lv="1" disabled>Ask me some things</button><button data-lv="2" disabled>Ask me very little</button><div id="cd-level-text">Your choice appears when your computer is connected.</div></div>
   <div id="cd-understand"><b>How should Amit explain things to you?</b><button data-un="0" disabled>Plain words</button><button data-un="1" disabled>Some experience</button><button data-un="2" disabled>Technical / coder</button></div>
+</div>
+<div class="cd-top">
+  <button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button>
+  <div id="cd-perm"></div>
   <div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div>
-  <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Topic</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project you are working on. It is added to the session name."><span id="cd-where-text"></span></div>
+  <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><span id="cd-where-text"></span></div>
   <div id="cd-sess"></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
@@ -131,13 +142,6 @@
 <div id="cd-newer" hidden><b>A newer version of this page is ready.</b> <button id="cd-newer-go" class="gold">Load it now</button> <span>A job that is running keeps going.</span></div>
 <div id="cd-log"></div>
 <div id="cd-past" hidden><div><b style="color:#e8c56a">Earlier sessions</b> <button id="cd-past-close">Close</button></div><div id="cd-past-bar"><input id="cd-find" placeholder="find by name or words"><label>Sort <select id="cd-sort"><option value="new">newest first</option><option value="name">by project name</option></select></label></div><div id="cd-list"></div></div>
-<div class="extras">
-  <button data-b="save" data-label="Save and wrap up" title="The program saves the text; Claude then updates your project notes. This can change files.">💾 Save and wrap up</button>
-  <button data-b="scripture" data-label="Study Scripture" title="Loads the Scripture research standard. Type your question first, or press it and then ask.">📖 Study Scripture</button>
-  <button data-b="amit" data-label="Talk with Amit" title="Brings Amit forward as companion">🤝 Talk with Amit</button>
-  <button data-b="apps" data-label="What apps are there?" title="Looks up the list of applications">🗂 What apps are there?</button>
-  <button data-b="release" data-label="Helper release rules (loads the rules only)" title="Developer. It only loads the rules.">🛠 Helper release rules (developer)</button>
-</div>
 <div id="cd-status" role="status" hidden><div class="head"><i></i><span id="cd-status-title"></span><span id="cd-status-time"></span></div><div id="cd-status-more"></div><div id="cd-status-acts"></div></div>
 <div id="cd-voice" hidden><b id="cd-voice-text"></b><button id="cd-hush" hidden>Stop reading</button></div>
 <div id="cd-pics" hidden></div>
@@ -150,12 +154,12 @@
   <button id="cd-send" class="gold">Send</button><button id="cd-stop" disabled>■ Stop</button>
 </div>`;
 
-  var root = null;
+  var root = null, partPrefs = null, partWhere = null; /* kept so the moved parts can be put back after the page is rebuilt */
 
   function build() {
     var style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-    root = document.createElement('div'); root.id = 'cd'; root.innerHTML = HTML;
-    var q = function (id) { return root.querySelector('#cd-' + id); };
+    root = document.createElement('div'); root.id = 'cd'; root.innerHTML = HTML; partPrefs = root.querySelector('#cd-prefs'); partWhere = root.querySelector('#cd-where');
+    var q = function (id) { return root.querySelector('#cd-' + id) || document.getElementById('cd-' + id); }; /* some parts are moved out of root by place() */
     var perms = function () { return window.AmitCoderPermsUI; };
     var link = function () { return window.AmitCoderLink; };
     var extras = function () { return Array.prototype.slice.call(root.querySelectorAll('.extras button')); };
@@ -263,6 +267,14 @@
     function withPics(o, sent) { return sent.length ? Object.assign({ files: sent.map(function (p) { return { name: p.name, media_type: p.media_type, data: p.data }; }) }, o) : o; }
     function picsRefused(sent) { picNote('This Amit Helper is older and cannot take attachments yet. Your words were sent without them.'); pics = sent.concat(pics); picPaint(); }
 
+    /* the Workshop buttons now live on the Helper bar; a press arrives as an engine event and is sent as if the page's own button had been pressed */
+    var BAR = { save: 'Save and wrap up', scripture: 'Study Scripture', apps: 'What apps are there?', release: 'Helper release rules (loads the rules only)' };
+    function barBtn(key) { return { dataset: { b: key, label: BAR[key] }, classList: { add: function () {} } }; }
+    function pressed(key) {
+      if (!Object.prototype.hasOwnProperty.call(BAR, key)) return;
+      if (run && !run.over) { row('quiet', '“' + BAR[key] + '” was pressed on the bar while Amit was working. Press it again when the job is finished.', 0, true); return; }
+      send(barBtn(key));
+    }
     function send(button) {
       var typed = q('box').value.trim(), sent = button ? [] : pics.slice();
       if (!ready || (!typed && !button && !sent.length)) return;
@@ -581,7 +593,7 @@
     var ABOUT = ['Without asking: reading and searching your files. Asks first: every command and file change.',
       'Without asking: reading, searching and changing files inside this project. Asks first: commands, and anything outside this project.',
       'Without asking: everyday work, including commands and files outside this project.'];
-    var levelButtons = function () { return Array.prototype.slice.call(root.querySelectorAll('#cd-levels button')); };
+    var levelButtons = function () { return Array.prototype.slice.call(q('levels').querySelectorAll('button')); };
     function drawLevel() {
       levelButtons().forEach(function (b, i) { b.classList.toggle('on', i === level); b.disabled = !ready || level < 0 || !!loosening; b.textContent = (i === level ? '✓ ' : '') + NAMES[i]; });
       if (level >= 0) q('level-text').textContent = ABOUT[level] + ALWAYS_ASKS;
@@ -608,7 +620,7 @@
 
     /* ── how much detail to explain things with ── */
     var UNAMES = ['Plain words', 'Some experience', 'Technical / coder'], UIDS = ['plain', 'some', 'technical'], understand = -1;
-    var understandButtons = function () { return Array.prototype.slice.call(root.querySelectorAll('#cd-understand button')); };
+    var understandButtons = function () { return Array.prototype.slice.call(q('understand').querySelectorAll('button')); };
     function drawUnderstand() {
       understandButtons().forEach(function (b, i) { b.classList.toggle('on', i === understand); b.disabled = !ready || understand < 0; b.textContent = (i === understand ? '✓ ' : '') + UNAMES[i]; });
     }
@@ -782,6 +794,7 @@
       if (e.n) { if (e.n <= lastN) return; lastN = e.n; }
       if (e.kind === 'permissions') { if (perms()) perms().engineSays(e.data, e.t); return; }
       if (e.kind === 'session') { showWhere(e.data); return; }
+      if (e.kind === 'press') { if (!e.t || e.t >= openedAt - 3000) pressed(e.data && e.data.button); return; }
       if (e.kind === 'popup') { if (!e.t || e.t >= openedAt - 3000) popupNews(e.data, e.t); return; }
       if (e.kind === 'level') { level = IDS.indexOf(e.data.level); drawLevel(); return; }
       if (e.kind === 'understand') { understand = UIDS.indexOf(e.data.level); drawUnderstand(); return; }
@@ -878,7 +891,7 @@
       setTimeout(function () { if (mine && run === mine && !mine.over) { watchStopped('Stopped', 'Nothing answered the Stop, so this page has let that job go. You can type again.', S.id); end(); } }, 5000);
     };
     q('new').onclick = function () { fresh(false); }; q('resume').onclick = function () { fresh(true); };
-    q('tip-new').onclick = function () { if (run && !run.over) return; wantNew = true; send(root.querySelector('.extras button[data-b="save"]')); };
+    q('tip-new').onclick = function () { if (run && !run.over) return; wantNew = true; send(barBtn('save')); };
     q('model').onchange = q('effort').onchange = q('hooks').onchange = function () { row('quiet', 'The new setting applies after New session or Resume last.', 0, true); };
 
     /* ── the connection ── */
@@ -929,11 +942,18 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.15',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.17',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
       if (root.parentNode !== host) host.appendChild(root);
+    },
+    /* v0.16: the preferences go into Overview > Settings (prefsHost) and the Project/Topic boxes into the Coding header (whereHost). Same elements, moved. */
+    place: function (prefsHost, whereHost) {
+      if (!root) return;
+      var p = partPrefs, w = partWhere;
+      if (prefsHost && p && p.parentNode !== prefsHost) prefsHost.appendChild(p);
+      if (whereHost && w && w.parentNode !== whereHost) whereHost.appendChild(w);
     }
   };
 })();
