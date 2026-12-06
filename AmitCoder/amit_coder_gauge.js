@@ -1,4 +1,5 @@
-/* amit_coder_gauge.js v0.01 (2026-12-06, Ryan's approved preview "Workshop usage gauge, names on the ring").
+/* amit_coder_gauge.js v0.02 (2026-12-06): the dial now sits in a framed box with the model above it and the permission mode below it (moved off the bench). set() also takes model and mode.
+   Was v0.01 (2026-12-06, Ryan's approved preview "Workshop usage gauge, names on the ring").
    The usage gauge in the bottom-left corner of Amit's Workshop: three rings drawn locally in SVG (no outside library, no network).
    Outer ring = the weekly limit, middle ring = the 5-hour limit, inner ring = how full the open bench's memory is. Each ring starts at the top and fills clockwise,
    changes colour smoothly from green to red, pulses slowly from 75% and blinks fast from 85%, and carries its own name and percent written along the ring.
@@ -22,12 +23,18 @@
     { k: 'h5', r: 69, w: 13, name: '5-HOUR', s: '5' },
     { k: 'ctx', r: 51, w: 13, name: 'BENCH', s: 'B' }
   ];
-  var D = { h5: null, wk: null, bench: null, readAt: 0 }, benchNo = 1, collapsed = false, host = null, svg = null, pop = null, open = false, nav = null, obs = null;
+  var D = { h5: null, wk: null, bench: null, readAt: 0, model: '', mode: '' }, benchNo = 1, collapsed = false, host = null, svg = null, pop = null, open = false, nav = null, obs = null, elModel = null, elMode = null;
 
   var CSS = `
 #amit-gauge{margin-top:auto;padding:10px 0 2px;display:flex;justify-content:center;flex:none}
 #amit-gauge .gbtn{background:none;border:0;padding:3px;border-radius:10px;cursor:pointer;color:inherit;font:inherit}
 #amit-gauge .gbtn:hover{background:rgba(201,168,76,.08)}
+#amit-gauge .gbox{border:1.5px solid rgba(201,168,76,.55);border-radius:12px;padding:7px 6px 8px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;align-items:center;gap:4px;max-width:100%;box-sizing:border-box}
+#amit-gauge .gline{width:100%;text-align:center;font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#amit-gauge .gline small{display:block;opacity:.6;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
+#amit-gauge .gline b{font-weight:600}
+#amit-gauge.narrow .gline{display:none}
+#amit-gauge.narrow .gbox{border-color:transparent;padding:0;background:none}
 #amit-gauge svg{display:block;overflow:visible}
 #amit-gauge .track{fill:none;stroke:rgba(255,255,255,.09)}
 #amit-gauge .arc{fill:none}
@@ -68,7 +75,8 @@
     if (!host) return;
     host.textContent = '';
     var btn = document.createElement('button'); btn.className = 'gbtn'; btn.type = 'button'; btn.title = 'Usage: click for the details'; btn.setAttribute('aria-label', 'Usage gauge: click for the details');
-    var sz = collapsed ? 50 : 184;
+    host.className = collapsed ? 'narrow' : '';
+    var sz = collapsed ? 50 : 172;
     svg = el('svg', { viewBox: '0 0 190 190', width: sz, height: sz, role: 'img' });
     var defs = el('defs', {}); svg.appendChild(defs);
     RING.forEach(function (R) {
@@ -86,13 +94,18 @@
       svg.appendChild(g);
     });
     svg.appendChild(el('text', { x: C0, y: C0 + 13, 'class': 'mid', id: 'amid' }));
-    btn.appendChild(svg); host.appendChild(btn);
+    btn.appendChild(svg);
+    var box = document.createElement('div'); box.className = 'gbox';
+    elModel = document.createElement('div'); elModel.className = 'gline'; elMode = document.createElement('div'); elMode.className = 'gline';
+    box.append(elModel, btn, elMode); host.appendChild(box);
     btn.onclick = function (e) { e.stopPropagation(); open = !open; paintPop(); };
     paint();
   }
 
+  function line(e, label, val) { if (!e) return; var s = document.createElement('small'), b = document.createElement('b'); s.textContent = label; b.textContent = val || 'after your first message'; e.textContent = ''; e.title = label + ': ' + b.textContent; e.append(s, b); }
   function paint() {
     if (!svg) return;
+    line(elModel, 'Model', D.model); line(elMode, 'Permission mode', D.mode);
     var worst = 0, any = false;
     RING.forEach(function (R) {
       var p = value(R.k), c = col(p), a = svg.querySelector('#aa_' + R.k), d = p === null ? '' : arcPath(R.r, p), label = collapsed ? R.s : R.name + ' ' + (p === null ? '--' : p + '%');
@@ -162,7 +175,7 @@
   }
 
   window.AmitCoderGauge = {
-    version: '0.01',
+    version: '0.02',
     mount: function (navEl) {
       if (!navEl) return; ensure(); nav = navEl;
       var was = collapsed; collapsed = nav.classList.contains('collapsed');
@@ -170,7 +183,7 @@
       if (!svg || was !== collapsed) build();
       if (!obs && window.MutationObserver) { obs = new MutationObserver(function () { var c = nav.classList.contains('collapsed'); if (c !== collapsed) { collapsed = c; build(); } }); obs.observe(nav, { attributes: true, attributeFilter: ['class'] }); }
     },
-    set: function (d) { d = d || {}; D = { h5: d.h5 || null, wk: d.wk || null, bench: d.bench || null, readAt: d.readAt || 0 }; paint(); },
+    set: function (d) { d = d || {}; D = { h5: d.h5 || null, wk: d.wk || null, bench: d.bench || null, readAt: d.readAt || 0, model: d.model || '', mode: d.mode || '' }; paint(); },
     bench: function (n) { benchNo = n || 1; paint(); }
   };
   setInterval(function () { if (svg) paint(); }, 30000);   // pace ticks and "taken N min ago" move on their own

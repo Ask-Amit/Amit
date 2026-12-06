@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.19 (2026-12-06): the 5-hour and weekly meters and the session line are off the bench. The same readings now feed the usage gauge in the bottom-left corner of the page (amit_coder_gauge.js, AmitCoderGauge.set). The old rows are kept hidden so the code that fills them is unchanged.
+/* amit_coder_screen.js v0.20 (2026-12-06): the "Model: ... permission mode: ... API key in use" line is off the bench. The model and permission mode now show in the box around the usage gauge in the side bar (the API key part is gone). 
+   Was v0.19 (2026-12-06): the 5-hour and weekly meters and the session line are off the bench. The same readings now feed the usage gauge in the bottom-left corner of the page (amit_coder_gauge.js, AmitCoderGauge.set). The old rows are kept hidden so the code that fills them is unchanged.
    Was v0.18 (2026-12-06): "Permissions for this session" is no longer shown on the bench: every session uses the set chosen on Overview > Permissions (the row is kept hidden so it still loads and sends that set to the engine); New session, Sessions and Resume last are gone from the screen (kept hidden so the code that runs them is unchanged). Two Helper bar buttons press them: Previous sessions (opens the list) and Resume last (engine press keys 'sessions' and 'resume'). New session has no button now (Ryan: get rid of it).
    Was v0.17 (2026-12-06): the five buttons under the message box (Save and wrap up, Study Scripture, Talk with Amit, What apps are there?, Helper release rules) are gone from this page. Four of them are Amit Helper bar buttons in the Workshop profile; the Helper passes a press to the engine, the engine to this page (a 'press' event), and this page sends it exactly as its own button did. Talk with Amit was dropped (Ryan: Ask Amit already does it).
    Was v0.16 (2026-12-06): Model, Effort, Setup, how often to ask and how to explain moved out of the top of the screen into Overview > Settings; the Project and Topic boxes moved into the Coding page header (AmitCoderScreen.place does the moving; the same elements, so nothing else changed).
@@ -644,12 +645,13 @@
     }
     setInterval(drawMeter, 15000);
     /* the gauge in the page's side bar shows what the meter row used to show (Ryan, 2026-12-06) */
+    var curModel = '', curMode = '';
     function gaugeFeed() {
       var G = window.AmitCoderGauge; if (!G) return;
       function win(key) { var w = meter && meter[key]; if (!w) return null; var reset = w.resetsAt * 1000; return reset < Date.now() ? { pct: null, resetsAt: reset, past: true } : { pct: Math.round(w.utilization * 100), resetsAt: reset }; }
       var bench = null;
       if (S) { var pct = (S.win && S.jobs) ? Math.round(S.ctx / S.win * 100) : 0; bench = { pct: pct, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null }; }
-      G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0 });
+      G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0, model: curModel, mode: curMode });
     }
 
     /* ── session cost and forecast. Tokens are counted as Claude Code reports them; the share of the 5-hour limit is learned, so it is rough ── */
@@ -723,7 +725,7 @@
       }
       if (o.type === 'system') {
         if (o.subtype === 'init') {
-          q('info').textContent = 'Model: ' + o.model + ' · permission mode: ' + o.permissionMode + ' · API key in use: ' + (o.apiKeySource === 'none' ? 'no (your sign-in)' : o.apiKeySource);
+          curModel = String(o.model || ''); curMode = String(o.permissionMode || ''); q('info').textContent = ''; gaugeFeed();
           fold('Session ready: ' + o.model, JSON.stringify(o, null, 2), t);
         } else if (o.subtype === 'hook_response' && o.outcome && o.outcome !== 'success') fold('A hook had a problem: ' + (o.hook_name || o.hook_event) + ' (' + o.outcome + ')', o.output || o.stderr || o.stdout || '(no output)', t);
         return;
@@ -953,7 +955,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.19',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.20',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
