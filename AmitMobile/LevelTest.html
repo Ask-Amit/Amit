@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amit Level Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1420; color: #e8e6df; font-family: -apple-system, system-ui, sans-serif;
+         padding: calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+         -webkit-user-select: none; user-select: none; }
+  h1 { font-size: 18px; color: #d4a94a; display: flex; justify-content: space-between; align-items: baseline; }
+  h1 small { font-size: 12px; color: #8a90a0; }
+  h2 { font-size: 12px; color: #8a90a0; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .card { background: #182031; border: 1px solid #2a3550; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; border: 0; border-radius: 10px;
+           background: #d4a94a; color: #141414; margin-top: 10px; }
+  button.plain { background: #2a3550; color: #e8e6df; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 14px; }
+  .row b { font-weight: 600; text-align: right; }
+  .ok { color: #5fd18a; } .bad { color: #ff7b6b; }
+  .pair { display: flex; gap: 8px; }
+  .pair button { flex: 1; }
+  #dial { position: relative; width: 230px; height: 230px; margin: 0 auto; border-radius: 50%;
+          border: 2px solid #3a4768; background: #101728; overflow: hidden; }
+  #dial::before, #dial::after { content: ''; position: absolute; background: #2a3550; }
+  #dial::before { left: 50%; top: 0; width: 1px; height: 100%; }
+  #dial::after { top: 50%; left: 0; height: 1px; width: 100%; }
+  #target { position: absolute; width: 52px; height: 52px; left: 87px; top: 87px; border-radius: 50%;
+            border: 2px solid #8a90a0; z-index: 1; }
+  #bubble { position: absolute; width: 44px; height: 44px; left: 91px; top: 91px; border-radius: 50%;
+            background: #d4a94a; z-index: 2; }
+  .level #bubble { background: #5fd18a; }
+  .level #target { border-color: #5fd18a; }
+  #big { text-align: center; font-size: 34px; font-weight: 700; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  #mode { text-align: center; font-size: 13px; color: #8a90a0; }
+  #stage { height: 210px; perspective: 700px; display: flex; align-items: center; justify-content: center; }
+  #world { position: relative; width: 110px; height: 190px; transform-style: preserve-3d; transform: rotateX(58deg); }
+  #floor, #slab, #slab div { position: absolute; transform-style: preserve-3d; }
+  #floor { inset: -10px -40px; border: 1px dashed #4a5880; transform: translateZ(-30px); }
+  #slab { inset: 0; }
+  #slab div { inset: 0; border-radius: 14px; background: #3a4768; }
+  #slab .face { background: linear-gradient(#26345a, #141c33); border: 3px solid #d4a94a; transform: translateZ(7px);
+                color: #d4a94a; font-size: 13px; text-align: center; padding-top: 12px; }
+  #slab .mid { transform: translateZ(2px); }
+  #slab .back { transform: translateZ(-4px); background: #2a3550; }
+</style>
+</head>
+<body>
+<h1>Amit Level Test <small>v1.00</small></h1>
+
+<button id="start">Tap to start the level</button>
+
+<div class="card" id="levelCard">
+  <h2>Bubble</h2>
+  <div id="dial"><div id="target"></div><div id="bubble"></div></div>
+  <div id="big">--</div>
+  <div id="mode">Waiting for the sensor</div>
+  <div class="pair">
+    <button class="plain" id="zero">Set this as level</button>
+    <button class="plain" id="clear">Clear</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3D view</h2>
+  <div id="stage"><div id="world">
+    <div id="floor"></div>
+    <div id="slab"><div class="back"></div><div class="mid"></div><div class="face">TOP</div></div>
+  </div></div>
+  <div class="row"><span>Left to right</span><b id="roll">--</b></div>
+  <div class="row"><span>Front to back</span><b id="pitch">--</b></div>
+  <div class="row"><span>Compass heading</span><b id="head">--</b></div>
+</div>
+
+<div class="card">
+  <h2>Connection test</h2>
+  <div class="row"><span>Secure page (https)</span><b id="secure">--</b></div>
+  <div class="row"><span>Internet</span><b id="online">--</b></div>
+  <div class="row"><span>Round trip to server</span><b id="ping">--</b></div>
+  <div class="row"><span>Sensor permission</span><b id="perm">not asked yet</b></div>
+  <div class="row"><span>Sensor readings per second</span><b id="rate">0</b></div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var isApple = typeof DeviceMotionEvent !== 'undefined' &&
+                typeof DeviceMotionEvent.requestPermission === 'function';
+  var g = null, count = 0, started = false;
+  var zero = { roll: 0, pitch: 0, edge: 0 }, now = { roll: 0, pitch: 0, edge: 0, flat: true };
+
+  function mark(id, good, text) { var e = $(id); e.textContent = text; e.className = good ? 'ok' : 'bad'; }
+  function deg(r) { return r * 180 / Math.PI; }
+  function fmt(a) { var v = Math.round(a * 10) / 10; return (v === 0 ? 0 : v).toFixed(1) + '°'; }
+
+  function checkLink() {
+    mark('secure', window.isSecureContext, window.isSecureContext ? 'yes' : 'no, sensors will be blocked');
+    if (!navigator.onLine) { mark('online', false, 'offline'); mark('ping', false, '--'); return; }
+    mark('online', true, 'online');
+    if (location.protocol === 'file:') { mark('ping', false, 'not on a server'); return; }
+    var t = performance.now();
+    fetch(location.pathname + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) { mark('ping', r.ok, r.ok ? Math.round(performance.now() - t) + ' ms' : 'error ' + r.status); })
+      .catch(function () { mark('ping', false, 'no answer'); });
+  }
+
+  function onMotion(e) {
+    var a = e.accelerationIncludingGravity;
+    if (!a || a.x === null) return;
+    // Apple reports gravity with the opposite sign from other phones; make this the "up" direction.
+    var s = isApple ? -1 : 1;
+    var v = [s * a.x, s * a.y, s * a.z];
+    var len = Math.hypot(v[0], v[1], v[2]);
+    if (len < 1) return;
+    v = [v[0] / len, v[1] / len, v[2] / len];
+    g = g ? g.map(function (old, i) { return old + (v[i] - old) * 0.15; }) : v;
+    count++;
+  }
+
+  function onTurn(e) {
+    if (typeof e.webkitCompassHeading === 'number') $('head').textContent = Math.round(e.webkitCompassHeading) + '°';
+    else $('head').textContent = 'not given by this phone';
+  }
+
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!g) return;
+    var turn = (screen.orientation && screen.orientation.angle !== undefined && !isApple)
+      ? screen.orientation.angle : (window.orientation || 0);
+    turn = (turn + 360) % 360;
+    var x = g[0], y = g[1], z = g[2], sx = x, sy = y;
+    if (turn === 90) { sx = -y; sy = x; }
+    else if (turn === 270) { sx = y; sy = -x; }
+    else if (turn === 180) { sx = -x; sy = -y; }
+
+    now.roll = deg(Math.asin(Math.max(-1, Math.min(1, sx))));
+    now.pitch = deg(Math.asin(Math.max(-1, Math.min(1, sy))));
+    now.flat = Math.abs(z) > 0.7;
+    var spin = deg(Math.atan2(sx, sy));
+    now.edge = spin - Math.round(spin / 90) * 90;
+
+    var roll = now.roll - zero.roll, pitch = now.pitch - zero.pitch, edge = now.edge - zero.edge;
+    var off, bx, by;
+    if (now.flat) {
+      off = deg(Math.acos(Math.min(1, Math.cos(roll * Math.PI / 180) * Math.cos(pitch * Math.PI / 180))));
+      bx = roll; by = -pitch;
+      $('mode').textContent = 'Lying flat: surface level';
+    } else {
+      off = Math.abs(edge);
+      bx = edge; by = 0;
+      $('mode').textContent = 'Standing on an edge: line level';
+    }
+    // 6 pixels per degree, held inside the dial
+    var px = bx * 6, py = by * 6, far = Math.hypot(px, py);
+    if (far > 90) { px *= 90 / far; py *= 90 / far; }
+    $('bubble').style.transform = 'translate(' + px + 'px,' + py + 'px)';
+    $('big').textContent = fmt(off);
+    $('levelCard').classList.toggle('level', off < 0.5);
+    $('roll').textContent = fmt(roll);
+    $('pitch').textContent = fmt(pitch);
+    $('slab').style.transform = 'rotateX(' + (-pitch) + 'deg) rotateY(' + (-roll) + 'deg)';
+  }
+
+  function listen() {
+    if (started) return;
+    started = true;
+    window.addEventListener('devicemotion', onMotion);
+    window.addEventListener('deviceorientation', onTurn);
+    $('start').textContent = 'Level is running';
+    setTimeout(function () {
+      if (!g) { $('mode').textContent = 'No sensor readings. Is this a phone, on an https page?'; }
+    }, 2500);
+  }
+
+  $('start').onclick = function () {
+    if (typeof DeviceMotionEvent === 'undefined') { mark('perm', false, 'no motion sensor here'); return; }
+    if (!isApple) { mark('perm', true, 'not needed'); listen(); return; }
+    var asks = [DeviceMotionEvent.requestPermission()];
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') asks.push(DeviceOrientationEvent.requestPermission());
+    Promise.all(asks).then(function (answers) {
+      if (answers[0] === 'granted') { mark('perm', true, 'allowed'); listen(); }
+      else mark('perm', false, 'refused: close Safari fully and try again');
+    }).catch(function (err) { mark('perm', false, 'failed: ' + err.message); });
+  };
+
+  $('zero').onclick = function () { if (g) zero = { roll: now.roll, pitch: now.pitch, edge: now.edge }; };
+  $('clear').onclick = function () { zero = { roll: 0, pitch: 0, edge: 0 }; };
+
+  setInterval(function () { $('rate').textContent = count; count = 0; }, 1000);
+  setInterval(checkLink, 5000);
+  window.addEventListener('online', checkLink);
+  window.addEventListener('offline', checkLink);
+  checkLink();
+  draw();
+})();
+</script>
+</body>
+</html>
