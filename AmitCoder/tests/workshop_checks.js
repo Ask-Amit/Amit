@@ -1,0 +1,118 @@
+/* workshop_checks.js: the checks that test_workshop.ps1 runs INSIDE the Workshop page (a temporary copy with fake_helper.js standing in for the Helper).
+   Each check is ok(name, condition, detail). The results are written into <div id="zz_result"> as JSON, which the runner reads.
+   Everything is described in plain words so a failed line says what broke. Keep this file in step with the page: when the Workshop is
+   changed on purpose (a new name, a new colour), change the matching line here in the same release. */
+(function () {
+  var R = [];
+  function ok(name, cond, detail) { R.push({ name: name, pass: !!cond, detail: detail === undefined ? '' : String(detail) }); }
+  var $ = function (i) { return document.getElementById(i); };
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var all = function (sel) { return [].slice.call(document.querySelectorAll(sel)); };
+  var vis = function (e) { return !!(e && e.offsetParent !== null); };
+  var rgb = function (e, prop) { return getComputedStyle(e)[prop].replace(/\s/g, ''); };
+  var hueOf = function (s) { var m = /hsl\(([\d.]+)/.exec(s || ''); return m ? parseFloat(m[1]) : -1; };
+  function key(el, k, extra) { var ev = new KeyboardEvent('keydown', Object.assign({ key: k, code: k, bubbles: true, cancelable: true }, extra || {})); el.dispatchEvent(ev); return ev; }
+  function typeInto(b, text) { b.value = text; b.dispatchEvent(new Event('input', { bubbles: true })); }
+
+  async function run() {
+    await wait(1500);
+
+    // ---- the left side bar and the Setup page
+    var names = all('#sidebarPages .page-name').map(function (e) { return e.textContent.trim(); });
+    ok('Side bar has exactly two tiles: Setup and Workshop', names.join(',') === 'Setup,Workshop', names.join(','));
+    var icons = all('#sidebarPages .page-icon').map(function (e) { return e.textContent.codePointAt(0); });
+    ok('Setup tile shows a gear and Workshop shows hammer-and-wrench', icons[0] === 0x2699 && icons[1] === 0x1F6E0, icons.map(function (c) { return c.toString(16); }).join(','));
+    ok('Setup page heading says Setup', ($('detail-4').querySelector('.detail-heading') || {}).textContent === 'Setup');
+    var tabs = all('#ch-tab-nav-4 .ch-tab-btn').map(function (e) { return e.textContent.trim(); });
+    ok('Setup has Shortcuts, Permissions and Settings as tabs', ['Shortcuts', 'Permissions', 'Settings'].every(function (t) { return tabs.indexOf(t) >= 0; }), tabs.join(', '));
+    ok('Permissions tab says every session uses the starred set', ($('detail-4').textContent || '').indexOf('The set marked') >= 0);
+    ok('Settings tab holds the model, effort and setup choices', !!document.querySelector('#cd-prefs-mount #cd-prefs #cd-model'));
+
+    // ---- open the Workshop
+    $('page-7').click(); await wait(700);
+    var benches = all('#ch-tab-nav-7 .ch-tab-btn').map(function (e) { return e.textContent.trim(); });
+    ok('Workshop has Bench 1 to Bench 5', benches.join(',') === 'Bench 1,Bench 2,Bench 3,Bench 4,Bench 5', benches.join(','));
+    ok('Second header names the open bench', $('cd-head-name').textContent === 'Bench 1');
+    all('#ch-tab-nav-7 .ch-tab-btn')[2].click(); await wait(200);
+    ok('Second header follows the bench tab (Bench 3)', $('cd-head-name').textContent === 'Bench 3');
+    all('#ch-tab-nav-7 .ch-tab-btn')[0].click(); await wait(200);
+    ok('Project and Focus sit in the header', !!document.querySelector('#cd-where-mount #cd-where #cd-project') && !!document.querySelector('#cd-where-mount #cd-where #cd-topic'));
+
+    // ---- what is NOT on the bench any more
+    ok('No usage rows on the bench (5-hour, week, session line)', !vis($('cd-meter')) && !vis($('cd-sess')));
+    ok('No camera button, no Send button, no New/Sessions/Resume buttons on the bench', !vis($('cd-cap')) && !vis($('cd-send')) && !vis($('cd-new')) && !vis($('cd-resume')) && !vis($('cd-past-open')));
+    ok('No floating "+" Future Ideas button', !$('ideasFab'));
+    var top = document.querySelector('#cd .cd-top');
+    ok('No thin bar above the conversation', !top || top.offsetHeight === 0, top ? top.offsetHeight : 'gone');
+    ok('No "Connected to ..." line on the bench', ($('cd-info').textContent || '') === '' || !vis($('cd-info')), $('cd-info').textContent);
+    ok('Plus, microphone, speaker and Stop are there', vis($('cd-add')) && vis($('cd-mic')) && vis($('cd-spk')) && vis($('cd-stop')));
+
+    // ---- colours
+    ok('Conversation area is the lighter blue (#0F2338)', rgb($('cd-log'), 'backgroundColor') === 'rgb(15,35,56)', rgb($('cd-log'), 'backgroundColor'));
+    ok('Message box is the darker blue (#09141F)', rgb($('cd-box'), 'backgroundColor') === 'rgb(9,20,31)', rgb($('cd-box'), 'backgroundColor'));
+
+    // ---- the message box
+    var box = $('cd-box');
+    ok('Empty message box is one line tall (38 px), the same as the round buttons', box.offsetHeight === 38 && $('cd-add').offsetHeight === 38, box.offsetHeight + ' / ' + $('cd-add').offsetHeight);
+    typeInto(box, 'one\ntwo\nthree\nfour\nfive');
+    ok('Box grows for five lines', box.offsetHeight >= 105 && box.offsetHeight <= 140, box.offsetHeight);
+    typeInto(box, new Array(30).join('line\n'));
+    ok('Box stops growing at about eight lines and scrolls', box.offsetHeight === 200 && box.style.overflowY === 'auto', box.offsetHeight + ' ' + box.style.overflowY);
+    typeInto(box, '');
+    ok('Box goes back to one line when cleared', box.offsetHeight === 38, box.offsetHeight);
+
+    // ---- Enter sends, and the dialogue
+    box.focus(); typeInto(box, 'hello from the test');
+    var e1 = key(box, 'Enter');
+    ok('Enter sends the message (box cleared, the Helper was asked once)', window.__t.sent === 1 && box.value === '' && e1.defaultPrevented, 'sent=' + window.__t.sent);
+    await wait(2500);
+    var mine = all('#cd-log .row.mine'), amit = all('#cd-log .row.amit');
+    // judged by where the words actually sit on screen, not by the style that is meant to put them there
+    var edge = function (row) { var w = row.querySelector('.what').getBoundingClientRect(), l = $('cd-log').getBoundingClientRect(); return { left: Math.round(w.left - l.left), right: Math.round(l.right - w.right), justify: getComputedStyle(row).justifyContent, display: getComputedStyle(row).display }; };
+    var em = mine.length ? edge(mine[0]) : null, ea = amit.length ? edge(amit[0]) : null;
+    ok('Your message sits against the right side', mine.length === 1 && em.right <= 40 && em.left > 150, mine.length + ' ' + JSON.stringify(em));
+    ok('Amit\'s reply sits against the left side', amit.length === 1 && ea.left <= 40, amit.length + ' ' + JSON.stringify(ea));
+    ok('Amit\'s reply text arrived', amit.length === 1 && amit[0].textContent.indexOf('TEST REPLY') >= 0);
+    var dbtn = amit.length ? amit[0].querySelector('.work-btn.finished') : null;
+    ok('Details button is on the same line as the reply, at the far right', !!dbtn && /Details/.test(dbtn.textContent) && amit[0].lastElementChild === dbtn);
+    ok('The steps are not in the conversation itself', all('#cd-log details').length === 0);
+    if (dbtn) dbtn.click(); await wait(200);
+    ok('Clicking Details opens the Details window with the steps', !$('cd-details').hidden && $('cd-details-body').querySelectorAll('details').length >= 3, $('cd-details-body').querySelectorAll('details').length);
+    $('cd-details-min').click(); await wait(100);
+    ok('Minimize puts the Details window away', $('cd-details').hidden);
+    ok('Your message bubble is the darker blue', mine.length && rgb(mine[0].querySelector('.you'), 'backgroundColor') === 'rgb(9,20,31)');
+
+    // ---- the usage gauge (set directly, then read straight away so the screen cannot overwrite it)
+    var g = window.AmitCoderGauge, gw = $('amit-gauge');
+    ok('Usage gauge sits at the bottom of the side bar', !!g && !!gw && gw.parentNode === $('sidebarPages') && $('sidebarPages').lastElementChild === gw);
+    var now = Date.now();
+    g.set({ h5: { pct: 17, resetsAt: now + 3.9 * 3600e3 }, wk: { pct: 36, resetsAt: now + 3 * 86400e3 }, bench: { pct: 10, tokens: 104000, share: 2 }, readAt: now - 60000, model: 'claude-sonnet-5', mode: 'default' });
+    var lab = function (k) { return ($('atl_' + k) || {}).textContent; };
+    ok('Each ring carries its own name and percent', lab('wk') === 'WEEK 36%' && lab('h5') === '5-HOUR 17%' && lab('ctx') === 'BENCH 10%', [lab('wk'), lab('h5'), lab('ctx')].join(' | '));
+    ok('Rings are green when fresh and yellow-green at 36%', hueOf($('aa_h5').getAttribute('stroke')) > 120 && hueOf($('aa_wk').getAttribute('stroke')) > 70 && hueOf($('aa_wk').getAttribute('stroke')) < 100);
+    ok('Nothing pulses at low use, and the middle shows a tick', !$('ag_wk').getAttribute('class') && !$('ag_h5').getAttribute('class') && !$('ag_ctx').getAttribute('class') && $('amid').textContent === '✓');
+    ok('Model and permission mode show in the box around the gauge', gw.textContent.indexOf('claude-sonnet-5') >= 0 && gw.textContent.indexOf('default') >= 0);
+    gw.querySelector('button').click();
+    ok('Clicking the gauge opens the usage panel with three rows and advice', $('amit-gauge-pop').classList.contains('show') && $('amit-gauge-pop').querySelectorAll('.rw').length === 3 && !!$('amit-gauge-pop').querySelector('.do'));
+    key(document, 'Escape');
+    ok('Escape closes the usage panel', !$('amit-gauge-pop').classList.contains('show'));
+    g.set({ h5: { pct: 78, resetsAt: now + 3600e3 }, wk: { pct: 36, resetsAt: now + 3 * 86400e3 }, bench: { pct: 92, tokens: 960000, share: 6 }, readAt: now, model: 'claude-sonnet-5', mode: 'default' });
+    ok('78% pulses slowly and 92% blinks fast', $('ag_h5').getAttribute('class') === 'warn' && $('ag_ctx').getAttribute('class') === 'hot');
+    ok('92% is red and the middle shows two marks', hueOf($('aa_ctx').getAttribute('stroke')) < 20 && $('amid').textContent === '!!');
+    g.set({});
+    ok('With no readings the rings show dashes, not zero', lab('wk') === 'WEEK --' && lab('h5') === '5-HOUR --');
+    ok('Before the first message the box says so', gw.textContent.indexOf('after your first message') >= 0);
+
+    // ---- Enter with the microphone on, and a Helper that never answers the cut
+    $('cd-mic').click(); await wait(700);
+    ok('Microphone turned on', $('cd-mic').getAttribute('aria-pressed') === 'true');
+    box.focus(); typeInto(box, 'typed with the microphone on');
+    key(box, 'Enter');
+    await wait(5000);
+    ok('Enter still sends with the microphone on, even if the Helper never answers', window.__t.sent === 2 && box.value === '', 'sent=' + window.__t.sent + ' cut=' + window.__t.cut);
+  }
+
+  run().catch(function (e) { ok('The test itself ran to the end', false, e && e.message); }).then(function () {
+    var out = document.createElement('pre'); out.id = 'zz_result'; out.textContent = JSON.stringify(R); document.body.appendChild(out);
+  });
+})();

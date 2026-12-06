@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.22 (2026-12-06): colours of the bench. The conversation area is the lighter blue (the page's surface colour), so Amit's replies sit on it; the person's messages and the message box are the darker blue of the page backdrop.
+/* amit_coder_screen.js v0.23 (2026-12-06): the bench's bottom row is cleaner. The thin bar above the conversation is gone. The camera and Send buttons are gone from the row (kept hidden so their code is unchanged; Show Amit has its own button, and Enter sends). The message box looks like the person's own message bubble, is one line tall like the round buttons, and grows a line at a time as the person types. Enter now always sends: with the microphone on, Enter used to cut the dictation and wait for the Helper to answer, and if it never did, Enter stayed dead; it now gives up waiting after 3 seconds.
+   Was v0.22 (2026-12-06): colours of the bench. The conversation area is the lighter blue (the page's surface colour), so Amit's replies sit on it; the person's messages and the message box are the darker blue of the page backdrop.
    Was v0.21 (2026-12-06): the "Connected to <computer>. Claude Code reports its details after your first message." line is gone from the bench (the computer name is already at the top of the screen); the line still appears for a problem (signed out, not connected).
    Also v0.21: the conversation reads as a dialogue. The person's messages are indented to the right, Amit's replies sit on the left, and the Details button is on the same line as Amit's reply at the far right (a clock while Amit works, an "i" when finished). Clicking it opens a Details window over the conversation that can be minimized; the conversation itself no longer holds the steps.
    Was v0.20 (2026-12-06): the "Model: ... permission mode: ... API key in use" line is off the bench. The model and permission mode now show in the box around the usage gauge in the side bar (the API key part is gone). 
@@ -36,9 +37,10 @@
 #cd-prefs .prefrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 #cd-prefs [hidden],#cd-where [hidden]{display:none!important}
 #cd .gold{background:#c9a84c;color:#09141f;font-weight:700}
-#cd .cd-top{background:#0f2338;padding:7px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid rgba(201,168,76,.4)}
+#cd .cd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #cd-info{font-size:12.5px;opacity:.75;width:100%}
 #cd-info:empty{display:none}
+#cd-info:not(:empty){padding:7px 12px;background:#0f2338;border-bottom:1px solid rgba(201,168,76,.4)}
 #cd-meter{width:100%;display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13.5px}
 #cd .m{display:flex;gap:8px;align-items:center}
 #cd .m u{display:inline-block;width:130px;height:9px;border-radius:5px;background:#09141f;overflow:hidden;text-decoration:none}
@@ -55,7 +57,7 @@
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
 #cd-project,#cd-find,#cd-topic{background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:3px 8px}
 #cd-topic{width:220px}
-#cd-tip{display:none;width:100%;gap:12px;align-items:center;flex-wrap:wrap;background:#33280f;border:1px solid #e8be46;border-radius:8px;padding:6px 10px;font-size:13.5px}
+#cd-tip{display:none;width:calc(100% - 24px);margin:7px 12px;gap:12px;align-items:center;flex-wrap:wrap;background:#33280f;border:1px solid #e8be46;border-radius:8px;padding:6px 10px;font-size:13.5px}
 #cd-log{flex:1;min-height:120px;overflow:auto;padding:12px;background:var(--card-head,#0f2338)}
 #cd-past{position:absolute;inset:0;background:rgba(4,10,18,.97);z-index:9;display:flex;flex-direction:column;padding:14px}
 #cd [hidden]{display:none!important}
@@ -113,7 +115,7 @@
 #cd-pics .pic button{position:absolute;top:-8px;right:-8px;width:22px;height:22px;padding:0;border-radius:50%;line-height:1}
 #cd .you img{display:block;max-height:140px;max-width:100%;margin-top:6px;border-radius:6px}
 #cd .you .doc{margin-top:6px}
-#cd .compose{padding:7px 70px 9px 12px;display:flex;gap:9px;align-items:flex-end}
+#cd .compose{padding:8px 12px 10px;display:flex;gap:9px;align-items:flex-end}
 #cd-status{margin:6px 12px 0;border:2px solid;border-radius:10px;padding:8px 11px}
 #cd-status.work{border-color:#50d78c;background:#0f2a1f}
 #cd-status.you,#cd-status.slow{border-color:#e8be46;background:#33280f}
@@ -130,10 +132,10 @@
 #cd-newer{padding:7px 12px;background:#33280f;border-bottom:1px solid #e8be46;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13.5px}
 #cd-voice{padding:5px 12px 0;font-size:13.5px;color:#50d78c;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #cd-voice b{font-weight:600}
-#cd .compose button.round{width:46px;height:46px;flex:none;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+#cd .compose button.round{width:38px;height:38px;flex:none;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
 #cd .compose button.round.on{background:#50d78c;border-color:#50d78c;color:#06210f;opacity:1}
 #cd-box.listening{border:2px solid #50d78c;box-shadow:0 0 0 3px rgba(80,215,140,.2)}
-#cd-box{flex:1;background:var(--bg,#09141f);border:1px solid rgba(201,168,76,.55);border-radius:8px;padding:8px;height:70px;resize:vertical}
+#cd-box{flex:1;box-sizing:border-box;background:var(--bg,#09141f);border:1px solid rgba(201,168,76,.3);border-radius:8px;padding:7px 11px;line-height:1.5;height:38px;min-height:38px;max-height:200px;resize:none;overflow-y:hidden}
 `;
 
   var HTML = `
@@ -147,7 +149,7 @@
   <div id="cd-understand"><b>How should Amit explain things to you?</b><button data-un="0" disabled>Plain words</button><button data-un="1" disabled>Some experience</button><button data-un="2" disabled>Technical / coder</button></div>
 </div>
 <div class="cd-top">
-  <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
+  <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button><button id="cd-send" class="gold">Send</button><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
   <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><span id="cd-where-text"></span></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
@@ -160,12 +162,11 @@
 <div id="cd-voice" hidden><b id="cd-voice-text"></b><button id="cd-hush" hidden>Stop reading</button></div>
 <div id="cd-pics" hidden></div>
 <div class="compose">
-  <button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button>
   <button id="cd-add" class="round" title="Attach a file from your computer: a picture, PDF, or text or code file (you can also paste or drag it in)" aria-label="Attach a file">＋</button><input id="cd-file" type="file" multiple hidden>
-  <textarea id="cd-box" placeholder="Type here and press Enter (Shift+Enter for a new line)"></textarea>
+  <textarea id="cd-box" rows="1" placeholder="Type here and press Enter (Shift+Enter for a new line)"></textarea>
   <button id="cd-mic" class="round" title="Microphone: stays on until you turn it off. Enter or right-click sends." aria-label="Microphone" aria-pressed="false" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></button>
   <button id="cd-spk" class="round" title="Speaker: reads Amit\u2019s closing message and approval requests aloud" aria-label="Read answers aloud" aria-pressed="false" disabled><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/></svg></button>
-  <button id="cd-send" class="gold">Send</button><button id="cd-stop" disabled>■ Stop</button>
+  <button id="cd-stop" disabled>■ Stop</button>
 </div>`;
 
   var root = null, partPrefs = null, partWhere = null; /* kept so the moved parts can be put back after the page is rebuilt */
@@ -468,13 +469,18 @@
     function voiceSend() {
       if (cutting) return;
       cutting = true;
-      link().mic('cut').then(function () {
+      var done = false;
+      function finish() {
+        if (done) return; done = true;
         setTimeout(function () {
           cutting = false; interim = '';
           micNote = q('box').value.trim() ? '' : 'Nothing was heard, so nothing was sent.';
           send(); voiceLine(); if (micOn) q('box').focus();
         }, 700);
-      });
+      }
+      var p = null; try { p = link().mic('cut'); } catch (e) { p = null; }
+      if (p && p.then) p.then(finish, finish);
+      setTimeout(finish, 3000);   // if the Helper does not answer, send anyway: Enter must never stay dead
     }
     // what is read aloud: the words, without the marks, code blocks or long file paths
     function forEars(text) {
@@ -925,7 +931,12 @@
     root.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
     root.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); picFiles(e.dataTransfer.files); } });
     extras().forEach(function (b) { b.onclick = function () { send(b); }; });
-    q('box').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+    q('box').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+    // the box is one line tall and grows a line at a time (up to about eight), then scrolls
+    var boxLast = null;
+    function growBox() { var b = q('box'); if (!b.offsetParent) return; if (!b.value) { b.style.height = '38px'; b.style.overflowY = 'hidden'; return; } b.style.height = 'auto'; var need = b.scrollHeight + 2, h = Math.max(38, Math.min(need, 200)); b.style.height = h + 'px'; b.style.overflowY = need > 200 ? 'auto' : 'hidden'; }
+    q('box').addEventListener('input', growBox);
+    setInterval(function () { var b = q('box'); if (b.value !== boxLast) { boxLast = b.value; growBox(); } }, 150);
     q('stop').onclick = function () {
       var mine = run; row('quiet', '■ Stop pressed', 0, true); link().stop();
       setTimeout(function () { if (mine && run === mine && !mine.over) { watchStopped('Stopped', 'Nothing answered the Stop, so this page has let that job go. You can type again.', S.id); end(); } }, 5000);
@@ -982,7 +993,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.22',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.23',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
