@@ -1,4 +1,4 @@
-/* amit_script_buttons.js v0.1 (2026-11-24). The Hub's part of CUSTOM SCRIPT BUTTONS: set up a button (the job in plain words, its questions), press "Ask Amit to create", talk it through with Amit,
+/* amit_script_buttons.js v0.11 (2026-12-07; first built 2026-11-24). The Hub's part of CUSTOM SCRIPT BUTTONS: set up a button (the job in plain words, its questions), press "Ask Amit to create", talk it through with Amit,
    see the permission card, test as a trial, allow real runs, put an older version back. Spec: AmitHelper\Button_Creator_SPEC.md section 11.
    It is a separate file on purpose: the Hub page only loads it and calls load(), render() and syncToHelper(); everything else lives here.
    Uses the Hub's globals (db, currentUser, hl, hlSyncBar) and amit_button_build.js (AmitButtonBuild). Talks to the Amit Helper on THIS computer (localhost:8710 /api/script/*): the Helper holds no login,
@@ -184,8 +184,8 @@
   function ceConfirmEmail(mail) {
     var hubMail = String((ME() && ME().email) || '').toLowerCase();
     cePop('Link your Claude account', '<p>Claude on this computer is signed in as:</p><div class="cemail">' + esc(mail) + '</div>' +
-      (mail === hubMail ? '<p>That is the same email as your Hub login, so nothing needs linking.</p>' : '<p>Link it to your Hub login (' + esc(hubMail) + ')? We send <b>one</b> code to that Claude email, to prove it is yours.</p>') + '<div class="ceerr"></div>',
-      mail === hubMail ? [['Close', ceClose, true]] : [['Link it', function () { ceSend(mail); }, true], ['Use a different email', function () { ceAsk(''); }], ['Cancel', ceClose]]);
+      (mail === hubMail ? '<p>That is the same email as your Hub login, so it already works. To add another Claude email, press <b>Use a different email</b>.</p>' : '<p>Link it to your Hub login (' + esc(hubMail) + ')? We send <b>one</b> code to that Claude email, to prove it is yours.</p>') + '<div class="ceerr"></div>',
+      mail === hubMail ? [['Use a different email', function () { ceAsk(''); }, true], ['Close', ceClose]] : [['Link it', function () { ceSend(mail); }, true], ['Use a different email', function () { ceAsk(''); }], ['Cancel', ceClose]]);
   }
   function ceWaitThenSend(sec, mail) {
     var me = CE; me.retries = (me.retries || 0) + 1;
@@ -214,11 +214,11 @@
     me.email = mail; ceBusy(true, 'Sending...');
     var s = await DB().rpc('hel_claude_email_start', { p_email: mail });
     if (CE !== me) return;
-    if (s.error) { var w1 = /after (d+) second/i.exec(s.error.message || ''); if (w1) return ceWaitThenSend(+w1[1] + 1, mail); return ceBusy(false, s.error.message); }
+    if (s.error) { var w1 = /after (\d+) second/i.exec(s.error.message || ''); if (w1) return ceWaitThenSend(+w1[1] + 1, mail); return ceBusy(false, s.error.message); }
     me.temp = ceTemp();
     var o = await me.temp.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: true, emailRedirectTo: 'https://askamit.org/claude-email-code' } });   // this address is the mark the email template reads to send the CODE-ONLY version (no sign-in button)
     if (CE !== me) return;
-    if (o.error) { var w2 = /after (d+) second/i.exec(o.error.message || ''); if (w2) return ceWaitThenSend(+w2[1] + 1, mail); return ceBusy(false, 'The email could not be sent: ' + o.error.message); }
+    if (o.error) { var w2 = /after (\d+) second/i.exec(o.error.message || ''); if (w2) return ceWaitThenSend(+w2[1] + 1, mail); return ceBusy(false, 'The email could not be sent: ' + o.error.message); }
     me.request = s.data; me.busy = false; ceCodeStep();
   }
   async function ceConfirm() {
