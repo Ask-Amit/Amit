@@ -1022,9 +1022,9 @@
        after the reply. The difference is what that message cost. Entries carry the window they belong to (its reset time), so another login's numbers never mix in.
        From the last few entries: the cost per message, whether the last message jumped (1, 1, 2, 2, then 5), how many messages are left at that cost, and
        whether the person's own rhythm would still reach the reset. Weekly gets the same treatment. ── */
-    function burnAnalyze(key, log, cur, now) {
+    function burnAnalyze(key, log, cur, now, sid) {
       /* key 'five' or 'week'; log = [{t, five:{r,d}, week:{r,d}}]; cur = {u: 0..1 used, r: reset seconds}; d = percentage points. null = not enough measured messages yet */
-      var mine = log.filter(function (e) { return e[key] && e[key].r === cur.r; });
+      var mine = log.filter(function (e) { return e[key] && e[key].r === cur.r && e.s === sid && !e.first; });   /* this window, THIS session only, and not its first message (the one-time start-up cost) */
       if (mine.length < 2) return null;
       var last = mine.slice(-6), n = last.length, ds = last.map(function (e) { return e[key].d; });
       var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
@@ -1038,7 +1038,7 @@
       res.msgsLeft = left / rate;
       var gaps = []; for (var i = 1; i < mine.length; i++) gaps.push((mine[i].t - mine[i - 1].t) / 60000);
       gaps = gaps.slice(-5).sort(function (a, b) { return a - b; });
-      var gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 10; gap = Math.max(1, Math.min(45, gap));
+      var gap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 10; gap = Math.max(4, Math.min(45, gap));
       var possible;
       if (key === 'five') possible = toResetMin / gap;                  /* messages you would send before it resets, at your own rhythm */
       else { var day = mine.filter(function (e) { return now - e.t < 24 * 3600e3; }).length; possible = Math.max(15, day) * (toResetMin / 1440); }
@@ -1046,6 +1046,7 @@
       res.minutesLeft = res.msgsLeft * gap;
       res.heat = Math.min(100, Math.round(res.ratio * 100)); if (accel) res.heat = Math.max(res.heat, 75);
       res.level = (res.ratio >= 1 && n >= 3 && (res.msgsLeft <= 10 || res.ratio >= 1.5)) || res.msgsLeft < 2 ? 'stop' : (res.ratio >= 0.7 || res.ratio >= 1 || accel) ? 'warn' : 'ok';
+      if (n < 3) { res.level = 'ok'; res.heat = Math.min(res.heat, 40); }                /* two messages are not a trend: no warning until three */
       return res;
     }
     function burnWords(a, label, resetLabel) {
@@ -1065,7 +1066,7 @@
     function burnStart() { jobStart = { t: Date.now(), five: curReading('five_hour'), week: curReading('seven_day') }; }
     function burnRecord() {
       var s = jobStart; jobStart = null; if (!s) return;
-      var e = { t: Date.now() }, any = false;
+      var e = { t: Date.now(), s: S.id, first: S.jobs <= 1 }, any = false;
       [['five', 'five_hour'], ['week', 'seven_day']].forEach(function (p) {
         var a = s[p[0]], b = curReading(p[1]);
         if (a && b && a.r === b.r) { e[p[0]] = { r: b.r, d: Math.max(0, Math.round((b.u - a.u) * 1000) / 10) }; any = true; }
@@ -1075,7 +1076,7 @@
     }
     function burnNow() {
       var f = curReading('five_hour'), w = curReading('seven_day'), now = Date.now();
-      return { five: f ? burnAnalyze('five', burnLog, f, now) : null, week: w ? burnAnalyze('week', burnLog, w, now) : null };
+      return { five: f ? burnAnalyze('five', burnLog, f, now, S && S.id) : null, week: w ? burnAnalyze('week', burnLog, w, now, S && S.id) : null };
     }
     /* HEAT-END */
     function gaugeFeed() {
@@ -1084,7 +1085,7 @@
       var bench = null;
       if (S) {
         var p = paceNow(Date.now()), hh = S.jobs ? heatFromHistory(S.ctx, fresh0) : 0, hp = heatFromPace(p), bn = burnNow(), hb = Math.max(bn.five ? bn.five.heat : 0, bn.week ? bn.week.heat : 0);
-        bench = { pct: Math.max(hh, hp, hb), heatHistory: hh, heatPace: hp, heatCost: hb, ctx: S.ctx || 0, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null,
+        bench = { pct: Math.max(hh, hb), heatHistory: hh, heatPace: hp, heatCost: hb, ctx: S.ctx || 0, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null,
           paceText: [burnWords(bn.five, '5-hour window', 'resets in ' + (bn.five ? Math.round(bn.five.toResetMin) : 0) + ' minutes'), burnWords(bn.week, 'weekly allowance', 'resets in ' + (bn.week ? Math.round(bn.week.toResetMin / 1440 * 10) / 10 : 0) + ' days'), paceWords(p)].filter(Boolean).join(' ') };
       }
       G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0, model: curModel, mode: curMode });
@@ -1141,7 +1142,7 @@
       var h = document.createElement('div'); h.style.cssText = 'font:700 18px Georgia,serif;color:#ff8a7a;margin-bottom:8px';
       h.textContent = five ? 'Stop: you will not reach your 5-hour reset at this pace' : 'Stop: your weekly allowance will run out before it resets at this pace';
       var p = document.createElement('div'); p.textContent = burnWords(hit, five ? '5-hour window' : 'weekly allowance', five ? 'resets in ' + Math.round(hit.toResetMin) + ' minutes' : 'resets in ' + days + ' days');
-      var p2 = document.createElement('div'); p2.style.cssText = 'margin-top:8px;opacity:.9'; p2.textContent = 'A long conversation re-reads all of its history with every request. Saving this one and starting a new session brings the cost per message back down.';
+      var p2 = document.createElement('div'); p2.style.cssText = 'margin-top:8px;opacity:.9'; p2.textContent = 'A long conversation re-reads all of its history with every request, so saving this one and starting a new session brings the cost per message back down. These readings count everything your Claude account used while each message ran, including other windows.';
       var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap';
       var go = document.createElement('button'), stay = document.createElement('button');
       go.textContent = 'Save and start a new session'; stay.textContent = 'Keep going anyway';
@@ -1165,9 +1166,10 @@
         if (cold && 2 * S.ctx > startCost) advice = 'This session has been quiet over an hour, so continuing means saving its whole history again. Starting fresh is likely cheaper.';
         else if (after <= 10) advice = 'This session is getting heavy. A fresh one should pay for itself after about ' + after + ' requests (about ' + Math.max(1, Math.round(after / perJob)) + ' messages like yours).';
       }
-      var pn = paceNow(Date.now()), hh = heatFromHistory(S.ctx, fresh0), hp = heatFromPace(pn), bn = burnNow(), hb = Math.max(bn.five ? bn.five.heat : 0, bn.week ? bn.week.heat : 0), hot = Math.max(hh, hp, hb);
+      var pn = paceNow(Date.now()), hh = heatFromHistory(S.ctx, fresh0), hp = heatFromPace(pn), bn = burnNow(), hb = Math.max(bn.five ? bn.five.heat : 0, bn.week ? bn.week.heat : 0), hot = Math.max(hh, hb);
       var bad = [bn.five && bn.five.level !== 'ok' ? bn.five : null, bn.week && bn.week.level !== 'ok' ? bn.week : null].filter(Boolean).sort(function (a, b) { return (b.level === 'stop') - (a.level === 'stop'); })[0];
       if (bad) advice = burnWords(bad, bad.key === 'five' ? '5-hour window' : 'weekly allowance', bad.key === 'five' ? 'resets in ' + Math.round(bad.toResetMin) + ' minutes' : 'resets in ' + Math.round(bad.toResetMin / 144) / 10 + ' days') + (bad.level === 'stop' ? '' : ' Finish this piece, then save and start a new session.');
+      else if (hp >= 66 && hot < 66) advice = 'Your account is using its 5-hour window quickly right now (this counts everything on the account, other windows too). ' + paceWords(pn);
       else if (hot >= 100) advice = (hp >= hh && pn ? paceWords(pn) + ' ' : 'Every message now re-reads about ' + fmt(S.ctx) + ' of history before it does anything. ') + 'This is burning your allowance fast. Save and start a new session now.';
       else if (hot >= 66) advice = 'This session is getting expensive' + (pn && hp >= hh ? ': ' + paceWords(pn) : ' (about ' + fmt(S.ctx) + ' of history is re-read with every request)') + ' Finish this piece, then save and start a new session.';
       else if (S.win && S.ctx / S.win >= 0.7) advice = 'This session is nearly full and will soon be condensed. Save it and start a new one.';
@@ -1433,7 +1435,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.29',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.30',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
