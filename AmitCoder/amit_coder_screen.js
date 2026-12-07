@@ -306,7 +306,7 @@
     function actCardHtml(cfg) {
       return `
 <div class="act-card" id="act-mainCard">
-  <div class="act-hey" id="act-heyLine">Hey ${cfg.personName || ''},</div>
+  <div class="act-hey" id="act-heyLine">Hey ${cfg.personName || 'there'},</div>
   <p class="act-need">In order for me to do this, I need you to do something I physically cannot do.</p>
   <div class="act-why" id="act-whyBox">${cfg.why || ''}</div>
   <p class="act-ask" id="act-askLine">${cfg.ask || ''}</p>
@@ -396,13 +396,22 @@
         var sess = await actDb().auth.getSession(), user = sess && sess.data && sess.data.session && sess.data.session.user;
         if (!user) return;
         actState.userId = user.id;
+        var md = user.user_metadata || {}; actState.name = String(md.first_name || md.name || md.full_name || '').trim().split(/\s+/)[0];
         var r = await actDb().from('cod_action_prefs').select('help_level').eq('user_id', user.id).maybeSingle();
         if (r && !r.error && r.data && r.data.help_level) actState.help = r.data.help_level;
       } catch (e) { /* best-effort only; never blocks the panel */ }
     }
-    async function actSaveHelpPref(h) {
-      if (!actState.userId) return;
-      try { await actDb().from('cod_action_prefs').upsert({ user_id: actState.userId, help_level: h, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); } catch (e) {}
+    // Saves run one at a time, in click order, and each one writes the NEWEST level
+    // chosen (not the level it was called with), so quick clicks can never leave an
+    // older choice stored: the last click always wins.
+    var actSaveChain = Promise.resolve();
+    function actSaveHelpPref(h) {
+      if (!actState.userId) return Promise.resolve();
+      actSaveChain = actSaveChain.then(async function () {
+        var latest = actState.help || h;
+        try { await actDb().from('cod_action_prefs').upsert({ user_id: actState.userId, help_level: latest, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); } catch (e) {}
+      });
+      return actSaveChain;
     }
     // AmitCoder.html's own top-level `const db` (its real, already-connected Supabase
     // client - see AmitCoder.html line 535) is reused here by plain name, same as
@@ -420,8 +429,9 @@
         a.innerHTML = actCardHtml(cfg);
         a.hidden = false;
         q('log').classList.add('split');
-        aq('sqlBox').innerHTML = (cfg.code || '').replace(/</g, '&lt;') + '<button class="act-copybtn" id="act-copyBtn" onclick="window.AmitCoderScreen.actDoCopy()">Copy</button>';
+        aq('sqlBox').innerHTML = (cfg.code || '').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '<button class="act-copybtn" id="act-copyBtn" onclick="window.AmitCoderScreen.actDoCopy()">Copy</button>';
         await actLoadHelpPref();
+        if (!cfg.personName && actState.name) { var hey = aq('heyLine'); if (hey) hey.textContent = 'Hey ' + actState.name + ','; }
       },
       hide: function () {
         var a = q('action'); a.hidden = true; a.innerHTML = '';
@@ -468,13 +478,43 @@
       nextStep: function () {
         var steps = actState.cfg.steps;
         if (actState.idx < steps.length - 1) { actState.idx++; actRenderStep(); return; }
-        var v = aq('verifyMsg'); v.textContent = 'Checking that it worked under your login…';
-        setTimeout(function () {
-          v.textContent = 'All set — verified.';
-          setTimeout(function () { aq('walk').classList.remove('show'); aq('thanksCard').classList.add('show'); }, 900);
-        }, 1100);
+        /* Honest finish: nothing is "verified" here. The person's yes goes to Amit in the chat, and Amit checks it. */
+        var v = aq('verifyMsg'); v.textContent = 'Telling Amit you\'re done…';
+        var box = q('box');
+        if (box && !box.value.trim()) { box.value = 'I have done the steps you put on the right. Please check that it worked, then carry on.'; send(); }
+        setTimeout(function () { v.textContent = ''; aq('walk').classList.remove('show'); aq('thanksCard').classList.add('show'); }, 900);
       }
     };
+    /* ── ENGINE → PANEL (2026-12-07): when the person must act in another program, Claude ends its reply with one fenced block
+       ```amit-action {json} ```  (the instruction is in amit_coder_engine.js, ACTION_TEXT). Here the page spots it, hides it from the
+       chat, cleans it (every word is escaped, a link must be https) and opens the panel. The same block is never shown twice. ── */
+    var ACT_OPEN = '```amit-action';
+    function actEsc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function actVisible(full) { var i = full.indexOf(ACT_OPEN); return i < 0 ? full : full.slice(0, i).replace(/\s+$/, ''); }
+    function actNormalize(o) {
+      var s = function (v, n) { return actEsc(String(v == null ? '' : v).slice(0, n || 600)); };
+      var steps = (Array.isArray(o.steps) ? o.steps : []).slice(0, 12).map(function (st) {
+        st = st || {};
+        var first = st.some || st.little || st.label || '';
+        var lot = (Array.isArray(st.lot) && st.lot.length ? st.lot : [first]).slice(0, 10).map(function (x) { return { text: s(typeof x === 'string' ? x : (x && x.text), 500) }; });
+        var out = { label: s(st.label || 'Step', 140), little: s(st.little || first, 600), some: s(st.some || st.little || st.label, 900), further: s(st.further, 900), lot: lot };
+        if (st.link && /^https:\/\//i.test(String(st.link.url || ''))) out.link = { url: actEsc(String(st.link.url).slice(0, 500)), text: s(st.link.text || 'Open the page', 80) };
+        if (!out.link) { out.little = out.little.replace(/\{\{link\}\}/g, 'the page'); out.some = out.some.replace(/\{\{link\}\}/g, 'the page'); out.lot.forEach(function (l) { l.text = l.text.replace(/\{\{link\}\}/g, 'the page'); }); }
+        return out;
+      });
+      if (!steps.length) throw new Error('no steps');
+      return { personName: '', why: s(o.why, 900), ask: s(o.ask, 500), code: String(o.code || '').slice(0, 20000), walkTitle: s(o.title, 100), thanksLine: s(o.thanks, 200), steps: steps };
+    }
+    function actTake(full) {
+      var m = /```amit-action\s*([\s\S]*?)```/.exec(full);
+      if (!m) return full;
+      if (m[1] !== actState.lastRaw) {
+        actState.lastRaw = m[1];
+        try { actAPI.show(actNormalize(JSON.parse(m[1]))); }
+        catch (e) { row('err', 'Amit tried to put the steps on the right of the screen, but they could not be read. Say so in the chat and Amit will walk you through it in words.', 0, true); }
+      }
+      return (full.slice(0, m.index) + full.slice(m.index + m[0].length)).trim();
+    }
     function follow() { var l = q('logmsgs'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = l.scrollHeight; }
     function fold(title, body, t, open) { var w = row('', null, t), d = document.createElement('details'), s = document.createElement('summary'), p = document.createElement('pre'); s.textContent = title; p.textContent = body; d.open = !!open; d.append(s, p); w.appendChild(d); return { s: s, p: p, d: d }; }
 
@@ -1028,15 +1068,18 @@
         var e = o.event, key = (o.parent_tool_use_id || '') + ':' + e.index;
         if (e.type === 'content_block_start') {
           var c = e.content_block;
-          if (c.type === 'text') blocks[key] = { el: row('say', '', t), kind: 'text' };
+          if (c.type === 'text') blocks[key] = { el: row('say', '', t), kind: 'text', full: '' };
           else if (c.type === 'thinking' || c.type === 'redacted_thinking') blocks[key] = { el: row('think', 'Thinking… ', t), kind: 'think' };
           else if (c.type === 'tool_use') { var f = fold('🔧 ' + c.name + ' (preparing)', '', t); tools[c.id] = { f: f, name: c.name }; blocks[key] = { kind: 'tool', f: f, json: '' }; }
         } else if (e.type === 'content_block_delta') {
           var b = blocks[key], dl = e.delta; if (!b) return;
-          if (dl.type === 'text_delta') b.el.textContent += dl.text;
+          if (dl.type === 'text_delta') { b.full = (b.full || '') + dl.text; b.el.textContent = actVisible(b.full); }
           else if (dl.type === 'thinking_delta') b.el.textContent += dl.thinking;
           else if (dl.type === 'input_json_delta') { b.json += dl.partial_json; b.f.p.textContent = b.json; }
           follow();
+        } else if (e.type === 'content_block_stop') {
+          var sb = blocks[key];
+          if (sb && sb.kind === 'text' && sb.full && sb.full.indexOf(ACT_OPEN) >= 0) sb.el.textContent = actTake(sb.full);
         }
         return;
       }
@@ -1066,7 +1109,7 @@
         end(); var u = o.usage || {};
         row('done', (o.is_error ? 'Ended with a problem (' + o.subtype + ')' : 'Finished') + ' · your stopwatch ' + (run ? secs(run.done) : '–') + 's · Claude Code\'s own count ' + secs(o.duration_ms || 0) + 's · ' + o.num_turns + ' turn(s)\nTokens: new input ' + (u.input_tokens || 0) + ', written to cache ' + (u.cache_creation_input_tokens || 0) + ', read from cache ' + (u.cache_read_input_tokens || 0) + ', output ' + (u.output_tokens || 0), t);
         var fill = function (cls, text) { if (run && run.reply) { run.reply.textContent = text; run.reply.className = 'what ' + cls; q('logmsgs').appendChild(run.reply.parentNode); } else row(cls, text, t, true); };
-        if (o.is_error) fill('err', o.result || 'The job ended early (' + o.subtype + ').'); else fill('say', o.result || '(no reply text)');
+        if (o.is_error) fill('err', o.result || 'The job ended early (' + o.subtype + ').'); else { var shownText = actTake(o.result || ''); fill('say', shownText || (o.result ? 'The steps are on the right of the screen.' : '(no reply text)')); }
         q('logmsgs').scrollTop = q('logmsgs').scrollHeight;
         var had = all.slice();
         loadProjects(function () { var made = all.filter(function (p) { return had.indexOf(p) < 0; }); if (had.length && made.length === 1 && !chosen) pick(made[0]); });
@@ -1256,7 +1299,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.24',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.26',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

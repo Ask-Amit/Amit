@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.10",
+    "helperVersion":  "3.11",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-06T17:43:53Z",
-    "notes":  "3.10: two more Amit's Workshop bar buttons: Previous sessions and Resume last.",
+    "generated":  "2026-12-07T19:42:36Z",
+    "notes":  "3.11: Amit Coder: Claude can now flag an action the person must do in another program, and the page shows it as the Action Needed split-screen panel.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "5b6b83a5a26a22e565f65dd8fc9b356b71697051690edae96d8868c13048b6df",
-                      "bytes":  948478
+                      "sha256":  "f85c1b56b87b9316d41835bb84c644afb3d5f038006eb34d10ce0473b9dbd6b9",
+                      "bytes":  948676
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "d72256a45c533faacf4b2020116acb711aca051d126a1f75f4ab5475ce844d0f",
-                      "bytes":  63412
+                      "sha256":  "a800cc87f6100da5ebe1cd52b6f3df45ae25fc137e9a25933355b157309693e1",
+                      "bytes":  65547
                   },
                   {
                       "name":  "amit_coder_sessions.js",
