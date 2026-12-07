@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.11",
+    "helperVersion":  "3.12",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-07T19:42:36Z",
-    "notes":  "3.11: Amit Coder: Claude can now flag an action the person must do in another program, and the page shows it as the Action Needed split-screen panel.",
+    "generated":  "2026-12-07T20:21:45Z",
+    "notes":  "3.12: Amit Coder: the instruction that makes Claude flag an Action Needed step now overrides the red banner rule, so the split-screen panel can open.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "f85c1b56b87b9316d41835bb84c644afb3d5f038006eb34d10ce0473b9dbd6b9",
-                      "bytes":  948676
+                      "sha256":  "cd09dd004b880fd53f68c5e618951cdca14fd4f3e6a000447f4691731be7a5ad",
+                      "bytes":  948861
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "a800cc87f6100da5ebe1cd52b6f3df45ae25fc137e9a25933355b157309693e1",
-                      "bytes":  65547
+                      "sha256":  "9001cc5c20d576d766e9009b72d357c81794ed33d36936fa1cad397e44e4b090",
+                      "bytes":  65821
                   },
                   {
                       "name":  "amit_coder_sessions.js",

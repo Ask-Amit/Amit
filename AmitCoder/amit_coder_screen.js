@@ -1031,7 +1031,7 @@
       var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
       var avg6 = sum(ds) / n, avg2 = sum(ds.slice(-2)) / Math.min(2, n), lastD = ds[n - 1];
       var before = ds.slice(0, -1).slice(-4), base = before.length ? sum(before) / before.length : 0;
-      var minJump = key === 'week' ? 0.2 : 1;
+      var minJump = key === 'week' ? 0.5 : 3;                      /* a jump only counts when it is big: small moves do not matter */
       var accel = before.length >= 2 && lastD >= 2 * base && lastD - base >= minJump;
       var rate = Math.max(avg6, avg2), left = Math.max(0, 100 - cur.u * 100), toResetMin = Math.max(0, (cur.r * 1000 - now) / 60000);
       var res = { key: key, n: n, startup: startup, early: n < 3, ds: ds, lastD: lastD, base: base, rate: rate, left: left, toResetMin: toResetMin, accel: accel, msgsLeft: null, ratio: 0, level: 'ok', heat: 0 };
@@ -1046,7 +1046,8 @@
       res.possible = possible; res.gap = gap; res.ratio = possible / Math.max(0.01, res.msgsLeft);
       res.minutesLeft = res.msgsLeft * gap;
       res.heat = Math.min(100, Math.round(res.ratio * 100)); if (accel) res.heat = Math.max(res.heat, 75);
-      res.level = (res.ratio >= 1 && n >= 3 && (res.msgsLeft <= 10 || res.ratio >= 1.5)) || res.msgsLeft < 2 ? 'stop' : (res.ratio >= 0.7 || res.ratio >= 1 || accel) ? 'warn' : 'ok';
+      res.level = (res.ratio >= 1 && n >= 3 && (res.msgsLeft <= 10 || res.ratio >= 1.5)) || res.msgsLeft < 2 ? 'stop' : (res.ratio >= 1 || accel) ? 'warn' : 'ok';
+      if (rate < (key === 'week' ? 0.4 : 2) && left > 15 && !accel) { res.level = 'ok'; res.heat = Math.min(res.heat, 30); }   /* cheap messages (under about 2 points of the 5-hour window, 0.4 of the week) are not an event, unless nearly out */
       if (n < 3) { if (res.level === 'stop') res.level = 'warn'; res.heat = Math.min(res.heat, 70); }   /* an early estimate may warn, but the stop pop-up waits for three measured messages */
       return res;
     }
@@ -1446,7 +1447,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.31',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.32',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
