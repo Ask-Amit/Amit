@@ -223,7 +223,7 @@
 </div>
 <div class="cd-top">
   <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button><button id="cd-send" class="gold">Send</button><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
-  <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><span id="cd-where-text"></span></div>
+  <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><button id="cd-newvis" class="gold" title="Start a completely new conversation with a clean history. A long conversation uses up your 5-hour and weekly allowance faster, because every message re-reads it. The old one is kept under Sessions, so nothing is lost.">New session</button><span id="cd-where-text"></span></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
 </div>
@@ -261,7 +261,7 @@
       var busy = !!(run && !run.over);
       q('send').disabled = !ready; q('stop').disabled = !busy;
       extras().forEach(function (b) { b.disabled = !ready || busy; });
-      ['new', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
+      ['new', 'newvis', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
     }
     function row(cls, text, t, onForm) {
       var l = q('logmsgs'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
@@ -1247,7 +1247,9 @@
       var mine = run; row('quiet', '■ Stop pressed', 0, true); link().stop();
       setTimeout(function () { if (mine && run === mine && !mine.over) { watchStopped('Stopped', 'Nothing answered the Stop, so this page has let that job go. You can type again.', S.id); end(); } }, 5000);
     };
-    q('new').onclick = function () { fresh(false); }; q('resume').onclick = function () { fresh(true); };
+    q('new').onclick = function () { fresh(false); };
+    /* the visible New session button (2026-12-07): same as the hidden one, but it asks first if Amit is still working */
+    q('newvis').onclick = function () { if (run && !run.over && !window.confirm('Amit is still working. Stop and start a new session?')) return; fresh(false); }; q('resume').onclick = function () { fresh(true); };
     q('tip-new').onclick = function () { if (run && !run.over) return; wantNew = true; send(barBtn('save')); };
     q('model').onchange = q('effort').onchange = q('hooks').onchange = function () { row('quiet', 'The new setting applies after New session or Resume last.', 0, true); };
 
@@ -1299,7 +1301,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.26',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.27',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
