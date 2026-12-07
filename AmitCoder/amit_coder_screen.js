@@ -347,8 +347,9 @@
 </div>`;
     }
     function actWithLink(text, s) {
-      if (!s.link || text.indexOf('{{link}}') === -1) return text;
-      return text.replace('{{link}}', '<a href="' + s.link.url + '" target="_blank" rel="noopener">' + s.link.text + '</a>');
+      if (!s.link) return text;
+      var anchor = '<a href="' + s.link.url + '" target="_blank" rel="noopener">' + s.link.text + '</a>';
+      return text.indexOf('{{link}}') === -1 ? text + ' ' + anchor : text.replace('{{link}}', anchor);   /* a link Claude gives always shows, even when its wording left out the place for it */
     }
     function actRenderDots() {
       var d = aq('dots'); d.innerHTML = '';
@@ -1024,7 +1025,7 @@
        whether the person's own rhythm would still reach the reset. Weekly gets the same treatment. ── */
     function burnAnalyze(key, log, cur, now, sid) {
       /* key 'five' or 'week'; log = [{t, five:{r,d}, week:{r,d}}]; cur = {u: 0..1 used, r: reset seconds}; d = percentage points. null = not enough measured messages yet */
-      var all = log.filter(function (e) { return e[key] && e[key].r === cur.r && e.s === sid; }), startup = all.length && all[0].first ? all[0][key].d : null;
+      var all = log.filter(function (e) { return e[key] && Math.abs(e[key].r - cur.r) < 120 && e.s === sid; }), startup = all.length && all[0].first ? all[0][key].d : null;
       var mine = all.filter(function (e) { return !e.first; });   /* this window, THIS session only, and not its first message (the one-time start-up cost) */
       if (mine.length < 1) return startup === null ? null : { key: key, n: 0, startup: startup, ds: [], level: 'ok', heat: 0, ratio: 0, rate: 0, early: true };
       var last = mine.slice(-6), n = last.length, ds = last.map(function (e) { return e[key].d; });
@@ -1075,7 +1076,7 @@
       var e = { t: Date.now(), s: S.id, first: S.jobs <= 1 }, any = false;
       [['five', 'five_hour'], ['week', 'seven_day']].forEach(function (p) {
         var a = s[p[0]], b = curReading(p[1]);
-        if (a && b && a.r === b.r) { e[p[0]] = { r: b.r, d: Math.max(0, Math.round((b.u - a.u) * 1000) / 10) }; any = true; }
+        if (a && b && Math.abs(a.r - b.r) < 120) { e[p[0]] = { r: b.r, d: Math.max(0, Math.round((b.u - a.u) * 1000) / 10) }; any = true; }
       });
       if (!any) return;
       burnLog.push(e); burnLog = burnLog.slice(-200); store('amit_coder_burn', burnLog);
@@ -1162,6 +1163,11 @@
       row.append(go, stay); box.append(h, p, p2, row); ov.appendChild(box); document.body.appendChild(ov);
     }
     /* what the last message (or the start of this session) really cost, from the readings before and after it */
+    /* ONE number for the ring, the session line and the warnings: this bench's history heat or its measured cost heat, whichever is higher */
+    function benchHeatNow() {
+      var bn = burnNow(), hb = Math.max(bn.five ? bn.five.heat : 0, bn.week ? bn.week.heat : 0);
+      return Math.max(S && S.jobs ? heatFromHistory(S.ctx, fresh0) : 0, hb);
+    }
     function lastCostText() {
       var mine = burnLog.filter(function (e) { return e.s === S.id; }); if (!mine.length) return '';
       var e = mine[mine.length - 1], f = function (x) { return (Math.round(x * 10) / 10).toString(); }, bits = [];
@@ -1175,7 +1181,7 @@
       var warm = perJob * (0.1 * S.ctx + 5 * S.reply), next = cold ? warm + 1.9 * S.ctx : warm, used = share(S.units), np = share(next);
       line.textContent = 'This session: ' + fmt(S.tokens) + ' tokens' + (used === null ? '' : ', ' + pctText(used) + ' of the 5-hour limit') +
         '  ·  Next message: ' + (np === null ? fmt(S.ctx) + ' of history goes with it (a % appears once the meter has moved enough to learn from)' : pctText(np) + ' of the 5-hour limit (rough)') +
-        lastCostText() + '  ·  Bench heat ' + Math.max(heatFromHistory(S.ctx, fresh0), heatFromPace(paceNow(Date.now()))) + '%' + (paceNow(Date.now()) ? '  ·  ' + paceWords(paceNow(Date.now())) : '');
+        lastCostText() + '  ·  Bench heat ' + benchHeatNow() + '%' + (paceNow(Date.now()) ? '  ·  ' + paceWords(paceNow(Date.now())) : '');
       var advice = '';
       if (fresh0 && S.ctx > fresh0 * 1.2) {
         var startCost = 2 * fresh0, saved = 0.1 * (S.ctx - fresh0), after = Math.ceil(startCost / saved);
@@ -1451,7 +1457,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.33',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.35',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
@@ -1466,9 +1472,7 @@
     },
     /* ACTION NEEDED panel (2026-12-07): splits THIS bench's own conversation area,
        right half shows the card/walkthrough, left half keeps the normal dialogue,
-       the message box at the bottom stays untouched and full-width. NOT YET
-       CALLED BY THE ENGINE - this is the real front-end half, ready for that wiring
-       as its own next, deliberate step. Callable today for a direct/manual test:
+       the message box at the bottom stays untouched and full-width. The engine now triggers it (an amit-action block in Claude's reply, see actTake). Also callable by hand:
        window.AmitCoderScreen.showAction({ personName, why, ask, code, walkTitle, steps, thanksLine }). */
     showAction: function (cfg) { if (actAPI) actAPI.show(cfg); },
     hideAction: function () { if (actAPI) actAPI.hide(); },
