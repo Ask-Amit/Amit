@@ -1,4 +1,5 @@
-// amit_coder_engine.js v0.16 (2026-12-07): the system prompt (ACTION_TEXT) tells Claude to end a reply with one fenced amit-action block when the person must act in another program; the page turns it into the Action Needed panel.
+// amit_coder_engine.js v0.17 (2026-12-07): a session with no finished message is no longer recorded as the last conversation, and "No conversation found" makes the engine forget it, so a restart before the first message cannot make the next message fail.
+// Was v0.16 (2026-12-07): the system prompt (ACTION_TEXT) tells Claude to end a reply with one fenced amit-action block when the person must act in another program; the page turns it into the Action Needed panel.
 // Was v0.15 (2026-12-06): the 'press' command also passes 'sessions' (open the earlier-sessions list) and 'resume' (resume the last session) to the page.
 // Was v0.14 (2026-12-06): command 'press' (from a Helper bar button in Amit's Workshop) passes one of the known buttons to the page as a 'press' event; the page sends it the way its own button did, so the account check still runs. Nothing is sent to Claude from here.
 // Was v0.13 (2026-11-29): every question and every approval goes to the Amit Question window. Claude Code's AskUserQuestion tool is shown
@@ -508,7 +509,7 @@ function start(o) {
       const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim() || c !== child) continue;
       let m; try { m = JSON.parse(line); } catch (e) { push('stderr', { msg: line }); continue; }
       if (m.session_id) sessionId = m.session_id;
-      if (m.type === 'system' && m.subtype === 'init') { busy = true; keepLast(); }
+      if (m.type === 'system' && m.subtype === 'init') { busy = true; if (turns > 0) keepLast(); }   /* a session with no finished message has no saved conversation, so it is not "the last one" */
       if (m.type === 'result') {
         turns++; busy = false; keepLast();
         if (!title && pendingName) setTimeout(() => { if (!title && pendingName) giveName(pendingName); }, 700);
@@ -532,7 +533,11 @@ function start(o) {
       if (ask) askApproval(ask[0], ask[1]);
     }
   });
-  c.stderr.on('data', (d) => { if (c === child) push('stderr', { msg: d }); });
+  c.stderr.on('data', (d) => {
+    if (c !== child) return;
+    if (/No conversation found with session ID/i.test(String(d))) { sessionId = null; turns = 0; try { fs.unlinkSync(LASTFILE); } catch (e) {} push('local', { msg: 'That conversation was empty, so nothing could be continued. Your next message starts a new session.' }); return; }
+    push('stderr', { msg: d });
+  });
   c.on('error', (e) => { busy = false; push('local', { msg: 'Could not start Claude Code: ' + e.message, ended: true }); });
   c.on('exit', (code) => { if (c === child) { child = null; busy = false; push('local', { msg: 'Claude Code stopped (code ' + code + ')', ended: true }); } });
 }
