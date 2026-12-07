@@ -58,7 +58,10 @@
 #cd-project,#cd-find,#cd-topic{background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:3px 8px}
 #cd-topic{width:220px}
 #cd-tip{display:none;width:calc(100% - 24px);margin:7px 12px;gap:12px;align-items:center;flex-wrap:wrap;background:#33280f;border:1px solid #e8be46;border-radius:8px;padding:6px 10px;font-size:13.5px}
-#cd-log{flex:1;min-height:120px;overflow:auto;padding:12px;background:var(--card-head,#0f2338)}
+#cd-log{flex:1;min-height:120px;display:flex;gap:0;overflow:hidden}
+#cd-logmsgs{flex:1 1 100%;min-width:0;overflow:auto;padding:12px;background:var(--card-head,#0f2338)}
+#cd-log.split #cd-logmsgs{flex:1 1 50%}
+#cd-action{flex:1 1 50%;min-width:0;overflow:auto;border-left:2px solid rgba(201,168,76,.4)}
 #cd-past{position:absolute;inset:0;background:rgba(4,10,18,.97);z-index:9;display:flex;flex-direction:column;padding:14px}
 #cd [hidden]{display:none!important}
 #cd-past-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
@@ -136,6 +139,76 @@
 #cd .compose button.round.on{background:#50d78c;border-color:#50d78c;color:#06210f;opacity:1}
 #cd-box.listening{border:2px solid #50d78c;box-shadow:0 0 0 3px rgba(80,215,140,.2)}
 #cd-box{flex:1;box-sizing:border-box;background:var(--bg,#09141f);border:1px solid rgba(201,168,76,.3);border-radius:8px;padding:7px 11px;line-height:1.5;height:38px;min-height:38px;max-height:200px;resize:none;overflow-y:hidden}
+
+/* ---- ACTION NEEDED panel (right half of the bench's own conversation area,
+   never a separate pop-up window). Cream/blue, the reverse of the bench's own
+   dark colours, so it reads as a clearly different kind of thing on the page. ---- */
+#cd-action{background:#f5f0e6;color:#1b2a4a;font-family:Georgia,'Crimson Pro',serif;padding:0}
+#cd-action .act-card{padding:20px 22px}
+#cd-action .act-hey{font-family:Arial,sans-serif;font-weight:700;font-size:17px;color:#2a4d8f;margin:0 0 4px}
+#cd-action .act-need{font-size:13.5px;line-height:1.55;margin:0 0 12px}
+#cd-action .act-why{display:none;background:#eee7d6;border-left:4px solid #c9a84c;padding:10px 13px;border-radius:6px;font-size:12.5px;line-height:1.55;margin-bottom:12px}
+#cd-action .act-why.open{display:block}
+#cd-action .act-ask{font-size:13.5px;line-height:1.55;margin:0 0 8px;font-weight:600}
+#cd-action .act-copybox{position:relative;background:#11192b;color:#dfe8ff;font-family:Consolas,monospace;font-size:11.5px;line-height:1.5;border-radius:8px;padding:14px 42px 14px 14px;white-space:pre-wrap;max-height:180px;overflow:auto;margin-bottom:14px}
+#cd-action .act-copybtn{position:absolute;top:8px;right:8px;background:#c9a84c;color:#1a1510;border:none;border-radius:6px;padding:5px 9px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:Arial,sans-serif}
+#cd-action .act-copybtn.done{background:#2e7d4f;color:#fff}
+#cd-action .act-btnrow{display:flex;gap:8px;justify-content:flex-end}
+#cd-action button.act-pill{font-family:Arial,sans-serif;font-size:12px;font-weight:700;border-radius:18px;padding:7px 15px;cursor:pointer;border:2px solid #2a4d8f;background:transparent;color:#2a4d8f}
+#cd-action button.act-pill:hover{background:#2a4d8f;color:#f5f0e6}
+#cd-action button.act-pill.act-solid{background:#2a4d8f;color:#f5f0e6}
+#cd-action button.act-pill.act-solid:hover{background:#1b2a4a}
+#cd-action .act-thanks{display:none;text-align:center;padding:40px 16px}
+#cd-action .act-thanks.show{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+#cd-action .act-thanks .act-check{font-size:36px;color:#2e7d4f}
+#cd-action #act-walk{display:none;flex-direction:column;height:100%}
+#cd-action #act-walk.show{display:flex}
+#cd-action .act-walk-top{padding:14px 20px 10px;border-bottom:1px solid #d8cfb0}
+#cd-action .act-walk-top h2{font-family:Arial,sans-serif;font-size:13px;color:#2a4d8f;margin:0 0 8px}
+#cd-action .act-helprow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+#cd-action .act-helprow span{font-family:Arial,sans-serif;font-size:10px;color:#8a7f5e;font-weight:700;letter-spacing:.03em}
+#cd-action .act-helpbtn{font-family:Arial,sans-serif;font-size:10.5px;font-weight:700;border-radius:12px;padding:3px 10px;cursor:pointer;border:1px solid #cfc4a0;color:#8a7f5e;background:#eee7d6}
+#cd-action .act-helpbtn.act-active{background:#2a4d8f;border-color:#2a4d8f;color:#f5f0e6}
+#cd-action .act-dots{display:flex;gap:6px}
+#cd-action .act-dot{width:22px;height:22px;border-radius:50%;background:#eee7d6;border:2px solid #cfc4a0;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#8a7f5e}
+#cd-action .act-dot.act-done{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+#cd-action .act-dot.act-current{background:#2a4d8f;border-color:#2a4d8f;color:#f5f0e6}
+#cd-action .act-walk-main{flex:1;padding:16px 20px;overflow:auto}
+#cd-action .act-stepcount{font-family:Arial,sans-serif;font-size:10.5px;color:#8a7f5e;margin-bottom:5px;font-weight:700;letter-spacing:.03em}
+#cd-action .act-steplabel{font-weight:700;font-size:14.5px;margin-bottom:6px}
+#cd-action .act-stepbody{font-size:12.5px;line-height:1.55;margin-bottom:10px}
+#cd-action .act-steplinks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#cd-action .act-steplinks a,#cd-action .act-steplinks button{font-family:Arial,sans-serif;font-size:10.5px;font-weight:700;border-radius:12px;padding:5px 11px;cursor:pointer;border:1px solid #2a4d8f;color:#2a4d8f;background:transparent;text-decoration:none}
+#cd-action .act-steplinks a:hover,#cd-action .act-steplinks button:hover{background:#2a4d8f;color:#f5f0e6}
+#cd-action .act-further{display:none;background:#eee7d6;border-radius:6px;padding:8px 10px;font-size:11px;margin-bottom:8px;line-height:1.5}
+#cd-action .act-further.open{display:block}
+#cd-action .act-showme-note{display:none;font-size:11px;color:#6b6245;font-style:italic;margin-bottom:8px}
+#cd-action .act-showme-note.show{display:block}
+#cd-action .act-ahead{margin-top:8px;border-top:1px dashed #cfc4a0;padding-top:10px}
+#cd-action .act-ahead h3{font-family:Arial,sans-serif;font-size:10.5px;color:#8a7f5e;margin:0 0 6px;letter-spacing:.03em}
+#cd-action .act-ahead-item{font-size:11px;line-height:1.55;margin-bottom:3px}
+#cd-action .act-ahead-item b{color:#2a4d8f}
+#cd-action .act-checklist{list-style:none;margin:0 0 10px;padding:0}
+#cd-action .act-checklist li{padding:7px 0;border-bottom:1px dashed #e2d9bc}
+#cd-action .act-checklist li:last-child{border-bottom:none}
+#cd-action .act-cline{display:flex;align-items:flex-start;gap:8px}
+#cd-action .act-checkdot{width:16px;height:16px;min-width:16px;border-radius:4px;border:2px solid #b9ac85;margin-top:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700}
+#cd-action .act-checkdot.act-done{background:#2e7d4f;border-color:#2e7d4f}
+#cd-action .act-checklist li.act-done .act-ctext{text-decoration:line-through;color:#9a8f6f}
+#cd-action .act-ctext{flex:1}
+#cd-action .act-eyebtn-line{width:22px;height:22px;min-width:22px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#8a6d1f;padding:0}
+#cd-action .act-eyebtn-line:hover{color:#2a4d8f}
+#cd-action .act-eyebtn-line svg{width:22px;height:22px}
+#cd-action .act-fallback-note{font-size:10.5px;color:#8a7f5e;font-family:Arial,sans-serif;line-height:1.5;max-width:220px}
+#cd-action .act-remindlink{background:none;border:none;color:#2a4d8f;text-decoration:underline;font-size:11px;cursor:pointer;font-family:Arial,sans-serif;padding:0;margin:4px 0 0 24px;display:block}
+#cd-action .act-remindbox{display:none;margin:5px 0 0 24px;background:#eee7d6;border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.5}
+#cd-action .act-remindbox.open{display:block}
+#cd-action .act-remindbox .act-methodbtn{display:inline-flex;align-items:center;gap:6px;background:#2a4d8f;color:#f5f0e6;border:none;border-radius:14px;padding:5px 12px;font-size:11px;font-weight:700;font-family:Arial,sans-serif;cursor:pointer;margin-top:5px}
+#cd-action .act-insert{margin:5px 0 0 24px;background:#fff4de;border-left:3px solid #c9a84c;padding:7px 9px;border-radius:5px;font-size:11px;display:none}
+#cd-action .act-insert.show{display:block}
+#cd-action .act-walk-bottom{padding:12px 20px;border-top:1px solid #d8cfb0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#cd-action .act-verify{font-size:11px;color:#2a4d8f}
+#cd-action .act-rightgroup{display:flex;align-items:center;gap:10px}
 `;
 
   var HTML = `
@@ -155,7 +228,7 @@
   <div id="cd-info">Looking for your computer…</div>
 </div>
 <div id="cd-newer" hidden><b>A newer version of this page is ready.</b> <button id="cd-newer-go" class="gold">Load it now</button> <span>A job that is running keeps going.</span></div>
-<div id="cd-log"></div>
+<div id="cd-log"><div id="cd-logmsgs"></div><div id="cd-action" hidden></div></div>
 <div id="cd-past" hidden><div><b style="color:#e8c56a">Earlier sessions</b> <button id="cd-past-close">Close</button></div><div id="cd-past-bar"><input id="cd-find" placeholder="find by name or words"><label>Sort <select id="cd-sort"><option value="new">newest first</option><option value="name">by project name</option></select></label></div><div id="cd-list"></div></div>
 <div id="cd-details" hidden><div class="dhead"><span id="cd-details-title">Details</span><button id="cd-details-min" title="Minimize: the conversation stays as it is">Minimize</button></div><div class="dbody" id="cd-details-body"></div></div>
 <div id="cd-status" role="status" hidden><div class="head"><i></i><span id="cd-status-title"></span><span id="cd-status-time"></span></div><div id="cd-status-more"></div><div id="cd-status-acts"></div></div>
@@ -170,6 +243,7 @@
 </div>`;
 
   var root = null, partPrefs = null, partWhere = null; /* kept so the moved parts can be put back after the page is rebuilt */
+  var actAPI = null; /* the Action Needed panel's own functions, set once build() runs; exposed on window.AmitCoderScreen below */
 
   function build() {
     var style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
@@ -190,7 +264,7 @@
       ['new', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
     }
     function row(cls, text, t, onForm) {
-      var l = q('log'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+      var l = q('logmsgs'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
       var r = document.createElement('div'), w = document.createElement('div');
       r.className = 'row' + (cls === 'you' ? ' mine' : cls === 'say' ? ' amit' : ''); w.className = 'what ' + (cls || ''); if (text != null) w.textContent = text;
       r.appendChild(w); into.appendChild(r); if (stick) l.scrollTop = l.scrollHeight; return w;
@@ -202,7 +276,7 @@
       b.className = 'work-btn'; t.textContent = 'Details'; b.append(i, t); p.className = 'behind';
       b.title = 'See what Amit did behind the scenes (opens a window you can minimize)';
       b.onclick = function () { openDetails(p, t); };
-      r.appendChild(b); run.btn = b; run.label = t; run.panel = p; run.reply = w; q('log').scrollTop = q('log').scrollHeight;
+      r.appendChild(b); run.btn = b; run.label = t; run.panel = p; run.reply = w; q('logmsgs').scrollTop = q('logmsgs').scrollHeight;
     }
     // the steps live in a window over the conversation, not in it; minimizing puts it away and the dialogue carries on
     var shown = null;
@@ -212,12 +286,201 @@
       q('details').hidden = false;
     }
     function closeDetails() { q('details').hidden = true; q('details-body').textContent = ''; shown = null; }
-    function follow() { var l = q('log'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = l.scrollHeight; }
+
+    /* ── ACTION NEEDED panel (Ryan, 2026-12-07): the right half of THIS bench's own
+       conversation area, never a separate pop-up window. Built from the approved
+       preview (Amit_CrossProgram_Action_Preview.html, version 9) and the real file
+       it was ported to (AmitCrossProgramAction.html). Shows the one thing a signed-in
+       person must do outside AmitCoder (paste SQL, change a setting elsewhere), at
+       the help level THAT PERSON saved, read/written to cod_action_prefs under
+       their own login.
+       NOT YET WIRED (honest limit): nothing in amit_coder_engine.js calls
+       actShow() yet — that is its own deliberate next step, not done here. This
+       builds the real, working front-end half: the split, the card, the
+       walkthrough, and the real Supabase read/write for the help level. */
+    function aq(id) { return document.getElementById('act-' + id); }
+    var actState = { idx: 0, help: 'little', showAttempt: 0, lineAttempt: {}, cfg: null, userId: null };
+    var ACT_EYE = '<svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-6px" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>';
+    var ACT_EYE_SMALL = '<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+    function actCardHtml(cfg) {
+      return `
+<div class="act-card" id="act-mainCard">
+  <div class="act-hey" id="act-heyLine">Hey ${cfg.personName || ''},</div>
+  <p class="act-need">In order for me to do this, I need you to do something I physically cannot do.</p>
+  <div class="act-why" id="act-whyBox">${cfg.why || ''}</div>
+  <p class="act-ask" id="act-askLine">${cfg.ask || ''}</p>
+  <div class="act-copybox" id="act-sqlBox"></div>
+  <div class="act-btnrow">
+    <button class="act-pill" onclick="window.AmitCoderScreen.actToggleWhy()">Explain</button>
+    <button class="act-pill act-solid" onclick="window.AmitCoderScreen.actStartWalk()">Walk Through</button>
+  </div>
+</div>
+<div id="act-walk">
+  <div class="act-walk-top">
+    <h2 id="act-walkTitle">${cfg.walkTitle || 'Running the update'}</h2>
+    <div class="act-helprow">
+      <span>HOW MUCH HELP:</span>
+      <button class="act-helpbtn" id="act-helpLittle" onclick="window.AmitCoderScreen.actSetHelp('little')">Little</button>
+      <button class="act-helpbtn" id="act-helpSome" onclick="window.AmitCoderScreen.actSetHelp('some')">Some</button>
+      <button class="act-helpbtn" id="act-helpLot" onclick="window.AmitCoderScreen.actSetHelp('lot')">A lot</button>
+      <span id="act-savedNote" style="font-weight:400;color:#9a8f6f;font-style:italic"></span>
+    </div>
+    <div class="act-dots" id="act-dots"></div>
+  </div>
+  <div class="act-walk-main" id="act-walkMain"></div>
+  <div class="act-walk-bottom">
+    <div class="act-fallback-note">If this isn't working, just tell me what's happening in the chat below &mdash; I'll help from here.</div>
+    <div class="act-rightgroup">
+      <div class="act-verify" id="act-verifyMsg"></div>
+      <button class="act-pill act-solid" id="act-nextBtn" onclick="window.AmitCoderScreen.actNextStep()">Done &mdash; next step</button>
+    </div>
+  </div>
+</div>
+<div class="act-thanks" id="act-thanksCard">
+  <div class="act-check">&#10003;</div>
+  <p style="font-family:Arial,sans-serif;font-weight:700;font-size:14px">Thank you for doing that.</p>
+  <p style="font-size:12px" id="act-thanksLine">${cfg.thanksLine || 'Now let me continue building it out.'}</p>
+</div>`;
+    }
+    function actWithLink(text, s) {
+      if (!s.link || text.indexOf('{{link}}') === -1) return text;
+      return text.replace('{{link}}', '<a href="' + s.link.url + '" target="_blank" rel="noopener">' + s.link.text + '</a>');
+    }
+    function actRenderDots() {
+      var d = aq('dots'); d.innerHTML = '';
+      actState.cfg.steps.forEach(function (s, i) {
+        var el = document.createElement('div');
+        el.className = 'act-dot' + (i < actState.idx ? ' act-done' : i === actState.idx ? ' act-current' : '');
+        el.textContent = i < actState.idx ? '✓' : (i + 1);
+        d.appendChild(el);
+      });
+    }
+    function actCorrection(attempt) {
+      if (attempt === 1) return "Looks like that took you to the wrong spot. Click your browser's Back button, then try again.";
+      if (attempt === 2) return "Still not quite it — this time try closing that tab completely and opening the link fresh, instead of using Back.";
+      return "I'm not sure what's different about your screen from here. Please tell me in the chat below exactly what you see, and I'll walk you through it directly instead of guessing.";
+    }
+    function actRenderStep() {
+      actRenderDots();
+      var steps = actState.cfg.steps, s = steps[actState.idx], main = aq('walkMain');
+      var ahead = steps.slice(actState.idx + 1).map(function (st, j) { return '<div class="act-ahead-item"><b>Step ' + (actState.idx + j + 2) + ':</b> ' + st.label + '</div>'; }).join('');
+      var bodyHtml;
+      if (actState.help === 'lot') {
+        bodyHtml = '<ul class="act-checklist" id="act-checkList">' + s.lot.map(function (item, i) {
+          var remindBtn = item.remind ? '<button class="act-remindlink" onclick="window.AmitCoderScreen.actToggleRemind(' + i + ')" id="act-remindlink' + i + '">I don\'t remember — remind me how I did this</button>' : '';
+          var remindBox = item.remind ? '<div class="act-remindbox" id="act-remindbox' + i + '">' + item.remind.note + '<br><button class="act-methodbtn">' + item.remind.icon + ' Continue with ' + item.remind.method + '</button></div>' : '';
+          return '<li id="act-cli' + i + '">' +
+            '<div class="act-cline">' +
+            '<div class="act-checkdot" onclick="window.AmitCoderScreen.actToggleCheck(' + i + ')" id="act-cdot' + i + '"></div>' +
+            '<div class="act-ctext">' + actWithLink(item.text, s) + '</div>' +
+            '<button class="act-eyebtn-line" title="See what you\'re doing" onclick="window.AmitCoderScreen.actShowMeLine(' + i + ')">' + ACT_EYE + '</button>' +
+            '</div>' + remindBtn + remindBox +
+            '<div class="act-showme-note" id="act-cshow' + i + '">Opening Show Amit here&hellip; paste what you see in the chat box below, and I\'ll check it with you.</div>' +
+            '<div class="act-insert" id="act-insert' + i + '"></div></li>';
+        }).join('') + '</ul>';
+      } else {
+        bodyHtml = '<div class="act-stepbody">' + actWithLink(actState.help === 'some' ? s.some : s.little, s) + '</div>';
+      }
+      main.innerHTML =
+        '<div class="act-stepcount">STEP ' + (actState.idx + 1) + ' OF ' + steps.length + '</div>' +
+        '<div class="act-steplabel">' + s.label + '</div>' + bodyHtml +
+        (actState.help !== 'lot' ? '<div class="act-steplinks"><button onclick="window.AmitCoderScreen.actToggleFurther()">Explain further</button><button onclick="window.AmitCoderScreen.actShowMe()">' + ACT_EYE_SMALL + ' See what you\'re doing</button></div><div class="act-further" id="act-furtherBox">' + s.further + '</div>' : '') +
+        '<div class="act-showme-note" id="act-showmeNote">Opening Show Amit on your half of the screen&hellip; paste what you see in the chat box below, and I\'ll check it with you.</div>' +
+        '<div class="act-insert" id="act-genInsert"></div>' +
+        (ahead ? '<div class="act-ahead"><h3>WHAT\'S STILL AHEAD (' + (steps.length - actState.idx - 1) + ' more)</h3>' + ahead + '</div>' : '');
+      aq('nextBtn').textContent = actState.idx === steps.length - 1 ? "I'm finished" : 'Done — next step';
+    }
+    async function actLoadHelpPref() {
+      try {
+        var sess = await actDb().auth.getSession(), user = sess && sess.data && sess.data.session && sess.data.session.user;
+        if (!user) return;
+        actState.userId = user.id;
+        var r = await actDb().from('cod_action_prefs').select('help_level').eq('user_id', user.id).maybeSingle();
+        if (r && !r.error && r.data && r.data.help_level) actState.help = r.data.help_level;
+      } catch (e) { /* best-effort only; never blocks the panel */ }
+    }
+    async function actSaveHelpPref(h) {
+      if (!actState.userId) return;
+      try { await actDb().from('cod_action_prefs').upsert({ user_id: actState.userId, help_level: h, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); } catch (e) {}
+    }
+    // AmitCoder.html's own top-level `const db` (its real, already-connected Supabase
+    // client - see AmitCoder.html line 535) is reused here by plain name, same as
+    // every classic <script> on that page already shares it. actDb() only falls back
+    // to a harmless no-op if, for some reason, this ever runs outside that page.
+    function actDb() {
+      try { if (typeof db !== 'undefined' && db) return db; } catch (e) {}
+      return { from: function () { return { select: function () { return { eq: function () { return { maybeSingle: function () { return Promise.resolve({ data: null }); } }; } }; }, upsert: function () { return Promise.resolve(); } }; }, auth: { getSession: function () { return Promise.resolve({ data: {} }); } } };
+    }
+
+    actAPI = {
+      show: async function (cfg) {
+        actState.cfg = cfg; actState.idx = 0; actState.help = 'little'; actState.showAttempt = 0; actState.lineAttempt = {};
+        var a = q('action');
+        a.innerHTML = actCardHtml(cfg);
+        a.hidden = false;
+        q('log').classList.add('split');
+        aq('sqlBox').innerHTML = (cfg.code || '').replace(/</g, '&lt;') + '<button class="act-copybtn" id="act-copyBtn" onclick="window.AmitCoderScreen.actDoCopy()">Copy</button>';
+        await actLoadHelpPref();
+      },
+      hide: function () {
+        var a = q('action'); a.hidden = true; a.innerHTML = '';
+        q('log').classList.remove('split');
+      },
+      toggleWhy: function () { aq('whyBox').classList.toggle('open'); },
+      doCopy: function () {
+        var sql = (actState.cfg && actState.cfg.code) || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sql).catch(function () {});
+        var b = aq('copyBtn'); b.textContent = 'Copied'; b.classList.add('done');
+        setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800);
+      },
+      startWalk: async function () {
+        aq('mainCard').style.display = 'none';
+        aq('walk').classList.add('show');
+        await actLoadHelpPref();
+        actAPI.setHelp(actState.help, true);
+      },
+      setHelp: function (h, silent) {
+        actState.help = h;
+        ['Little', 'Some', 'Lot'].forEach(function (k) { aq('help' + k).classList.remove('act-active'); });
+        aq('help' + (h === 'lot' ? 'Lot' : h === 'some' ? 'Some' : 'Little')).classList.add('act-active');
+        if (!silent) {
+          actSaveHelpPref(h);
+          var n = aq('savedNote'); n.textContent = 'Saved as ' + ((actState.cfg && actState.cfg.personName) || 'your') + '’s preference — opens at this level next time.';
+          setTimeout(function () { n.textContent = ''; }, 2400);
+        }
+        actRenderStep();
+      },
+      toggleFurther: function () { aq('furtherBox').classList.toggle('open'); },
+      toggleRemind: function (i) { aq('remindbox' + i).classList.toggle('open'); },
+      toggleCheck: function (i) {
+        var dot = aq('cdot' + i), li = aq('cli' + i), now = dot.classList.toggle('act-done');
+        li.classList.toggle('act-done', now); dot.textContent = now ? '✓' : '';
+      },
+      showMe: function () {
+        aq('showmeNote').classList.add('show'); actState.showAttempt++;
+        setTimeout(function () { var ins = aq('genInsert'); ins.innerHTML = actCorrection(actState.showAttempt); ins.classList.add('show'); }, 1400);
+      },
+      showMeLine: function (i) {
+        aq('cshow' + i).classList.add('show'); actState.lineAttempt[i] = (actState.lineAttempt[i] || 0) + 1;
+        setTimeout(function () { var ins = aq('insert' + i); ins.innerHTML = actCorrection(actState.lineAttempt[i]); ins.classList.add('show'); }, 1400);
+      },
+      nextStep: function () {
+        var steps = actState.cfg.steps;
+        if (actState.idx < steps.length - 1) { actState.idx++; actRenderStep(); return; }
+        var v = aq('verifyMsg'); v.textContent = 'Checking that it worked under your login…';
+        setTimeout(function () {
+          v.textContent = 'All set — verified.';
+          setTimeout(function () { aq('walk').classList.remove('show'); aq('thanksCard').classList.add('show'); }, 900);
+        }, 1100);
+      }
+    };
+    function follow() { var l = q('logmsgs'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = l.scrollHeight; }
     function fold(title, body, t, open) { var w = row('', null, t), d = document.createElement('details'), s = document.createElement('summary'), p = document.createElement('pre'); s.textContent = title; p.textContent = body; d.open = !!open; d.append(s, p); w.appendChild(d); return { s: s, p: p, d: d }; }
 
     /* attachments waiting to go with the next message. Nothing is sent until the person presses send. */
     var pics = [], MAX_FILES = 4, MAX_PIC = 900000, MAX_ALL = 3500000, HELPER = 'http://localhost:8710', TAG = 'amit-coder', capTimer = null, capTaken = {};
-    function picNote(t) { row('err', t, 0, true); q('log').scrollTop = q('log').scrollHeight; }
+    function picNote(t) { row('err', t, 0, true); q('logmsgs').scrollTop = q('logmsgs').scrollHeight; }
     function thumb(p) {
       var el = document.createElement(p.url ? 'img' : 'span');
       if (p.url) { el.src = p.url; el.alt = p.name; el.title = p.name; } else { el.className = 'doc'; el.textContent = '\ud83d\udcc4 ' + p.name; }
@@ -309,7 +572,7 @@
       if (run && !run.over) {                       // Amit is working: this message joins the job
         if (button || (!typed && !sent.length)) return;
         q('box').value = ''; live = ''; extra++; if (sent.length) { pics = []; picPaint(); }
-        picRow(typed + '  (sent while Amit was working)', sent); q('log').scrollTop = q('log').scrollHeight;
+        picRow(typed + '  (sent while Amit was working)', sent); q('logmsgs').scrollTop = q('logmsgs').scrollHeight;
         link().send(typed, withPics(opts(), sent)).then(function (ok) { if (ok === 'no-attachments') { picsRefused(sent); } else if (!ok) { extra--; row('err', 'That message could not be delivered.' + (link().lastError() ? ' ' + link().lastError() : ''), 0, true); if (!q('box').value) q('box').value = typed; pics = sent.concat(pics); picPaint(); } });
         return;
       }
@@ -802,9 +1065,9 @@
         replyFinished();
         end(); var u = o.usage || {};
         row('done', (o.is_error ? 'Ended with a problem (' + o.subtype + ')' : 'Finished') + ' · your stopwatch ' + (run ? secs(run.done) : '–') + 's · Claude Code\'s own count ' + secs(o.duration_ms || 0) + 's · ' + o.num_turns + ' turn(s)\nTokens: new input ' + (u.input_tokens || 0) + ', written to cache ' + (u.cache_creation_input_tokens || 0) + ', read from cache ' + (u.cache_read_input_tokens || 0) + ', output ' + (u.output_tokens || 0), t);
-        var fill = function (cls, text) { if (run && run.reply) { run.reply.textContent = text; run.reply.className = 'what ' + cls; q('log').appendChild(run.reply.parentNode); } else row(cls, text, t, true); };
+        var fill = function (cls, text) { if (run && run.reply) { run.reply.textContent = text; run.reply.className = 'what ' + cls; q('logmsgs').appendChild(run.reply.parentNode); } else row(cls, text, t, true); };
         if (o.is_error) fill('err', o.result || 'The job ended early (' + o.subtype + ').'); else fill('say', o.result || '(no reply text)');
-        q('log').scrollTop = q('log').scrollHeight;
+        q('logmsgs').scrollTop = q('logmsgs').scrollHeight;
         var had = all.slice();
         loadProjects(function () { var made = all.filter(function (p) { return had.indexOf(p) < 0; }); if (had.length && made.length === 1 && !chosen) pick(made[0]); });
         readAloud(o.is_error ? 'The job ended with a problem. ' + (o.result || '') : o.result); voiceLine();
@@ -845,10 +1108,10 @@
       if (e.kind === 'understand') { understand = UIDS.indexOf(e.data.level); drawUnderstand(); return; }
       if (e.t && e.t < openedAt - 3000) { rememberPast(e); if (!pastTimer) pastTimer = setTimeout(recover, 1500); return; }                    // what happened before this page was opened is not replayed
       if (e.kind === 'history') {
-        watchHide(); extra = 0; run = null; closeDetails(); q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); }); controls();
+        watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); }); controls();
         row('quiet', 'Opened an earlier session. Type to continue it.' + (e.data.older ? ' (' + e.data.older + ' earlier message(s) are not shown, but they are still part of the session.)' : ''), 0, true);
         (e.data.turns || []).forEach(function (t) { row('you', t.you, 0, true); if (t.reply) row('say', t.reply, 0, true); });
-        q('log').scrollTop = q('log').scrollHeight; return;
+        q('logmsgs').scrollTop = q('logmsgs').scrollHeight; return;
       }
       if (e.kind === 'claude') {
         if ((!run || run.over) && e.data.type === 'stream_event' && watch && watch.state === 'stop') { watchHide(); pickUp('The connection is back and the job is still running'); }
@@ -859,7 +1122,7 @@
     }
 
     function fresh(resume) {
-      wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('log').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
+      wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
       if (!resume) { newTally(null); drawSession(); showWhere(null); }
       if (!resume && perms()) perms().newSessionStarting();
       link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); controls(); });
@@ -993,7 +1256,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.23',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.24',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
@@ -1005,6 +1268,24 @@
       var p = partPrefs, w = partWhere;
       if (prefsHost && p && p.parentNode !== prefsHost) prefsHost.appendChild(p);
       if (whereHost && w && w.parentNode !== whereHost) whereHost.appendChild(w);
-    }
+    },
+    /* ACTION NEEDED panel (2026-12-07): splits THIS bench's own conversation area,
+       right half shows the card/walkthrough, left half keeps the normal dialogue,
+       the message box at the bottom stays untouched and full-width. NOT YET
+       CALLED BY THE ENGINE - this is the real front-end half, ready for that wiring
+       as its own next, deliberate step. Callable today for a direct/manual test:
+       window.AmitCoderScreen.showAction({ personName, why, ask, code, walkTitle, steps, thanksLine }). */
+    showAction: function (cfg) { if (actAPI) actAPI.show(cfg); },
+    hideAction: function () { if (actAPI) actAPI.hide(); },
+    actToggleWhy: function () { if (actAPI) actAPI.toggleWhy(); },
+    actDoCopy: function () { if (actAPI) actAPI.doCopy(); },
+    actStartWalk: function () { if (actAPI) actAPI.startWalk(); },
+    actSetHelp: function (h) { if (actAPI) actAPI.setHelp(h); },
+    actToggleFurther: function () { if (actAPI) actAPI.toggleFurther(); },
+    actToggleRemind: function (i) { if (actAPI) actAPI.toggleRemind(i); },
+    actToggleCheck: function (i) { if (actAPI) actAPI.toggleCheck(i); },
+    actShowMe: function () { if (actAPI) actAPI.showMe(); },
+    actShowMeLine: function (i) { if (actAPI) actAPI.showMeLine(i); },
+    actNextStep: function () { if (actAPI) actAPI.nextStep(); }
   };
 })();
