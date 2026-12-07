@@ -1056,6 +1056,7 @@
       var f = function (x) { return (Math.round(x * 10) / 10).toString(); };
       var su = a.startup !== null && a.startup !== undefined ? 'Starting this session cost ' + f(a.startup) + '% of your ' + label + ' (your instruction files and memory load every time). ' : '';
       if (!a.n) return su.trim();
+      if (a.settling) return su + 'The forecast starts after the third message of a session. So far: ' + a.ds.map(f).join('%, ') + '% per message.';
       var costs = a.ds.slice(-4).map(f).join('%, ') + '%';
       var s = su + (a.early ? 'Early estimate: ' : '') + 'Your last ' + Math.min(4, a.n) + ' message' + (Math.min(4, a.n) === 1 ? '' : 's') + ' cost ' + costs + ' of your ' + label + ' (about ' + f(a.rate) + '% each).';
       if (a.accel) s += ' The last one jumped to ' + f(a.lastD) + '% from about ' + f(a.base) + '%: this bench is using a lot more per message now.';
@@ -1081,7 +1082,10 @@
     }
     function burnNow() {
       var f = curReading('five_hour'), w = curReading('seven_day'), now = Date.now();
-      return { five: f ? burnAnalyze('five', burnLog, f, now, S && S.id) : null, week: w ? burnAnalyze('week', burnLog, w, now, S && S.id) : null };
+      var r = { five: f ? burnAnalyze('five', burnLog, f, now, S && S.id) : null, week: w ? burnAnalyze('week', burnLog, w, now, S && S.id) : null };
+      /* the first three messages of a session only measure: nothing changes, nothing warns (Ryan, 2026-12-07) */
+      if (!S || S.jobs < 3) [r.five, r.week].forEach(function (a) { if (a) { a.level = 'ok'; a.heat = 0; a.settling = true; } });
+      return r;
     }
     /* HEAT-END */
     function gaugeFeed() {
@@ -1447,7 +1451,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.32',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.33',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
