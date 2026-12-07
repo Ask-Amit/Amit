@@ -156,7 +156,7 @@
     var h = document.createElement('h4'); h.textContent = 'Usage'; pop.appendChild(h);
     var c = value('ctx'), hv = value('h5'), wv = value('wk');
     var bt = c === null ? (benchNo === 1 ? 'nothing used in this bench yet' : 'this bench has no conversation yet')
-      : 'Every message re-reads about ' + fmt(D.bench.ctx) + ' of history before it does anything, and one message makes many requests. ' + fmt(D.bench.tokens) + ' tokens used so far' + (D.bench.share ? ' · about ' + Math.round(D.bench.share) + '% of the 5-hour limit' : '') + '. History heat ' + D.bench.heatHistory + '%' + (D.bench.heatPace ? ', pace heat ' + D.bench.heatPace + '%' : '') + '.' + (D.bench.paceText ? ' ' + D.bench.paceText : '');
+      : 'Every message re-reads about ' + fmt(D.bench.ctx) + ' of history before it does anything, and one message makes many requests. ' + fmt(D.bench.tokens) + ' tokens used so far' + (D.bench.share ? ' · about ' + Math.round(D.bench.share) + '% of the 5-hour limit' : '') + '. History heat ' + D.bench.heatHistory + '%' + (D.bench.heatPace ? ', pace heat ' + D.bench.heatPace + '%' : '') + (D.bench.heatCost ? ', cost-per-message heat ' + D.bench.heatCost + '%' : '') + '.' + (D.bench.paceText ? ' ' + D.bench.paceText : '');
     pop.appendChild(row(col(c), 'Bench ' + benchNo + ' (this one): ' + heatWord(c), bt));
     function win(k, label, v) {
       var w = D[k], t = v === null ? (w && w.past ? 'has reset, waiting for a new reading' : 'no reading yet') : v + '% used' + (w && w.resetsAt ? ' · ' + clock(w.resetsAt) : '') + paceNote(k);
@@ -177,7 +177,7 @@
   }
 
   window.AmitCoderGauge = {
-    version: '0.03',
+    version: '0.04',
     mount: function (navEl) {
       if (!navEl) return; ensure(); nav = navEl;
       var was = collapsed; collapsed = nav.classList.contains('collapsed');
