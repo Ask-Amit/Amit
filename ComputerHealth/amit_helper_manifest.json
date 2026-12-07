@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.13",
+    "helperVersion":  "3.14",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-07T20:29:01Z",
-    "notes":  "3.13: Amit Coder: a restart before the first message no longer makes the next message fail (an empty session is not continued).",
+    "generated":  "2026-12-07T21:14:04Z",
+    "notes":  "3.14: Amit Coder: Claude now reliably flags an action the person must do in another program, so the split-screen Action Needed panel opens.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "4f4ad20836d16c2cb83fd3d94beb673c20a747fecff6b759e0ce96aecbe4d93c",
-                      "bytes":  949061
+                      "sha256":  "191b48af35ca8e720e88b769045bc3b53d3c8ef956206599cca97e60b3a0d01a",
+                      "bytes":  949308
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "8b6ebbf3bc99e39c9b4d063a7a14682ee6e3e7ad73b951f26cd6e60fb7784238",
-                      "bytes":  66471
+                      "sha256":  "a4ed2a91cc699907817731660d62d01c1e6d8a991e3e72d5b66c2ee97717cb85",
+                      "bytes":  67704
                   },
                   {
                       "name":  "amit_coder_sessions.js",
