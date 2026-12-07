@@ -52,6 +52,9 @@
 .detail-head #cd-where-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cd-where.ask-name{color:#ffd36b}
 #cd .combo,#cd-where .combo{position:relative}
+#cd-where #cd-newvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+#cd-where #cd-newvis:hover{background:#e8c56a}
+#cd-where #cd-newvis:disabled{opacity:.45;cursor:default}
 #cd-drop{position:absolute;right:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
 #cd-drop div{padding:4px 10px;cursor:pointer}
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
@@ -980,11 +983,50 @@
     setInterval(drawMeter, 15000);
     /* the gauge in the page's side bar shows what the meter row used to show (Ryan, 2026-12-06) */
     var curModel = '', curMode = '';
+    /* ── BENCH HEAT (2026-12-07). The old ring showed history size against the 1,000,000-token window. That is not what drains the allowance: every request
+       re-reads the whole history, and one message makes dozens of requests. Measured on the real sessions of Dec 6 and 7: at 33% of the window a session had
+       already spent 3 to 4 million units, and the next hour cost about 8 million. So heat is on a much tighter scale, and it also reads the real 5-hour meter:
+         history heat = (history now - the size of a fresh session) / 200k   -> 0% fresh, 100% at about 300k
+         pace heat    = how fast the REAL 5-hour reading is rising; 100% when it will run out within 30 minutes and before it resets, 0% beyond 3 hours
+       The ring shows the higher of the two. Pace uses only live readings from this page, never saved ones, so another login cannot fool it. ── */
+    /* HEAT-BEGIN */
+    var HEAT_RANGE = 200000, paceSamples = [];
+    function heatBase(fresh) { return Math.min(150000, Math.max(60000, fresh || 105000)); }
+    function heatFromHistory(ctx, fresh) { return Math.max(0, Math.min(100, Math.round((ctx - heatBase(fresh)) / HEAT_RANGE * 100))); }
+    function paceAdd(w, now) {   /* w = the five_hour window of a rate-limit reading: {utilization 0..1, resetsAt seconds} */
+      if (!w || typeof w.utilization !== 'number' || !w.resetsAt) return;
+      if (paceSamples.length && paceSamples[paceSamples.length - 1].r !== w.resetsAt) paceSamples = [];
+      paceSamples.push({ t: now, u: w.utilization, r: w.resetsAt });
+      paceSamples = paceSamples.filter(function (s) { return now - s.t <= 45 * 60000; });
+    }
+    function paceNow(now) {      /* null = not enough readings yet; else {perHour (fraction), tteMin (null = not rising), toResetMin} */
+      var n = paceSamples.length; if (n < 2) return null;
+      var a = paceSamples[0], b = paceSamples[n - 1], spanMin = (b.t - a.t) / 60000;
+      if (spanMin < 3) return null;
+      var rate = (b.u - a.u) / (spanMin / 60), toReset = Math.max(0, (b.r * 1000 - now) / 60000);
+      if (rate <= 0.0005) return { perHour: 0, tteMin: null, toResetMin: toReset };
+      return { perHour: rate, tteMin: Math.max(0, (1 - b.u) / rate * 60), toResetMin: toReset };
+    }
+    function heatFromPace(p) {
+      if (!p || p.tteMin === null || p.tteMin >= p.toResetMin) return 0;
+      return Math.max(0, Math.min(100, Math.round((180 - p.tteMin) / 150 * 100)));
+    }
+    function paceWords(p) {
+      if (!p) return '';
+      if (p.tteMin === null) return 'Your 5-hour window is not rising right now.';
+      var per10 = Math.round(p.perHour / 6 * 100), m = Math.round(p.tteMin);
+      var when = m < 1 ? 'less than a minute' : m < 90 ? 'about ' + m + ' minutes' : 'about ' + (Math.round(m / 6) / 10) + ' hours';
+      return 'Your 5-hour window is rising about ' + (per10 < 1 ? 'under 1' : per10) + '% every 10 minutes' + (p.tteMin < p.toResetMin ? ', so it would be empty in ' + when + ' (it resets in ' + Math.round(p.toResetMin) + ' min).' : ', which it can keep up until it resets.');
+    }
+    /* HEAT-END */
     function gaugeFeed() {
       var G = window.AmitCoderGauge; if (!G) return;
       function win(key) { var w = meter && meter[key]; if (!w) return null; var reset = w.resetsAt * 1000; return reset < Date.now() ? { pct: null, resetsAt: reset, past: true } : { pct: Math.round(w.utilization * 100), resetsAt: reset }; }
       var bench = null;
-      if (S) { var pct = (S.win && S.jobs) ? Math.round(S.ctx / S.win * 100) : 0; bench = { pct: pct, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null }; }
+      if (S) {
+        var p = paceNow(Date.now()), hh = S.jobs ? heatFromHistory(S.ctx, fresh0) : 0, hp = heatFromPace(p);
+        bench = { pct: Math.max(hh, hp), heatHistory: hh, heatPace: hp, ctx: S.ctx || 0, tokens: S.tokens || 0, share: S.jobs ? share(S.units) : null, paceText: paceWords(p) };
+      }
       G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0, model: curModel, mode: curMode });
     }
 
@@ -1032,15 +1074,18 @@
       var warm = perJob * (0.1 * S.ctx + 5 * S.reply), next = cold ? warm + 1.9 * S.ctx : warm, used = share(S.units), np = share(next);
       line.textContent = 'This session: ' + fmt(S.tokens) + ' tokens' + (used === null ? '' : ', ' + pctText(used) + ' of the 5-hour limit') +
         '  ·  Next message: ' + (np === null ? fmt(S.ctx) + ' of history goes with it (a % appears once the meter has moved enough to learn from)' : pctText(np) + ' of the 5-hour limit (rough)') +
-        (S.win ? '  ·  Session ' + Math.round(S.ctx / S.win * 100) + '% full' : '');
+        '  ·  Bench heat ' + Math.max(heatFromHistory(S.ctx, fresh0), heatFromPace(paceNow(Date.now()))) + '%' + (paceNow(Date.now()) ? '  ·  ' + paceWords(paceNow(Date.now())) : '');
       var advice = '';
       if (fresh0 && S.ctx > fresh0 * 1.2) {
         var startCost = 2 * fresh0, saved = 0.1 * (S.ctx - fresh0), after = Math.ceil(startCost / saved);
         if (cold && 2 * S.ctx > startCost) advice = 'This session has been quiet over an hour, so continuing means saving its whole history again. Starting fresh is likely cheaper.';
         else if (after <= 10) advice = 'This session is getting heavy. A fresh one should pay for itself after about ' + after + ' requests (about ' + Math.max(1, Math.round(after / perJob)) + ' messages like yours).';
       }
-      if (S.win && S.ctx / S.win >= 0.7) advice = 'This session is nearly full and will soon be condensed. Save it and start a new one.';
-      tip.style.display = advice ? 'flex' : 'none'; tip.querySelector('span').textContent = advice;
+      var pn = paceNow(Date.now()), hh = heatFromHistory(S.ctx, fresh0), hp = heatFromPace(pn), hot = Math.max(hh, hp);
+      if (hot >= 100) advice = (hp >= hh && pn ? paceWords(pn) + ' ' : 'Every message now re-reads about ' + fmt(S.ctx) + ' of history before it does anything. ') + 'This is burning your allowance fast. Save and start a new session now.';
+      else if (hot >= 66) advice = 'This session is getting expensive' + (pn && hp >= hh ? ': ' + paceWords(pn) : ' (about ' + fmt(S.ctx) + ' of history is re-read with every request)') + ' Finish this piece, then save and start a new session.';
+      else if (S.win && S.ctx / S.win >= 0.7) advice = 'This session is nearly full and will soon be condensed. Save it and start a new one.';
+      tip.style.display = advice ? 'flex' : 'none'; tip.querySelector('span').textContent = advice; tip.style.color = hot >= 100 ? '#ff8a7a' : '';
       gaugeFeed();
     }
     setInterval(drawSession, 30000);
@@ -1054,6 +1099,7 @@
       else if (o.type === 'stream_event' || o.type === 'user' || o.type === 'system') watchStep('');
       if (o.type === 'rate_limit_event') {
         var w = o.rate_limit_info && o.rate_limit_info.unifiedWindows;
+        if (w && w.five_hour && Date.now() - t < 120000) paceAdd(w.five_hour, Date.now());   // live readings only, never replayed old ones
         if (w && t >= meterAt) { for (var k in w) if (w[k] && typeof w[k].utilization === 'number') meter[k] = w[k]; meterAt = t; store('amit_coder_meter', { meter: meter, at: t }); drawMeter(); }
         return;
       }
@@ -1301,7 +1347,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.27',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.28',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

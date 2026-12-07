@@ -1,4 +1,5 @@
-/* amit_coder_gauge.js v0.02 (2026-12-06): the dial now sits in a framed box with the model above it and the permission mode below it (moved off the bench). set() also takes model and mode.
+/* amit_coder_gauge.js v0.03 (2026-12-07): the inner ring is BENCH HEAT, not window fullness. bench = {pct (heat), heatHistory, heatPace, ctx, tokens, share, paceText}. Heat is measured against how fast a bench really spends the 5-hour allowance: 100% at about 300k of history, or when the real 5-hour reading will run out before it resets.
+   Was v0.02 (2026-12-06): the dial now sits in a framed box with the model above it and the permission mode below it (moved off the bench). set() also takes model and mode.
    Was v0.01 (2026-12-06, Ryan's approved preview "Workshop usage gauge, names on the ring").
    The usage gauge in the bottom-left corner of Amit's Workshop: three rings drawn locally in SVG (no outside library, no network).
    Outer ring = the weekly limit, middle ring = the 5-hour limit, inner ring = how full the open bench's memory is. Each ring starts at the top and fills clockwise,
@@ -17,11 +18,12 @@
   var NOCOL = 'hsl(210,12%,42%)';
   function hue(p) { p = Math.max(0, Math.min(100, p)); for (var i = 1; i < HUE.length; i++) if (p <= HUE[i][0]) { var a = HUE[i - 1], b = HUE[i]; return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); } return HUE[HUE.length - 1][1]; }
   function col(p) { return p === null ? NOCOL : 'hsl(' + hue(p).toFixed(1) + ',88%,57%)'; }
+  function heatWord(p) { return p === null ? 'no reading' : p < 33 ? 'cool' : p < 66 ? 'warming up' : p < 85 ? 'hot' : 'burning'; }
   function word(p) { return p === null ? 'no reading' : p < 33 ? 'fresh' : p < 66 ? 'halfway' : p < 85 ? 'getting full' : 'nearly out'; }
   var RING = [
     { k: 'wk', r: 87, w: 13, name: 'WEEK', s: 'W' },
     { k: 'h5', r: 69, w: 13, name: '5-HOUR', s: '5' },
-    { k: 'ctx', r: 51, w: 13, name: 'BENCH', s: 'B' }
+    { k: 'ctx', r: 51, w: 13, name: 'BENCH HEAT', s: 'B' }
   ];
   var D = { h5: null, wk: null, bench: null, readAt: 0, model: '', mode: '' }, benchNo = 1, collapsed = false, host = null, svg = null, pop = null, open = false, nav = null, obs = null, elModel = null, elMode = null;
 
@@ -132,10 +134,10 @@
   function advice() {
     var c = value('ctx'), h = value('h5'), w = value('wk');
     function at(k) { return D[k] && D[k].resetsAt ? ' It ' + clock(D[k].resetsAt) + '.' : ''; }
-    if (c !== null && c >= 85) return [95, 'This bench is nearly full. Save and wrap up, then start a new bench.'];
+    if (c !== null && c >= 85) return [95, 'This bench is burning your allowance fast. Save and wrap up, then start a new session now.'];
     if (h !== null && h >= 85) return [95, 'The 5-hour limit is nearly used.' + at('h5') + ' Light work only until then.'];
     if (w !== null && w >= 85) return [95, 'The weekly limit is nearly used.' + at('wk')];
-    if (c !== null && c >= 66) return [72, 'This bench is getting full. Finish this piece, then wrap up and open a new bench.'];
+    if (c !== null && c >= 66) return [72, 'This bench is getting expensive. Finish this piece, then wrap up and start a new session.'];
     if (h !== null && h >= 66) return [72, 'The 5-hour limit is getting full.' + at('h5') + ' Plan the rest of the work around that.'];
     if (w !== null && w >= 66) return [72, 'The weekly limit is getting full.' + at('wk') + ' Spread the rest of the week out.'];
     if ((c !== null && c >= 33) || (h !== null && h >= 33) || (w !== null && w >= 33)) return [45, 'Halfway on at least one. Nothing to do yet.'];
@@ -154,8 +156,8 @@
     var h = document.createElement('h4'); h.textContent = 'Usage'; pop.appendChild(h);
     var c = value('ctx'), hv = value('h5'), wv = value('wk');
     var bt = c === null ? (benchNo === 1 ? 'nothing used in this bench yet' : 'this bench has no conversation yet')
-      : fmt(D.bench.tokens) + ' tokens · ' + c + '% of this bench’s memory used' + (D.bench.share ? ' · about ' + Math.round(D.bench.share) + '% of the 5-hour limit' : '');
-    pop.appendChild(row(col(c), 'Bench ' + benchNo + ' (this one): ' + word(c), bt));
+      : 'Every message re-reads about ' + fmt(D.bench.ctx) + ' of history before it does anything, and one message makes many requests. ' + fmt(D.bench.tokens) + ' tokens used so far' + (D.bench.share ? ' · about ' + Math.round(D.bench.share) + '% of the 5-hour limit' : '') + '. History heat ' + D.bench.heatHistory + '%' + (D.bench.heatPace ? ', pace heat ' + D.bench.heatPace + '%' : '') + '.' + (D.bench.paceText ? ' ' + D.bench.paceText : '');
+    pop.appendChild(row(col(c), 'Bench ' + benchNo + ' (this one): ' + heatWord(c), bt));
     function win(k, label, v) {
       var w = D[k], t = v === null ? (w && w.past ? 'has reset, waiting for a new reading' : 'no reading yet') : v + '% used' + (w && w.resetsAt ? ' · ' + clock(w.resetsAt) : '') + paceNote(k);
       pop.appendChild(row(col(v), label + ': ' + word(v), t));
@@ -175,7 +177,7 @@
   }
 
   window.AmitCoderGauge = {
-    version: '0.02',
+    version: '0.03',
     mount: function (navEl) {
       if (!navEl) return; ensure(); nav = navEl;
       var was = collapsed; collapsed = nav.classList.contains('collapsed');
