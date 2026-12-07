@@ -1024,8 +1024,9 @@
        whether the person's own rhythm would still reach the reset. Weekly gets the same treatment. ── */
     function burnAnalyze(key, log, cur, now, sid) {
       /* key 'five' or 'week'; log = [{t, five:{r,d}, week:{r,d}}]; cur = {u: 0..1 used, r: reset seconds}; d = percentage points. null = not enough measured messages yet */
-      var mine = log.filter(function (e) { return e[key] && e[key].r === cur.r && e.s === sid && !e.first; });   /* this window, THIS session only, and not its first message (the one-time start-up cost) */
-      if (mine.length < 2) return null;
+      var all = log.filter(function (e) { return e[key] && e[key].r === cur.r && e.s === sid; }), startup = all.length && all[0].first ? all[0][key].d : null;
+      var mine = all.filter(function (e) { return !e.first; });   /* this window, THIS session only, and not its first message (the one-time start-up cost) */
+      if (mine.length < 1) return startup === null ? null : { key: key, n: 0, startup: startup, ds: [], level: 'ok', heat: 0, ratio: 0, rate: 0, early: true };
       var last = mine.slice(-6), n = last.length, ds = last.map(function (e) { return e[key].d; });
       var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
       var avg6 = sum(ds) / n, avg2 = sum(ds.slice(-2)) / Math.min(2, n), lastD = ds[n - 1];
@@ -1033,7 +1034,7 @@
       var minJump = key === 'week' ? 0.2 : 1;
       var accel = before.length >= 2 && lastD >= 2 * base && lastD - base >= minJump;
       var rate = Math.max(avg6, avg2), left = Math.max(0, 100 - cur.u * 100), toResetMin = Math.max(0, (cur.r * 1000 - now) / 60000);
-      var res = { key: key, n: n, ds: ds, lastD: lastD, base: base, rate: rate, left: left, toResetMin: toResetMin, accel: accel, msgsLeft: null, ratio: 0, level: 'ok', heat: 0 };
+      var res = { key: key, n: n, startup: startup, early: n < 3, ds: ds, lastD: lastD, base: base, rate: rate, left: left, toResetMin: toResetMin, accel: accel, msgsLeft: null, ratio: 0, level: 'ok', heat: 0 };
       if (rate < 0.05) return res;                                   /* under about 0.05 points a message: nothing to project */
       res.msgsLeft = left / rate;
       var gaps = []; for (var i = 1; i < mine.length; i++) gaps.push((mine[i].t - mine[i - 1].t) / 60000);
@@ -1046,13 +1047,16 @@
       res.minutesLeft = res.msgsLeft * gap;
       res.heat = Math.min(100, Math.round(res.ratio * 100)); if (accel) res.heat = Math.max(res.heat, 75);
       res.level = (res.ratio >= 1 && n >= 3 && (res.msgsLeft <= 10 || res.ratio >= 1.5)) || res.msgsLeft < 2 ? 'stop' : (res.ratio >= 0.7 || res.ratio >= 1 || accel) ? 'warn' : 'ok';
-      if (n < 3) { res.level = 'ok'; res.heat = Math.min(res.heat, 40); }                /* two messages are not a trend: no warning until three */
+      if (n < 3) { if (res.level === 'stop') res.level = 'warn'; res.heat = Math.min(res.heat, 70); }   /* an early estimate may warn, but the stop pop-up waits for three measured messages */
       return res;
     }
     function burnWords(a, label, resetLabel) {
       if (!a) return '';
-      var f = function (x) { return (Math.round(x * 10) / 10).toString(); }, costs = a.ds.slice(-4).map(f).join('%, ') + '%';
-      var s = 'Your last ' + Math.min(4, a.n) + ' messages cost ' + costs + ' of your ' + label + ' (about ' + f(a.rate) + '% each).';
+      var f = function (x) { return (Math.round(x * 10) / 10).toString(); };
+      var su = a.startup !== null && a.startup !== undefined ? 'Starting this session cost ' + f(a.startup) + '% of your ' + label + ' (your instruction files and memory load every time). ' : '';
+      if (!a.n) return su.trim();
+      var costs = a.ds.slice(-4).map(f).join('%, ') + '%';
+      var s = su + (a.early ? 'Early estimate: ' : '') + 'Your last ' + Math.min(4, a.n) + ' message' + (Math.min(4, a.n) === 1 ? '' : 's') + ' cost ' + costs + ' of your ' + label + ' (about ' + f(a.rate) + '% each).';
       if (a.accel) s += ' The last one jumped to ' + f(a.lastD) + '% from about ' + f(a.base) + '%: this bench is using a lot more per message now.';
       if (a.msgsLeft !== null) {
         var m = Math.floor(a.msgsLeft);
@@ -1152,6 +1156,13 @@
       stay.onclick = function () { burnQuiet[hit.key] = burnLog.length + 5; ov.remove(); };
       row.append(go, stay); box.append(h, p, p2, row); ov.appendChild(box); document.body.appendChild(ov);
     }
+    /* what the last message (or the start of this session) really cost, from the readings before and after it */
+    function lastCostText() {
+      var mine = burnLog.filter(function (e) { return e.s === S.id; }); if (!mine.length) return '';
+      var e = mine[mine.length - 1], f = function (x) { return (Math.round(x * 10) / 10).toString(); }, bits = [];
+      if (e.five) bits.push(f(e.five.d) + '% of your 5-hour window'); if (e.week) bits.push(f(e.week.d) + '% of your week');
+      return bits.length ? '  ·  ' + (e.first ? 'Starting this session cost ' : 'Last message cost ') + bits.join(', ') : '';
+    }
     function drawSession() {
       var line = q('sess'), tip = q('tip');
       if (!S.jobs) { line.textContent = 'This session: nothing used yet'; tip.style.display = 'none'; return; }
@@ -1159,7 +1170,7 @@
       var warm = perJob * (0.1 * S.ctx + 5 * S.reply), next = cold ? warm + 1.9 * S.ctx : warm, used = share(S.units), np = share(next);
       line.textContent = 'This session: ' + fmt(S.tokens) + ' tokens' + (used === null ? '' : ', ' + pctText(used) + ' of the 5-hour limit') +
         '  ·  Next message: ' + (np === null ? fmt(S.ctx) + ' of history goes with it (a % appears once the meter has moved enough to learn from)' : pctText(np) + ' of the 5-hour limit (rough)') +
-        '  ·  Bench heat ' + Math.max(heatFromHistory(S.ctx, fresh0), heatFromPace(paceNow(Date.now()))) + '%' + (paceNow(Date.now()) ? '  ·  ' + paceWords(paceNow(Date.now())) : '');
+        lastCostText() + '  ·  Bench heat ' + Math.max(heatFromHistory(S.ctx, fresh0), heatFromPace(paceNow(Date.now()))) + '%' + (paceNow(Date.now()) ? '  ·  ' + paceWords(paceNow(Date.now())) : '');
       var advice = '';
       if (fresh0 && S.ctx > fresh0 * 1.2) {
         var startCost = 2 * fresh0, saved = 0.1 * (S.ctx - fresh0), after = Math.ceil(startCost / saved);
@@ -1435,7 +1446,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.30',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.31',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
