@@ -1,4 +1,5 @@
-/* amit_coder_gauge.js v0.03 (2026-12-07): the inner ring is BENCH HEAT, not window fullness. bench = {pct (heat), heatHistory, heatPace, ctx, tokens, share, paceText}. Heat is measured against how fast a bench really spends the 5-hour allowance: 100% at about 300k of history, or when the real 5-hour reading will run out before it resets.
+/* amit_coder_gauge.js v0.06 (2026-12-07, Ryan): the gauge can sit as a small icon at the bottom of the RIGHT rail of any Amit page (first the Hub). AmitCoderGauge.mount(nav, {small:true, side:'left'}): small = the 50px ring (same as the Workshop's collapsed side bar) with no model/mode lines; side:'left' = the details panel opens to the left of the icon.
+   Was v0.03 (2026-12-07): the inner ring is BENCH HEAT, not window fullness. bench = {pct (heat), heatHistory, heatPace, ctx, tokens, share, paceText}. Heat is measured against how fast a bench really spends the 5-hour allowance: 100% at about 300k of history, or when the real 5-hour reading will run out before it resets.
    Was v0.02 (2026-12-06): the dial now sits in a framed box with the model above it and the permission mode below it (moved off the bench). set() also takes model and mode.
    Was v0.01 (2026-12-06, Ryan's approved preview "Workshop usage gauge, names on the ring").
    The usage gauge in the bottom-left corner of Amit's Workshop: three rings drawn locally in SVG (no outside library, no network).
@@ -25,7 +26,7 @@
     { k: 'h5', r: 69, w: 13, name: '5-HOUR', s: '5' },
     { k: 'ctx', r: 51, w: 13, name: 'BENCH HEAT', s: 'B' }
   ];
-  var D = { h5: null, wk: null, bench: null, readAt: 0, model: '', mode: '' }, benchNo = 1, collapsed = false, host = null, svg = null, pop = null, open = false, nav = null, obs = null, elModel = null, elMode = null;
+  var D = { h5: null, wk: null, bench: null, readAt: 0, model: '', mode: '' }, benchNo = 1, collapsed = false, small = false, side = 'right', host = null, svg = null, pop = null, open = false, nav = null, obs = null, elModel = null, elMode = null;
 
   var CSS = `
 #amit-gauge{margin-top:auto;padding:10px 0 2px;display:flex;justify-content:center;flex:none}
@@ -35,6 +36,7 @@
 #amit-gauge .gline{width:100%;text-align:center;font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #amit-gauge .gline small{display:block;opacity:.6;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
 #amit-gauge .gline b{font-weight:600}
+#amit-gauge.small{margin-left:-10px;margin-right:-10px}
 #amit-gauge.narrow .gline{display:none}
 #amit-gauge.narrow .gbox{border-color:transparent;padding:0;background:none}
 #amit-gauge svg{display:block;overflow:visible}
@@ -77,8 +79,8 @@
     if (!host) return;
     host.textContent = '';
     var btn = document.createElement('button'); btn.className = 'gbtn'; btn.type = 'button'; btn.title = 'Usage: click for the details'; btn.setAttribute('aria-label', 'Usage gauge: click for the details');
-    host.className = collapsed ? 'narrow' : '';
-    var sz = collapsed ? 50 : 172;
+    host.className = (collapsed ? 'narrow' : '') + (small ? ' small' : '');
+    var sz = collapsed ? 50 : 172;   // small (right rail) is the same 50 as the Workshop's collapsed side bar
     svg = el('svg', { viewBox: '0 0 190 190', width: sz, height: sz, role: 'img' });
     var defs = el('defs', {}); svg.appendChild(defs);
     RING.forEach(function (R) {
@@ -166,7 +168,9 @@
     var a = advice(), dv = document.createElement('div'); dv.className = 'do'; dv.textContent = a[1]; dv.style.borderColor = a[0] === null ? 'rgba(255,255,255,.3)' : col(a[0]); dv.style.color = a[0] === null ? 'inherit' : col(a[0]); pop.appendChild(dv);
     if (D.readAt) { var mins = Math.floor((Date.now() - D.readAt) / 60000), ag = document.createElement('div'); ag.className = 'age'; ag.textContent = 'These readings were taken ' + (mins < 1 ? 'just now' : mins < 90 ? mins + ' min ago' : mins < 2880 ? Math.round(mins / 60) + ' hours ago' : Math.round(mins / 1440) + ' days ago') + ' and update when Amit next replies.'; pop.appendChild(ag); }
     var r = host.getBoundingClientRect();
-    pop.style.left = Math.min(window.innerWidth - 352, r.right + 10) + 'px'; pop.style.bottom = Math.max(8, window.innerHeight - r.bottom) + 'px';
+    if (side === 'left') { pop.style.left = 'auto'; pop.style.right = Math.max(8, window.innerWidth - r.left + 10) + 'px'; }
+    else { pop.style.right = 'auto'; pop.style.left = Math.min(window.innerWidth - 352, r.right + 10) + 'px'; }
+    pop.style.bottom = Math.max(8, window.innerHeight - r.bottom) + 'px';
     pop.classList.add('show');
   }
 
@@ -177,13 +181,13 @@
   }
 
   window.AmitCoderGauge = {
-    version: '0.04',
-    mount: function (navEl) {
-      if (!navEl) return; ensure(); nav = navEl;
-      var was = collapsed; collapsed = nav.classList.contains('collapsed');
+    version: '0.06',
+    mount: function (navEl, opts) {
+      if (!navEl) return; ensure(); nav = navEl; opts = opts || {}; small = !!opts.small; side = opts.side === 'left' ? 'left' : 'right';
+      var was = collapsed; collapsed = small || nav.classList.contains('collapsed');
       if (host.parentNode !== nav) nav.appendChild(host);
       if (!svg || was !== collapsed) build();
-      if (!obs && window.MutationObserver) { obs = new MutationObserver(function () { var c = nav.classList.contains('collapsed'); if (c !== collapsed) { collapsed = c; build(); } }); obs.observe(nav, { attributes: true, attributeFilter: ['class'] }); }
+      if (!obs && window.MutationObserver) { obs = new MutationObserver(function () { var c = small || nav.classList.contains('collapsed'); if (c !== collapsed) { collapsed = c; build(); } }); obs.observe(nav, { attributes: true, attributeFilter: ['class'] }); }
     },
     set: function (d) { d = d || {}; D = { h5: d.h5 || null, wk: d.wk || null, bench: d.bench || null, readAt: d.readAt || 0, model: d.model || '', mode: d.mode || '' }; paint(); },
     bench: function (n) { benchNo = n || 1; paint(); }

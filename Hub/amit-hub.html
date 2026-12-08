@@ -17,6 +17,7 @@
 <script src="../amit_chat.js?v=0.32"></script>
 <script src="../amit_data_tools.js?v=1.01"></script>
 <script src="../amit_ch_sync.js?v=1.04"></script>
+<script src="../AmitCoder/amit_coder_gauge.js?v=0.06"></script>
 <script src="../amit_button_build.js?v=0.2"></script>
 <script src="../amit_script_buttons.js?v=1.9"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -1405,7 +1406,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.43</div>
+      <div class="page-version" id="hubVersionBadge">v9.44</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -14489,7 +14490,25 @@ function hubRailSyncClick(){ if(currentUser){ if(confirm('Signed in as '+current
   initPageTooltips('rightRail','left');
   _hubRailSync();_hubRailDemo();
   hubSetContext((typeof curPanel!=='undefined'&&curPanel)||'home');
+  _hubRailGauge(rail);
 })();
+
+// The usage gauge (v9.44, 2026-12-07, Ryan): the same three rings as the Workshop (week, 5-hour, bench heat), a small icon at the very bottom of the right rail.
+// The Workshop saves its readings (localStorage amit_gauge_snapshot, same browser and site); this reads them, and updates when the Workshop saves a new one.
+function _hubRailGauge(rail){
+  if(!window.AmitCoderGauge||!rail)return;
+  AmitCoderGauge.mount(rail,{small:true,side:'left'});
+  function fresh(w){ if(!w)return null; if(w.resetsAt&&w.resetsAt<Date.now())return {pct:null,resetsAt:w.resetsAt,past:true}; return w; }
+  function feed(){
+    let s=null; try{ s=JSON.parse(localStorage.getItem('amit_gauge_snapshot')||'null'); }catch(e){}
+    if(!s){ AmitCoderGauge.set(null); return; }
+    // the bench heat belongs to the Workshop's open bench: shown only while that reading is under two hours old
+    AmitCoderGauge.set({h5:fresh(s.h5),wk:fresh(s.wk),bench:(Date.now()-s.at<7200000)?s.bench:null,readAt:s.readAt||0});
+  }
+  feed();
+  window.addEventListener('storage',e=>{ if(e.key==='amit_gauge_snapshot')feed(); });
+  setInterval(feed,60000);
+}
 
 // AmitChat: the chat icon in the right rail shows for signed-in people (or in preview with ?chatpreview=1).
 // A made-up unread count is shown only in preview, never to a real visitor.
