@@ -1406,7 +1406,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.44</div>
+      <div class="page-version" id="hubVersionBadge">v9.45</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -14500,13 +14500,16 @@ function _hubRailGauge(rail){
   AmitCoderGauge.mount(rail,{small:true,side:'left'});
   function fresh(w){ if(!w)return null; if(w.resetsAt&&w.resetsAt<Date.now())return {pct:null,resetsAt:w.resetsAt,past:true}; return w; }
   function feed(){
-    let s=null; try{ s=JSON.parse(localStorage.getItem('amit_gauge_snapshot')||'null'); }catch(e){}
-    if(!s){ AmitCoderGauge.set(null); return; }
+    let s=null,m=null; try{ s=JSON.parse(localStorage.getItem('amit_gauge_snapshot')||'null'); }catch(e){} try{ m=JSON.parse(localStorage.getItem('amit_coder_meter')||'null'); }catch(e){}
+    // the 5-hour and week readings come from the Workshop's own saved meter (it has always saved it); the bench heat from the newer snapshot
+    function win(k){ const w=m&&m.meter&&m.meter[k]; if(!w||typeof w.utilization!=='number')return null; return fresh({pct:Math.round(w.utilization*100),resetsAt:w.resetsAt*1000}); }
     // the bench heat belongs to the Workshop's open bench: shown only while that reading is under two hours old
-    AmitCoderGauge.set({h5:fresh(s.h5),wk:fresh(s.wk),bench:(Date.now()-s.at<7200000)?s.bench:null,readAt:s.readAt||0});
+    const bench=(s&&Date.now()-s.at<7200000)?s.bench:null;
+    if(!m&&!s){ AmitCoderGauge.set(null); return; }
+    AmitCoderGauge.set({h5:win('five_hour')||(s&&fresh(s.h5)),wk:win('seven_day')||(s&&fresh(s.wk)),bench:bench,readAt:(m&&m.at)||(s&&s.readAt)||0});
   }
   feed();
-  window.addEventListener('storage',e=>{ if(e.key==='amit_gauge_snapshot')feed(); });
+  window.addEventListener('storage',e=>{ if(e.key==='amit_gauge_snapshot'||e.key==='amit_coder_meter')feed(); });
   setInterval(feed,60000);
 }
 
