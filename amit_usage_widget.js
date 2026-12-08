@@ -1,4 +1,5 @@
-/* amit_usage_widget.js v1.00 (2026-12-07, Ryan): THE usage ring, one file for every Amit page. Put <script src="../amit_usage_widget.js"></script> (path to match the page's depth) on any page that has the right rail.
+/* amit_usage_widget.js v1.01 (2026-12-07, Ryan): when the right menu is EXPANDED (double-click it) the widget shows the Workshop's expanded view: the big ring in its framed box with the Model line above and the Permission mode line below (the Helper saves both with the readings). Small when the menu is narrow.
+   Was v1.00 (2026-12-07, Ryan): THE usage ring, one file for every Amit page. Put <script src="../amit_usage_widget.js"></script> (path to match the page's depth) on any page that has the right rail.
    It finds the right rail by itself and sits at the very bottom of it as a small ring (week, 5-hour, bench heat). Click it for the exact figures, the reset times and one line of advice.
    WHERE THE NUMBERS COME FROM: the Amit Helper on this computer (GET http://localhost:8710/api/usage). The Helper saves the person's own 5-hour and weekly readings the moment Claude Code reports them.
    This file does not read any other page's storage and does not run on a timer. It asks the Helper only (1) when the page loads, (2) after a Claude-powered button finishes (AmitUsage.refresh(), or the page fires the event 'amit-claude-used'; calls to the Helper's Claude routes are also noticed),
@@ -17,9 +18,12 @@
   function heatWord(p) { return p === null ? 'no reading' : p < 33 ? 'cool' : p < 66 ? 'warming up' : p < 85 ? 'hot' : 'burning'; }
   function word(p) { return p === null ? 'no reading' : p < 33 ? 'fresh' : p < 66 ? 'halfway' : p < 85 ? 'getting full' : 'nearly out'; }
   var RING = [{ k: 'wk', r: 87, w: 13, name: 'WEEK', s: 'W' }, { k: 'h5', r: 69, w: 13, name: '5-HOUR', s: '5' }, { k: 'ctx', r: 51, w: 13, name: 'BENCH HEAT', s: 'B' }];
-  var D = { h5: null, wk: null, bench: null, readAt: 0 }, helper = 'unknown', stamp = '', host = null, svg = null, pop = null, open = false, rail = null, side = 'left', busy = false, lastAsk = 0, timer = null;
+  var elModel = null, elMode = null;
+  var D = { h5: null, wk: null, bench: null, readAt: 0, model: '', mode: '' }, big = false, helper = 'unknown', stamp = '', host = null, svg = null, pop = null, open = false, rail = null, side = 'left', busy = false, lastAsk = 0, timer = null;
 
-  var CSS = '#aug{margin-top:auto;padding:10px 0 2px;display:flex;justify-content:center;flex:none}' +
+  var CSS = '#aug{margin-top:auto;padding:10px 0 2px;display:flex;justify-content:center;flex:none;color:var(--amit-text,var(--text,#f0e8d0))}' +
+    '#aug .gbox{border:1.5px solid rgba(201,168,76,.55);border-radius:12px;padding:7px 6px 8px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;align-items:center;gap:4px;max-width:100%;box-sizing:border-box}' +
+    '#aug .gline{width:100%;text-align:center;font:12px/1.25 Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#aug .gline small{display:block;opacity:.6;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}#aug .gline b{font-weight:600}' +
     '#aug .gbtn{background:none;border:0;padding:3px;border-radius:10px;cursor:pointer;color:inherit;font:inherit;line-height:0}' +
     '#aug .gbtn:hover{background:rgba(201,168,76,.12)}#aug svg{display:block;overflow:visible}' +
     '#aug .track{fill:none;stroke:rgba(255,255,255,.09)}#aug .arc{fill:none}#aug .tick{stroke:rgba(0,0,0,.35);stroke-width:1.2}#aug .pace{stroke:#fff;stroke-width:2.4;stroke-linecap:round}' +
@@ -41,7 +45,7 @@
   function build() {
     if (!host) return; host.textContent = '';
     var btn = document.createElement('button'); btn.className = 'gbtn'; btn.type = 'button'; btn.title = 'Claude usage: click for the details'; btn.setAttribute('aria-label', 'Claude usage: click for the details');
-    var room = rail ? rail.clientWidth : 64, sz = Math.max(36, Math.min(SIZE, room - 8));
+    var room = rail ? rail.clientWidth : 64, sz = big ? 172 : Math.max(36, Math.min(SIZE, room - 8));
     svg = el('svg', { viewBox: '0 0 190 190', width: sz, height: sz, role: 'img' });
     var defs = el('defs', {}); svg.appendChild(defs);
     RING.forEach(function (R) {
@@ -59,15 +63,17 @@
       svg.appendChild(g);
     });
     svg.appendChild(el('text', { x: C0, y: C0 + 13, 'class': 'mid', id: 'aug_mid' }));
-    btn.appendChild(svg); host.appendChild(btn);
+    btn.appendChild(svg);
+    if (big) { var box = document.createElement('div'); box.className = 'gbox'; elModel = document.createElement('div'); elModel.className = 'gline'; elMode = document.createElement('div'); elMode.className = 'gline'; box.append(elModel, btn, elMode); host.appendChild(box); } else { elModel = elMode = null; host.appendChild(btn); }
     btn.onclick = function (e) { e.stopPropagation(); open = !open; if (open) ask(true); paintPop(); };
     paint();
   }
 
+  function line(e, label, val) { if (!e) return; var sm = document.createElement('small'), b = document.createElement('b'); sm.textContent = label; b.textContent = val || 'after your first message'; e.textContent = ''; e.title = label + ': ' + b.textContent; e.append(sm, b); }
   function paint() {
-    if (!svg) return; var worst = 0, any = false;
+    if (!svg) return; var worst = 0, any = false; line(elModel, 'Model', D.model); line(elMode, 'Permission mode', D.mode);
     RING.forEach(function (R) {
-      var p = value(R.k), c = col(p), a = svg.querySelector('#aug_a_' + R.k), d = p === null ? '' : arcPath(R.r, p), label = R.s;
+      var p = value(R.k), c = col(p), a = svg.querySelector('#aug_a_' + R.k), d = p === null ? '' : arcPath(R.r, p), label = big ? R.name + ' ' + (p === null ? '--' : p + '%') : R.s;
       a.setAttribute('d', d); a.setAttribute('stroke', c); svg.querySelector('#aug_mkp_' + R.k).setAttribute('d', d);
       svg.querySelector('#aug_tl_' + R.k).textContent = label; svg.querySelector('#aug_td_' + R.k).textContent = label;
       svg.querySelector('#aug_g_' + R.k).setAttribute('class', p !== null && p >= 85 ? 'hot' : p !== null && p >= 75 ? 'warn' : '');
@@ -121,7 +127,7 @@
     var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 3000);
     fetch(base() + '/api/usage' + (stamp && !force ? '?since=' + encodeURIComponent(stamp) : ''), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.json(); })
-      .then(function (j) { helper = 'up'; if (j && j.stamp) stamp = j.stamp; if (j && !j.same) { var m = j.meter || {}; D.h5 = win(m.five_hour); D.wk = win(m.seven_day); D.readAt = j.at || 0; } paint(); })
+      .then(function (j) { helper = 'up'; if (j && j.stamp) stamp = j.stamp; if (j && !j.same) { var m = j.meter || {}; D.h5 = win(m.five_hour); D.wk = win(m.seven_day); D.readAt = j.at || 0; D.model = j.model || ''; D.mode = j.mode || ''; } paint(); })
       .catch(function () { helper = 'down'; paint(); })
       .then(function () { clearTimeout(to); busy = false; });
   }
@@ -147,7 +153,8 @@
   }
   function mount(r) {
     ensure(); rail = r; var cs = getComputedStyle(r), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
-    host.style.marginLeft = -pl + 'px'; host.style.marginRight = -pr + 'px';
+    big = r.classList.contains('expanded'); host.style.marginLeft = big ? '0' : -pl + 'px'; host.style.marginRight = big ? '0' : -pr + 'px'; host.style.alignSelf = big ? 'center' : '';
+    if (window.MutationObserver && !r.__augObs) { r.__augObs = new MutationObserver(function () { var b = r.classList.contains('expanded'); if (b !== big) { big = b; host.style.marginLeft = big ? '0' : -pl + 'px'; host.style.marginRight = big ? '0' : -pr + 'px'; build(); } }); r.__augObs.observe(r, { attributes: true, attributeFilter: ['class'] }); }
     var b = r.getBoundingClientRect(); side = (b.left + b.width / 2) > window.innerWidth / 2 ? 'left' : 'right';
     r.appendChild(host); build(); ask(true);
   }
@@ -161,7 +168,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   window.AmitUsage = {
-    version: '1.00',
+    version: '1.01',
     refresh: function () { ask(true); },
     set: function (d) { d = d || {}; D.bench = d.bench || null; paint(); }
   };

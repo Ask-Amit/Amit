@@ -1,4 +1,4 @@
-// amit_coder_engine.js v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
+// amit_coder_engine.js v0.20 (2026-12-07, Ryan): also saves the session's model and permission mode with the readings (the big usage ring shows them). Was v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
 // Was v0.17 (2026-12-07): a session with no finished message is no longer recorded as the last conversation, and "No conversation found" makes the engine forget it, so a restart before the first message cannot make the next message fail.
 // Was v0.16 (2026-12-07): the system prompt (ACTION_TEXT) tells Claude to end a reply with one fenced amit-action block when the person must act in another program; the page turns it into the Action Needed panel.
 // Was v0.15 (2026-12-06): the 'press' command also passes 'sessions' (open the earlier-sessions list) and 'resume' (resume the last session) to the page.
@@ -486,16 +486,23 @@ function closeOthers(why) {
 }
 // The usage widget (Ryan, 2026-12-07): the person's own 5-hour and weekly readings, saved the moment Claude Code reports them (no timer, no polling), so every Amit page can show them.
 // Saved in %LOCALAPPDATA%\AmitComputerHealth\usage_current.json; the bridge serves it at /api/usage. Only the two percentages and their reset times; nothing about the conversation.
-function recordUsage(m) {
+function saveUsage(patch) {
   try {
-    const w = m.rate_limit_info && m.rate_limit_info.unifiedWindows; if (!w) return;
     const dir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'AmitComputerHealth'), file = path.join(dir, 'usage_current.json');
     let cur = {}; try { cur = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch (e) {}
-    const meter = cur.meter && typeof cur.meter === 'object' ? cur.meter : {};
-    for (const k of ['five_hour', 'seven_day']) if (w[k] && typeof w[k].utilization === 'number' && typeof w[k].resetsAt === 'number') meter[k] = { utilization: w[k].utilization, resetsAt: w[k].resetsAt };
+    const out = Object.assign({ meter: {} }, cur, patch(cur), { at: Date.now() });
     fs.mkdirSync(dir, { recursive: true });
-    const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify({ at: Date.now(), meter }), 'utf8'); fs.renameSync(tmp, file);
+    const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(out), 'utf8'); fs.renameSync(tmp, file);
   } catch (e) {}
+}
+function recordUsage(m) {
+  const w = m.rate_limit_info && m.rate_limit_info.unifiedWindows; if (!w) return;
+  saveUsage((cur) => { const meter = cur.meter && typeof cur.meter === 'object' ? cur.meter : {}; for (const k of ['five_hour', 'seven_day']) if (w[k] && typeof w[k].utilization === 'number' && typeof w[k].resetsAt === 'number') meter[k] = { utilization: w[k].utilization, resetsAt: w[k].resetsAt }; return { meter }; });
+}
+// the model and permission mode of the running session, shown above and below the big ring (plain words only, cut short)
+function recordInit(m) {
+  const t = (x) => String(x || '').replace(/[^A-Za-z0-9 .\-_[\]]/g, '').slice(0, 40);
+  saveUsage(() => ({ model: t(m.model), mode: t(m.permissionMode) }));
 }
 function stopChild() {
   saveText('session ended');
@@ -528,6 +535,7 @@ function start(o) {
       let m; try { m = JSON.parse(line); } catch (e) { push('stderr', { msg: line }); continue; }
       if (m.session_id) sessionId = m.session_id;
       if (m.type === 'rate_limit_event') recordUsage(m);
+      if (m.type === 'system' && m.subtype === 'init') recordInit(m);
       if (m.type === 'system' && m.subtype === 'init') { busy = true; if (turns > 0) keepLast(); }   /* a session with no finished message has no saved conversation, so it is not "the last one" */
       if (m.type === 'result') {
         turns++; busy = false; keepLast();

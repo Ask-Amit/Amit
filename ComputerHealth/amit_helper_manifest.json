@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.16",
+    "helperVersion":  "3.17",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-08T02:40:26Z",
-    "notes":  "3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-08T03:02:28Z",
+    "notes":  "3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "90b3d540facc18de6164ad73de0773fb3ee3e1ce88d0053d507a4cc3ababdbc7",
-                      "bytes":  949635
+                      "sha256":  "42b52d4a678a0aafa6c2f0ff667e8264b1bc46cd2b0bda25d3b05996b7e8fb2e",
+                      "bytes":  949793
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "9d6d31f5f55ad79ad56d1e361dd4e444cf1e14f584333a0fd860f3785914ce72",
-                      "bytes":  69154
+                      "sha256":  "0900f159db8ec3789eff4d876603d7d27856764e9df3135cd0a6f3243ee5c058",
+                      "bytes":  69788
                   },
                   {
                       "name":  "amit_coder_sessions.js",
