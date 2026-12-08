@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.18",
+    "helperVersion":  "3.19",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-08T03:12:44Z",
-    "notes":  "3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-08T19:14:28Z",
+    "notes": "3.19: Show Amit stays open after a capture, with a Copy & Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page's right rail (week, 5-hour, bench heat) shows the person's own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "508c4c90fab2040bd109715caafeaba042b4d1cfe4908b75e378a0854c26acd2",
-                      "bytes":  949967
+                      "sha256":  "f95688a68dd4215a88af9e7158671308927d8bd27419128c3ad0c040f31fa5bf",
+                      "bytes":  953105
                   },
                   {
                       "name":  "amit_whisper.html",
