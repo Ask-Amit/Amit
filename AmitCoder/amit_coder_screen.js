@@ -1099,6 +1099,7 @@
           paceText: [burnWords(bn.five, '5-hour window', 'resets in ' + (bn.five ? Math.round(bn.five.toResetMin) : 0) + ' minutes'), burnWords(bn.week, 'weekly allowance', 'resets in ' + (bn.week ? Math.round(bn.week.toResetMin / 1440 * 10) / 10 : 0) + ' days'), paceWords(p)].filter(Boolean).join(' ') };
       }
       G.set({ h5: win('five_hour'), wk: win('seven_day'), bench: bench, readAt: meterAt || 0, model: curModel, mode: curMode });
+      if (window.AmitUsage) AmitUsage.set({ bench: bench });   /* this bench's heat goes to the ring in the right menu */
     }
 
     /* ── session cost and forecast. Tokens are counted as Claude Code reports them; the share of the 5-hour limit is learned, so it is rough ── */

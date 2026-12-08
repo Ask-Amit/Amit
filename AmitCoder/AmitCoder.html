@@ -435,7 +435,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.51</div>
+      <div class="page-version" id="pageVersion">v7.52</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1820,7 +1820,7 @@ function mountPermissionsPage(){
 // The coding screen loads from its own file; this waits for it, then puts the same screen back after any rebuild.
 // The usage gauge loads from its own file; this waits for it, then puts it back at the bottom of the side bar after any rebuild.
 function mountGauge(nav){
-  if(window.AmitCoderGauge){ AmitCoderGauge.mount(nav||document.getElementById('sidebarPages')); return; }
+  return;   // the usage ring now lives at the bottom of the right menu on every page (amit_usage_widget.js); the old left ring is gone (Ryan, 2026-12-07)
   setTimeout(function(){ mountGauge(nav); },200);
 }
 function mountCodingScreen(){

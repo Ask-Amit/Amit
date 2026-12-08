@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.17",
+    "helperVersion":  "3.18",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-08T03:02:28Z",
-    "notes":  "3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-08T03:12:44Z",
+    "notes":  "3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "42b52d4a678a0aafa6c2f0ff667e8264b1bc46cd2b0bda25d3b05996b7e8fb2e",
-                      "bytes":  949793
+                      "sha256":  "508c4c90fab2040bd109715caafeaba042b4d1cfe4908b75e378a0854c26acd2",
+                      "bytes":  949967
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -177,8 +177,8 @@
                   },
                   {
                       "name":  "amit_claude_run.ps1",
-                      "sha256":  "43266adfcd41c93981f2a91aeed0b20f5f66fe00398779c6bff851ba737698cb",
-                      "bytes":  6272
+                      "sha256":  "786b3c751659f24b2a18f75258308ab00239abd1be7fee3e9f8ca2cc167657f0",
+                      "bytes":  8603
                   },
                   {
                       "name":  "amit_claude_hook.ps1",

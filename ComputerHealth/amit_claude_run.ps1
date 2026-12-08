@@ -6,6 +6,39 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'amit_script_routes.ps1')
 
 function global:As-ClaudeCommand { return (As-ClaudeExe) }
+# The usage ring (Ryan, 2026-12-07): the run is read as a stream, so Claude Code's own 5-hour and weekly readings come with it. They are saved (only the two percentages and their reset times) in
+# usage_current.json in the AmitComputerHealth folder of LOCALAPPDATA, the one small file the Coder engine and Ask Amit also write; the bridge serves it at /api/usage and every page's ring shows it.
+function global:As-SaveUsage($o) {
+    try {
+        $info = As-Get $o 'rate_limit_info' $null; if ($null -eq $info) { return }
+        $w = As-Get $info 'unifiedWindows' $null; if ($null -eq $w) { return }
+        $file = Join-Path (Join-Path $env:LOCALAPPDATA 'AmitComputerHealth') 'usage_current.json'
+        $cur = $null; if (Test-Path -LiteralPath $file) { try { $cur = (As-Js).DeserializeObject([System.IO.File]::ReadAllText($file)) } catch { $cur = $null } }
+        $meter = @{}; if ($cur -is [System.Collections.IDictionary] -and $cur.ContainsKey('meter') -and $cur['meter'] -is [System.Collections.IDictionary]) { foreach ($k in @($cur['meter'].Keys)) { $meter[$k] = $cur['meter'][$k] } }
+        foreach ($k in @('five_hour', 'seven_day')) {
+            $x = As-Get $w $k $null; if ($null -eq $x) { continue }
+            $u = As-Get $x 'utilization' $null; $rs = As-Get $x 'resetsAt' $null
+            if ($null -ne $u -and $null -ne $rs) { $meter[$k] = @{ utilization = [double]$u; resetsAt = [double]$rs } }
+        }
+        $out = @{}; if ($cur -is [System.Collections.IDictionary]) { foreach ($k in @($cur.Keys)) { $out[$k] = $cur[$k] } }
+        $out['meter'] = $meter; $out['at'] = [long][DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        As-WriteText $file (As-ToJson $out)
+    } catch { }
+}
+# the run's output: the stream (one record per line; the last "result" record is what the old single record was) or, as before, one single record
+function global:As-ReadRun([string]$t) {
+    $r = $null
+    foreach ($ln in ($t -split "`n")) {
+        $l = $ln.Trim(); if (-not $l.StartsWith('{')) { continue }
+        $o = $null; try { $o = (As-Js).DeserializeObject($l) } catch { continue }
+        $ty = [string](As-Get $o 'type' '')
+        if ($ty -eq 'rate_limit_event') { As-SaveUsage $o } elseif ($ty -eq 'result') { $r = $o }
+    }
+    if ($null -ne $r) { return $r }
+    $i = $t.IndexOf('{'); $j = $t.LastIndexOf('}')
+    if ($i -ge 0 -and $j -gt $i) { try { return (As-Js).DeserializeObject($t.Substring($i, $j - $i + 1)) } catch { } }
+    return $null
+}
 function global:As-Turn($state, [string]$status, [string]$text, [int]$n) {
     As-WriteText (Join-Path $state 'turn.json') (As-ToJson (@{ status = $status; text = $text; turn = $n; at = (Get-Date).ToUniversalTime().ToString('o') }))
 }
@@ -17,7 +50,7 @@ function global:Invoke-AmitClaudeTurn($job, [string]$prompt, [string]$session) {
     $sf = Join-Path $state 'claude_settings.json'
     As-WriteText $sf (As-ToJson $settings)
     # no personal settings, rules or add-on servers are loaded: only our hook decides what may happen
-    $args2 = '-p --output-format json --setting-sources "" --strict-mcp-config --tools "Read,Glob,Grep,Write,Edit,PowerShell,WebFetch,WebSearch" --settings "' + $sf + '"'
+    $args2 = '-p --output-format stream-json --verbose --setting-sources "" --strict-mcp-config --tools "Read,Glob,Grep,Write,Edit,PowerShell,WebFetch,WebSearch" --settings "' + $sf + '"'
     if ($job.ContainsKey('model') -and [string]$job['model'] -match '^[a-z0-9-]{2,40}$') { $args2 += ' --model ' + $job['model'] }
     if ($session -match '^[A-Za-z0-9-]{8,64}$') { $args2 += ' --resume ' + $session }
     $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -37,8 +70,7 @@ function global:Invoke-AmitClaudeTurn($job, [string]$prompt, [string]$session) {
             return @{ stopped = $true }
         }
     }
-    $t = [string]$out.Result; $i = $t.IndexOf('{'); $j = $t.LastIndexOf('}')
-    $r = $null; if ($i -ge 0 -and $j -gt $i) { try { $r = (As-Js).DeserializeObject($t.Substring($i, $j - $i + 1)) } catch { } }
+    $r = As-ReadRun ([string]$out.Result)
     if ($null -eq $r) { return @{ ok = $false; text = 'Claude did not give an answer. It may be at its usage limit, or not signed in. Nothing else will run.' } }
     $text = [string](As-Get $r 'result' '')
     if ((As-Get $r 'is_error' $false) -eq $true) { if (-not $text) { $text = 'Claude reported a problem. It may be at its usage limit.' }; return @{ ok = $false; text = $text } }
