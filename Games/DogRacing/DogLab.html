@@ -13,7 +13,7 @@ main{padding:12px 14px}h2{font-size:16px;margin:16px 0 6px}h3{font-size:13px;mar
 table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:3px 7px;text-align:right;white-space:nowrap}th{font-size:11px;color:var(--mu);text-transform:uppercase;cursor:default}td.l,th.l{text-align:left}
 tr.k:hover{background:var(--card2)}a{color:var(--ac);cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}
 i.n{font-style:normal;display:inline-block;min-width:19px;text-align:center;border-radius:4px;padding:0 3px;margin:0 1px}
-.f1{background:#1e9e4a!important;color:#fff}.f2{background:#ffe13a!important;color:#222}.f3{background:#ff9326!important;color:#222}.f4{background:#2f7de1!important;color:#fff}
+.fp{font-size:10px;font-weight:700;color:var(--tx);opacity:.75;vertical-align:super;line-height:0;margin:0 5px 0 1px}
 .pos{color:var(--g)}.neg{color:var(--r)}.mu{color:var(--mu)}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:2px 9px}.tag.ok{border-color:var(--g);color:var(--g)}.tag.no{border-color:#ffc21a;color:#ffc21a}
 canvas{width:100%;display:block;background:linear-gradient(#18213a,#0c111d);border-radius:10px;touch-action:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.tile b{font-size:20px;display:block}
@@ -42,15 +42,15 @@ table.sortable th{cursor:pointer;user-select:none}table.sortable th:hover{color:
 .mybet[data-tk]{cursor:pointer;border-radius:6px}.mybet[data-tk]:hover{background:#7dff8a14}.mybet button.del{padding:0 7px;margin-left:8px;border-color:#7a3a3a;color:var(--r);line-height:1.5}
 #tally:not(:empty){display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 14px;border-top:1px solid var(--line)}#tally span.p{border:1px solid #2c5a3d;background:#12261b;border-radius:20px;padding:3px 12px}
 .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
-@keyframes t2blink{0%,100%{box-shadow:0 0 0 2px #35e06a,0 0 10px 4px #35e06a}50%{box-shadow:0 0 0 2px #35e06a40}}
-.t2{display:inline-block;position:relative;border-radius:7px;cursor:pointer;animation:t2blink 1s infinite}
-.t2name,.t2name a{color:#35e06a!important;font-weight:700}
+.t2w{--bk:#4ad9e6}.t2a{--bk:#c78bff}.t2x{--bk:#ff4d4d}
+@keyframes t2blink{0%,100%{box-shadow:0 0 0 2px var(--bk),0 0 9px 3px var(--bk);background:color-mix(in srgb,var(--bk) 35%,transparent)}50%{box-shadow:0 0 0 2px transparent;background:transparent}}
+.cir{display:inline-block;text-align:center;min-width:21px;height:21px;line-height:21px;border-radius:50%;cursor:pointer;color:var(--bk);font-weight:800;animation:t2blink 1s infinite}
 .t2name{animation:t2text 1s infinite}
+.t2name a{font-weight:800;background:linear-gradient(90deg,#4ad9e6,#c78bff);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 @keyframes t2text{0%,100%{opacity:1}50%{opacity:.35}}
-.t2n{position:absolute;top:-8px;right:-9px;background:#35e06a;color:#04240f;font-size:10px;font-weight:800;border-radius:50%;width:15px;height:15px;line-height:15px;text-align:center}
-@media (prefers-reduced-motion:reduce){.t2name{animation:none}.t2{animation:none;box-shadow:0 0 0 2px #35e06a}}
+@media (prefers-reduced-motion:reduce){.t2name{animation:none}.cir{animation:none;box-shadow:0 0 0 2px var(--bk)}}
 </style></head><body>
-<div id="top"><header><b style="display:flex;align-items:center;gap:8px"><svg width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><circle cx="250" cy="250" r="236" fill="#12141a" stroke="#d4af37" stroke-width="22"/><g transform="translate(250 250) scale(1.02) translate(-188 -243)"><path d="M236 92 C238 82 246 80 251 90 C262 80 282 80 294 92 C308 98 324 98 337 103 C343 105 344 113 337 117 C323 122 306 120 296 126 C287 132 281 140 279 150 C277 170 284 186 278 206 C275 220 268 230 256 236 C238 230 220 214 209 192 C204 180 201 170 200 162 C214 152 230 142 238 128 C243 118 244 108 240 102 Z" fill="#d4af37"/><path d="M203 268 C213 262 222 252 231 249 C240 262 244 280 243 300 C243 330 248 356 254 384 C262 390 270 398 266 404 C258 410 242 408 239 402 C241 394 238 382 235 368 C228 342 226 316 220 292 C217 282 210 275 203 268 Z" fill="#d4af37"/><path d="M270 252 C276 268 270 286 266 300 C265 328 270 356 275 378 C282 384 291 390 288 397 C281 402 268 401 264 396 C262 372 254 340 250 316 C247 302 241 294 240 286 C250 276 262 264 270 252 Z" fill="#d4af37"/><path d="M154 168 C140 166 118 166 100 172 C80 180 70 198 62 214 C52 228 48 244 50 262 C52 280 46 296 40 312 C34 330 38 350 36 372 C34 380 34 388 38 394 C46 400 60 399 60 392 C60 386 52 384 51 378 C52 360 50 340 52 326 C58 312 68 300 74 286 C76 300 78 322 76 336 C74 342 70 346 72 350 C80 352 86 342 87 330 C89 310 84 284 88 262 C94 272 104 286 106 300 C108 316 100 330 102 344 C106 358 118 366 122 376 C130 382 140 384 142 378 C140 370 130 368 126 362 C120 352 112 344 114 336 C118 322 130 308 132 290 C134 276 130 266 134 258 C140 248 148 244 154 246 C148 238 138 232 134 222 C138 204 148 184 154 168 Z" fill="#d4af37"/><path d="M176 188 L193 188 L193 238 L176 238 L176 206 L166 211 L166 198 Z" fill="#d4af37"/></g></svg>Dog Racing <span class="mu" style="font-size:11px">v1.31</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><span id="acts"><button id="reload">↻ Reload data</button><button id="rebet" disabled>↻ Re-bet</button></span></header><div id="sub"></div><div id="tally"></div></div>
+<div id="top"><header><b style="display:flex;align-items:center;gap:8px"><svg width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><circle cx="250" cy="250" r="236" fill="#12141a" stroke="#d4af37" stroke-width="22"/><g transform="translate(250 250) scale(1.02) translate(-188 -243)"><path d="M236 92 C238 82 246 80 251 90 C262 80 282 80 294 92 C308 98 324 98 337 103 C343 105 344 113 337 117 C323 122 306 120 296 126 C287 132 281 140 279 150 C277 170 284 186 278 206 C275 220 268 230 256 236 C238 230 220 214 209 192 C204 180 201 170 200 162 C214 152 230 142 238 128 C243 118 244 108 240 102 Z" fill="#d4af37"/><path d="M203 268 C213 262 222 252 231 249 C240 262 244 280 243 300 C243 330 248 356 254 384 C262 390 270 398 266 404 C258 410 242 408 239 402 C241 394 238 382 235 368 C228 342 226 316 220 292 C217 282 210 275 203 268 Z" fill="#d4af37"/><path d="M270 252 C276 268 270 286 266 300 C265 328 270 356 275 378 C282 384 291 390 288 397 C281 402 268 401 264 396 C262 372 254 340 250 316 C247 302 241 294 240 286 C250 276 262 264 270 252 Z" fill="#d4af37"/><path d="M154 168 C140 166 118 166 100 172 C80 180 70 198 62 214 C52 228 48 244 50 262 C52 280 46 296 40 312 C34 330 38 350 36 372 C34 380 34 388 38 394 C46 400 60 399 60 392 C60 386 52 384 51 378 C52 360 50 340 52 326 C58 312 68 300 74 286 C76 300 78 322 76 336 C74 342 70 346 72 350 C80 352 86 342 87 330 C89 310 84 284 88 262 C94 272 104 286 106 300 C108 316 100 330 102 344 C106 358 118 366 122 376 C130 382 140 384 142 378 C140 370 130 368 126 362 C120 352 112 344 114 336 C118 322 130 308 132 290 C134 276 130 266 134 258 C140 248 148 244 154 246 C148 238 138 232 134 222 C138 204 148 184 154 168 Z" fill="#d4af37"/><path d="M176 188 L193 188 L193 238 L176 238 L176 206 L166 211 L166 198 Z" fill="#d4af37"/></g></svg>Dog Racing <span class="mu" style="font-size:11px">v1.36</span></b><span id="nav" class="row" style="margin:0"></span><span style="flex:1"></span><span id="src" class="mu"></span><span id="acts"><button id="reload">↻ Reload data</button><button id="rebet" disabled>↻ Re-bet</button></span></header><div id="sub"></div><div id="tally"></div></div>
 <main id="main">Loading the dog data…</main><div id="tip"></div><div id="pop"></div><div id="betbox"></div>
 <script>
 'use strict';
@@ -108,7 +108,8 @@ const program=date=>D.races.filter(r=>r.is_program&&(!date||r.race_date===date))
 const card=rid=>[...(D.cardByRace.get(rid)||[])].sort((a,b)=>a.post-b.post);
 const done=rid=>D.resByRace.has(rid);
 const finishOf=(rid,post)=>{const x=(D.resByRace.get(rid)||[]).find(r=>r.post===post);return x?x.finish:done(rid)?'-':null};
-const chip=(rid,post)=>{const f=finishOf(rid,post);return `<i class="n ${f>=1&&f<=4?'f'+f:''}" style="${f>=1&&f<=4?'':'border:1px solid var(--line)'}">${post}</i>`};
+// post number in a plain box; the small word beside it is where the dog finished. bare = the place is already written next to it.
+const chip=(rid,post,bare)=>{const f=finishOf(rid,post);return `<i class="n" style="border:1px solid var(--line)">${post}</i>`+(!bare&&f>=1?`<span class="fp" title="finished ${nth(f)}">${nth(f)}</span>`:'')};
 function idsOf(rid,name){return [...new Set((D.fcByRace.get(rid)||[]).filter(f=>D.method.get(f.method_id).name===name).map(f=>f.method_id))].sort((a,b)=>a-b)}
 const rebets=rid=>idsOf(rid,'scorecard_v2_rebet');
 // the bet that counts: the newest re-bet if there is one, otherwise the first lock
@@ -197,6 +198,8 @@ function lockedNote(date){const days=date?[date]:DATES.filter(d=>program(d).some
 const FOLD={score:false,miss:false,setw:true};try{FOLD.setw=localStorage.getItem('dogFold_setw')!=='0';FOLD.score=localStorage.getItem('dogFold_score')==='1';FOLD.miss=localStorage.getItem('dogFold_miss')==='1'}catch(e){}   // true = closed; remembered on this computer
 // ----- reliability and return factors, from what is known BEFORE the race only (card, earlier lines, weights). A race's own result is never read here. Under study. -----
 const FAC={saved:null,busy:false};
+// how big the points gap must be (share of the top dog's points) before dogs blink. 20% -> 25% on 2026-12-08; the re-evaluation (checks/19_blink_level.js) tests it again as history grows.
+const BLINK_GAP=0.25,BLINK_PCT=Math.round(BLINK_GAP*100)+'%';
 // the history factor: how many earlier races are on record for this distance and grade. 1 race = 1%, 100 or more = 100%.
 // a race counts only if at least 4 of its dogs are on record: fewer than that cannot be evaluated
 let KNOWN=null,KNOWNFOR=null;const knownDogs=()=>{if(KNOWNFOR!==D){KNOWNFOR=D;KNOWN=new Map();for(const x of D.runs)KNOWN.set(x.race_id,(KNOWN.get(x.race_id)||0)+1)}return KNOWN};
@@ -225,7 +228,7 @@ function raceFactors(r){
   const ret={'open morning line':lim((open-0.82)/0.16),'points close together':rank&&top?lim((rank[3]?rank[3].s:0)/top):null,'my top dog is not a favourite':against};
   const score=o=>{const v=Object.values(o).filter(x=>x!=null);return v.length?Math.round(100*mean(v)):null};
   const gap=rank&&top?(rank[1].s-rank[2].s)/top:null;
-  return{v:3,hist:histOf(r),histRaces:histRaces(r),rel:score(rel),ret:score(ret),relParts:rel,retParts:ret,top2:gap!=null&&gap>=0.15}}
+  return{v:3,hist:histOf(r),histRaces:histRaces(r),rel:score(rel),ret:score(ret),relParts:rel,retParts:ret,top2:gap!=null&&gap>=BLINK_GAP}}
 async function facLoad(){if(FAC.busy||FAC.saved)return;FAC.busy=true;
   try{let rows;if(WEB){const {data,error}=await sb.from('dog_analysis_runs').select('id,ran_at,result').eq('kind','race_factors').order('id').limit(200);if(error)throw new Error(error.message);rows=data}
     else{const r=await fetch('/api/analyses?kind=race_factors');rows=await r.json();if(!r.ok)throw new Error(rows.error);rows=[...rows].reverse()}
@@ -254,7 +257,7 @@ function factorHelp(){let o=document.getElementById('fhelp');if(o){o.remove();re
   '<h3 style="color:#ffd35a;margin:8px 0 2px">Return (0 to 100)</h3><div>Whether the race looks likely to pay well if you are right. Higher means a bigger payout is expected, usually with a bigger chance of losing. It is the average of:</div>'+
   li(['how open the morning line is (no strong favorite)','how close together the dogs are on points','whether the top dog on points is not one of the morning line favorites'])+
   '<h3 style="color:#c78bff;margin:8px 0 2px">Race factor</h3><div>History × Reliability × Return, as percentages multiplied together. Example: 60% × 80% × 50% = 24%. All three have to be decent for it to be high; one weak figure pulls it down. Because three percentages are multiplied, even a good race rarely goes far above 50%, so compare it with the other races of the same day (its rank is shown).</div>'+
-  '<h3 style="color:#35e06a;margin:8px 0 2px">Blinking green dogs</h3><div>One, two or three dogs stand well above the rest on points. One: consider a Win bet. Two: a Quinella or Perfecta. Three: a Trifecta box. Click a blinking number to see why and how often it has held.</div>'+
+  '<h3 style="margin:8px 0 2px">Blinking dogs</h3><div>A blinking circle in the <b style="color:#4ad9e6">Weighted</b> column or the <b style="color:#c78bff">Amit</b> column: that method has the dog standing well above the rest. The dog’s name blinks when both do. A <b style="color:#ff4d4d">red</b> circle in the Amit column: unlikely on that method. One stand-out: consider a Win bet. Two: a Quinella or Perfecta. Three: a Trifecta box. Click a blinking circle to see why and how often it has held.</div>'+
   '<h3 style="margin:10px 0 2px">How to read them together</h3>'+li(['Higher is meant to be better for all of them: more to judge from, more trust in the picks, a bigger payout. A bigger payout usually comes with a bigger chance of losing.','The intention: put more on a race where the race factor is high.','Be careful, or skip, where they are low.','Whether that holds is still being tested. Figures are saved before the results of each new program, and the re-evaluation report checks them.'])+'</div>';
   o.onclick=e=>{if(e.target===o||e.target.id==='fh_x')o.remove()};
   document.body.appendChild(o);
@@ -268,40 +271,67 @@ function dayRank(r){if(RANKSFOR!==D||RANKSSAVED!==FAC.saved){RANKSFOR=D;RANKSSAV
   const mine=m.get(r.id);return mine==null||mine<0?null:{place:1+[...m.values()].filter(v=>v>mine).length,of:m.size}}
 // the two dogs that stand well above the rest on points (weights as they are now): their numbers blink, and a click says why
 let T2=null,T2FOR=null;
-// 1, 2 or 3 dogs stand out when the biggest gap in points falls right after them and is at least 15% of the top dog's points.
-// Uses the points locked with the bet (what the Weighted column shows); only a race with no locked pick falls back to today's weights.
+// A method's 1, 2 or 3 dogs stand out when its biggest gap falls right after them and is at least BLINK_GAP of its top dog's score.
+// Weighted is judged on its points (light blue), Amit's method on its win chance (light purple). Both use the picks locked for the race.
+// Losers (red) come from Amit's method only: tested on 68 races, the bottom dogs of the Weighted points were not losers (38% still top 4).
+const LOSE_UNDER=0.25,LOSE_PCT=Math.round(LOSE_UNDER*100)+'%';
+const BLINK={user:{key:'exp_score',cls:'t2w',name:'Weighted method',color:'#4ad9e6',what:'points'},amit:{key:'p_win',cls:'t2a',name:'Amit method',color:'#c78bff',what:'win chance'}};
 const STAND={1:{words:'One dog stands well above the rest',bet:'a Win bet, or build the exotic bets with it on top'},2:{words:'Two dogs stand well above the rest',bet:'a Quinella or Perfecta with these two'},3:{words:'Three dogs stand well above the rest',bet:'a Trifecta box with these three'}};
-function top2Of(r){if(T2FOR!==D){T2FOR=D;T2=new Map()}let v=T2.get(r.id);if(v!==undefined)return v;v=null;
-  let k=forecast(r.id,'user').filter(f=>f.exp_score!=null).sort((a,b)=>a.rank-b.rank).map(f=>{const c=card(r.id).find(c=>c.dog_id===f.dog_id);return c?{post:c.post,pts:+f.exp_score}:null}).filter(Boolean),locked=true;
-  if(k.length<4&&labField(r,setFor(r))){locked=false;k=labRank(r,setFor(r)).map(x=>({post:x.d.post,pts:x.s}))}
-  if(k.length>=4&&k[0].pts>0){let n=0,gap=0;for(let i=1;i<=3;i++){const g=(k[i-1].pts-k[i].pts)/k[0].pts;if(g>gap){gap=g;n=i}}
-    if(gap>=0.15){v=k.slice(0,4).map(x=>({post:x.post,pts:Math.round(x.pts)}));v.k=n;v.gap=Math.round(gap*100);v.locked=locked}}
-  T2.set(r.id,v);return v}
-const standIndex=(r,post)=>{const t=top2Of(r);return t?t.findIndex((x,n)=>n<t.k&&x.post===post):-1};
-function top2Chip(r,post){const i=standIndex(r,post);if(i<0)return chip(r.id,post);
-  return '<span class="t2" role="button" tabindex="0" title="Stands well above the field. Click to see why." onclick="top2Help('+r.id+');event.stopPropagation()" ondblclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')top2Help('+r.id+')">'+chip(r.id,post)+'<span class="t2n">'+(i+1)+'</span></span>'}
-function top2Name(r,c){const link=dogLink(c.dog_id);return standIndex(r,c.post)<0?link:'<span class="t2name">'+link+'</span>'}
-// what has happened so far in finished races with the same number of standouts
-function top2Record(n){let races=0,a=0,b=0,c=0;for(const r of program()){if(!done(r.id))continue;const t=top2Of(r);if(!t||t.k!==n)continue;const f=t.slice(0,n).map(x=>finishOf(r.id,x.post)??9);races++;
+const fmtScore=(m,v)=>m==='amit'?Math.round(v*100)+'%':Math.round(v);
+function cached(key,make){if(T2FOR!==D){T2FOR=D;T2=new Map()}let v=T2.get(key);if(v===undefined){v=make();T2.set(key,v)}return v}
+function ranked(r,m){return cached('k'+m+r.id,()=>{
+  let k=forecast(r.id,m).filter(f=>f[BLINK[m].key]!=null).sort((a,b)=>a.rank-b.rank).map(f=>{const c=card(r.id).find(c=>c.dog_id===f.dog_id);return c?{post:c.post,v:+f[BLINK[m].key]}:null}).filter(Boolean),locked=true;
+  if(m==='user'&&k.length<4&&labField(r,setFor(r))){locked=false;k=labRank(r,setFor(r)).map(x=>({post:x.d.post,v:x.s}))}
+  return k.length>=4&&k[0].v>0?{k,locked}:null})}
+function standOf(r,m){return cached('s'+m+r.id,()=>{const f=ranked(r,m);if(!f)return null;const k=f.k;let n=0,gap=0;
+  for(let i=1;i<=3;i++){const g=(k[i-1].v-k[i].v)/k[0].v;if(g>gap){gap=g;n=i}}
+  return gap>=BLINK_GAP?{list:k.slice(0,4),k:n,gap:Math.round(gap*100),locked:f.locked}:null})}
+const standPosts=(r,m)=>{const t=standOf(r,m);return t?t.list.slice(0,t.k).map(x=>x.post):[]};
+// a dog either method makes stand out is never painted red
+function loserPosts(r){return cached('l'+r.id,()=>{const f=ranked(r,'amit');if(!f)return[];const up=[...standPosts(r,'user'),...standPosts(r,'amit')];
+  return f.k.filter(x=>x.v<LOSE_UNDER*f.k[0].v&&!up.includes(x.post)).map(x=>x.post)})}
+const bothPick=(r,post)=>standPosts(r,'user').includes(post)&&standPosts(r,'amit').includes(post);
+function rankCell(r,m,c,x){const i=BLINK[m.k]?standPosts(r,m.k).indexOf(c.post):-1,red=m.k==='amit'&&loserPosts(r).includes(c.post);
+  if(i<0&&!red)return '<td style="'+(x&&x.rank===1?'font-weight:700;color:'+m.c:'')+'">'+(x?x.rank:'·')+'</td>';
+  const tip=red?'Unlikely on the Amit method. Click to see why.':'Stands well above the field on the '+BLINK[m.k].name+'. Click to see why.';
+  return '<td><span class="cir '+(red?'t2x':BLINK[m.k].cls)+'" role="button" tabindex="0" title="'+tip+'" onclick="top2Help('+r.id+');event.stopPropagation()" ondblclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')top2Help('+r.id+')">'+(x?x.rank:i+1)+'</span></td>'}
+function top2Name(r,c){const link=dogLink(c.dog_id);return bothPick(r,c.post)?'<span class="t2name">'+link+'</span>':link}
+// what has happened so far in finished races where that method had the same number of standouts
+function top2Record(m,n){let races=0,a=0,b=0,c=0;for(const r of program()){if(!done(r.id))continue;const t=standOf(r,m);if(!t||t.k!==n)continue;const f=t.list.slice(0,n).map(x=>finishOf(r.id,x.post)??9);races++;
     if(n===1){if(f[0]===1)a++;if(f[0]<=2)b++;if(f[0]<=3)c++}
     else if(n===2){if(f[0]+f[1]===3)a++;if(f[0]===1&&f[1]===2)b++;if(f[0]<=3&&f[1]<=3)c++}
     else{const top=f.filter(x=>x<=3).length;if(top===3)a++;if(f[0]===1&&f[1]===2&&f[2]===3)b++;if(top>=2)c++}}
   const words=n===1?['It won','It finished first or second','It finished in the top three']:n===2?['They finished first and second, either order (Quinella)','First and second in that order (Perfecta)','Both finished in the top three']:['All three finished in the top three, any order (Trifecta box)','In that exact order (Trifecta straight)','At least two of the three finished in the top three'];
   const random=n===1?['about 13%','25%','38%']:n===2?['about 4%','about 2%','about 11%']:['about 2%','under 1%','about 29%'];
   return{races,rows:words.map((w,i)=>({w,v:races?Math.round(100*[a,b,c][i]/races)+'%':'-',random:random[i]}))}}
-function top2Help(rid){let o=document.getElementById('fhelp');if(o)o.remove();const r=R.get(rid),t=top2Of(r);if(!t)return;
-  const name=p=>{const c=card(rid).find(x=>x.post===p);return c?(DOG.get(c.dog_id)||{}).name||'':''},rec=top2Record(t.k),S=STAND[t.k];
+function loserRecord(){let races=0,dogs=0,in4=0,won=0;for(const r of program()){if(!done(r.id))continue;const l=loserPosts(r);if(!l.length)continue;races++;for(const p of l){const f=finishOf(r.id,p)??9;dogs++;if(f<=4)in4++;if(f===1)won++}}
+  const pc=x=>dogs?Math.round(100*x/dogs)+'%':'-';return{races,dogs,in4:pc(in4),won:pc(won)}}
+function top2Help(rid){let o=document.getElementById('fhelp');if(o)o.remove();const r=R.get(rid),lose=loserPosts(r),sets=['user','amit'].filter(m=>standOf(r,m));if(!sets.length&&!lose.length)return;
+  const name=p=>{const c=card(rid).find(x=>x.post===p);return c?(DOG.get(c.dog_id)||{}).name||'':''},nth=['the first dog','the second dog','the third dog'];
+  const table=(head,rows)=>'<table class="calc" style="margin-top:6px"><tr><th></th><th>Post</th><th class="l">Dog</th><th>'+head+'</th></tr>'+rows.map(x=>'<tr class="k"><td>'+x[0]+'</td><td>'+chip(rid,x[1])+'</td><td class="l">'+esc(name(x[1]))+'</td><td>'+x[2]+'</td></tr>').join('')+'</table>';
+  let body=sets.map(m=>{const t=standOf(r,m),B=BLINK[m],S=STAND[t.k],rec=top2Record(m,t.k);
+    return '<h3 style="color:'+B.color+';margin:12px 0 2px">'+B.name+': '+S.words.toLowerCase()+'</h3>'+
+    table(m==='amit'?'Win chance':'Points',t.list.slice(0,t.k+1).map((x,i)=>[i<t.k?'<b style="color:'+B.color+'">'+(i+1)+'</b>':'next',x.post,fmtScore(m,x.v)]))+
+    '<p>The biggest gap in '+B.what+' falls after '+nth[t.k-1]+': '+t.gap+'% of the top dog’s figure. Dogs blink when that gap is '+BLINK_PCT+' or more.</p>'+
+    '<p><b>Suggested bet to consider:</b> '+S.bet+'.</p>'+
+    '<p>So far when this method had '+['one dog','two dogs','three dogs'][t.k-1]+' blinking ('+rec.races+' finished races):</p>'+
+    '<table class="calc"><tr><th class="l">What happened</th><th>So far</th><th>Picking at random</th></tr>'+rec.rows.map(x=>'<tr class="k"><td class="l">'+x.w+'</td><td><b>'+x.v+'</b></td><td class="mu">'+x.random+'</td></tr>').join('')+'</table>'+
+    (rec.races<30?'<div class="mu">Only '+rec.races+' races: far too few to trust yet.</div>':'')+
+    (t.locked?'':'<div class="mu">No bet was locked for this race, so this uses your weights as they are now.</div>')}).join('');
+  if(lose.length){const f=ranked(r,'amit').k,rec=loserRecord();
+    body+='<h3 style="color:#ff4d4d;margin:12px 0 2px">Red: unlikely on the Amit method</h3>'+table('Win chance',[['top',f[0].post,fmtScore('amit',f[0].v)],...f.filter(x=>lose.includes(x.post)).map(x=>['<b style="color:#ff4d4d">✕</b>',x.post,fmtScore('amit',x.v)])])+
+    '<p>Red means the dog’s win chance is under '+LOSE_PCT+' of the top dog’s.</p>'+
+    '<p>So far, '+rec.dogs+' red dogs in '+rec.races+' finished races: <b>'+rec.in4+'</b> finished in the top four (any dog: 50%) and <b>'+rec.won+'</b> won (any dog: about 13%). Unlikely, not impossible.</p>'}
   o=document.createElement('div');o.id='fhelp';o.style.cssText='position:fixed;inset:0;background:#000a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML='<div class="card" role="dialog" aria-label="Why these dogs blink" style="max-width:580px;max-height:88vh;overflow:auto;margin:0;line-height:1.45;border-color:#35e06a">'+
-  '<div class="row" style="justify-content:space-between;margin:0"><b style="font-size:16px;color:#35e06a">'+S.words+' · Race '+r.race_no+'</b><button type="button" id="fh_x">✕ Close</button></div>'+
-  '<table class="calc" style="margin-top:8px"><tr><th></th><th>Post</th><th class="l">Dog</th><th>Points</th></tr>'+t.slice(0,t.k+1).map((x,i)=>'<tr class="k"><td>'+(i<t.k?'<b style="color:#35e06a">'+(i+1)+'</b>':'next')+'</td><td>'+chip(rid,x.post)+'</td><td class="l">'+esc(name(x.post))+'</td><td>'+x.pts+'</td></tr>').join('')+'</table>'+
-  '<p>The biggest gap in points falls after '+(t.k===1?'the first dog':t.k===2?'the second dog':'the third dog')+': '+(t[t.k-1].pts-t[t.k].pts)+' points, '+t.gap+'% of the top dog’s points. Dogs blink when that gap is 15% or more.</p>'+
-  '<p><b>Suggested bet to consider:</b> '+S.bet+'.</p>'+
-  '<p><b>This is not a promise.</b> What has happened so far when '+(t.k===1?'one dog':t.k===2?'two dogs':'three dogs')+' blinked ('+rec.races+' finished races):</p>'+
-  '<table class="calc"><tr><th class="l">What happened</th><th>So far</th><th>Picking at random</th></tr>'+rec.rows.map(x=>'<tr class="k"><td class="l">'+x.w+'</td><td><b>'+x.v+'</b></td><td class="mu">'+x.random+'</td></tr>').join('')+'</table>'+
-  '<p class="mu">'+(rec.races<30?'Only '+rec.races+' races: far too few to trust yet. ':'')+'The record comes from the picks as they were locked for each race; some were made after the race day, and the method changed along the way. '+(t.locked?'These dogs come from the points locked with the Weighted bet, the same order as the Weighted column.':'No bet was locked for this race, so this uses your weights as they are now.')+'</p></div>';
+  o.innerHTML='<div class="card" role="dialog" aria-label="Why these dogs blink" style="max-width:580px;max-height:88vh;overflow:auto;margin:0;line-height:1.45">'+
+  '<div class="row" style="justify-content:space-between;margin:0"><b style="font-size:16px">Why dogs blink · Race '+r.race_no+'</b><button type="button" id="fh_x">✕ Close</button></div>'+body+
+  '<p class="mu">Not a promise. The record comes from the picks as they were locked for each race; some were made after the race day, and the methods changed along the way.</p></div>';
   o.onclick=e=>{if(e.target===o||e.target.id==='fh_x')o.remove()};document.body.appendChild(o);
   const key=e=>{if(e.key==='Escape'){const x=document.getElementById('fhelp');if(x)x.remove();document.removeEventListener('keydown',key)}};document.addEventListener('keydown',key)}
+function blinkNotes(r){const line=(color,text)=>'<div style="color:'+color+';cursor:pointer" onclick="top2Help('+r.id+');event.stopPropagation()">'+text+' Click for why.</div>';
+  const lose=loserPosts(r),both=standPosts(r,'user').filter(p=>standPosts(r,'amit').includes(p));
+  return (both.length?'<div class="t2name"><a onclick="top2Help('+r.id+');event.stopPropagation()" style="cursor:pointer">Both methods pick post'+(both.length>1?'s':'')+' '+both.join(', ')+' to stand out.</a></div>':'')+['user','amit'].map(m=>{const t=standOf(r,m);return t?line(BLINK[m].color,BLINK[m].name+': '+STAND[t.k].words.toLowerCase()+'. Consider '+STAND[t.k].bet+'.'):''}).join('')+
+    (lose.length?line('#ff4d4d','Red: post'+(lose.length>1?'s':'')+' '+[...lose].sort((a,b)=>a-b).join(', ')+', unlikely on the Amit method.'):'')}
 function factorLine(r){const f=raceFigures(r);if(!f)return'';
   const list=o=>Object.entries(o||{}).map(([k,v])=>k+' '+(v==null?'not known':Math.round(v*100)+'%')).join(', ');
   const colour=v=>v==null?'#8884':v>=67?'#5ee0a0':v>=34?'#ffd35a':'#ff8b7a';
@@ -313,7 +343,7 @@ function factorLine(r){const f=raceFigures(r);if(!f)return'';
     box('Return',f.ret,'How likely the race is to pay well if you are right. '+list(f.retParts))+
     box('Race factor',f.race,'History x Reliability x Return',true)+'</div>'+
     '<div style="margin-top:4px">'+word(f.hist,'Plenty of history','Some history','Little history')+' · '+word(f.rel,'dogs likely to run to form','dogs may or may not run to form','expect surprises')+' · '+word(f.ret,'could pay well','may pay moderately','likely to pay little')+(k?' · <b>race factor ranks '+k.place+' of '+k.of+' that day</b>':'')+'</div>'+
-    (top2Of(r)?'<div style="color:#35e06a;cursor:pointer" onclick="top2Help('+r.id+');event.stopPropagation()">'+STAND[top2Of(r).k].words+' on points (blinking). Consider '+STAND[top2Of(r).k].bet+'. Click for why.</div>':'')+
+    blinkNotes(r)+
     '<div class="row" style="margin:3px 0 0;gap:8px"><span class="mu">under study, not proven · '+f.saved+'</span>'+FHBTN+'</div></div>'}
 function vDay(){
   facLoad();
@@ -322,7 +352,7 @@ function vDay(){
   h+=`<div class="card"><h3 class="fold" data-fold="score" title="Click to open or close">${FOLD.score?'▶':'▼'} How each method did on ${when}${filterWords(rs.length,day.length)}${FOLD.score?' <span class="mu">(click to open)</span>':''}</h3>${FOLD.score?'':scoreTable(rs,TYPES)+'<p class="mu">'+lockedNote(FILT.all?null:S.date)+'</p>'}</div>${surprises(rs)}<h2>${rs.length} race${rs.length===1?'':'s'}${rs.length?(FILT.all?', newest day first':''):' match this filter'}</h2><div class="grid">`;
   for(const r of rs.slice(0,MORE)){const fc=Object.fromEntries(METHODS.map(m=>[m.k,forecast(r.id,m.k)]));
     h+=`<div class="card" data-pop="${r.id}" title="Double-click for this race’s detail"><div class="row" style="justify-content:space-between;margin:0"><b>${FILT.all?r.race_date+' · ':''}Race ${r.race_no} · ${r.distance} yd · grade ${esc(r.grade)}${rebets(r.id).length?' <span class="tag no">re-bet</span>':''}</b><span>${betButton(r.id,'Bet')} ${resultButton(r.id)} <button data-detail="${r.id}">Details</button> <button data-race="${r.id}">3D view ▸</button></span></div>${factorLine(r)}<table><tr>${th(r.id,'post','#')}${th(r.id,'dog','Dog','l')}${th(r.id,'odds','Line')}${METHODS.map(m=>th(r.id,m.k,m.s,'',m.c)).join('')}${th(r.id,'finish','Finish')}</tr>`+
-    sortedCard(r.id).map(c=>`<tr class="k"><td>${top2Chip(r,c.post)}</td><td class="l">${top2Name(r,c)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>{const x=fc[m.k].find(f=>f.dog_id===c.dog_id);return `<td style="${x&&x.rank===1?'font-weight:700;color:'+m.c:''}">${x?x.rank:'·'}</td>`}).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table>'+(myTickets(r.id).length?'<div style="margin-top:6px;border-top:2px solid #7dff8a;padding-top:4px">'+myLines(r.id)+'</div>':'')+'</div>'}
+    sortedCard(r.id).map(c=>`<tr class="k"><td>${chip(r.id,c.post,true)}</td><td class="l">${top2Name(r,c)}</td><td>${c.ml_odds}-1</td>${METHODS.map(m=>rankCell(r,m,c,fc[m.k].find(f=>f.dog_id===c.dog_id))).join('')}<td>${finishOf(r.id,c.post)??'-'}</td></tr>`).join('')+'</table>'+(myTickets(r.id).length?'<div style="margin-top:6px;border-top:2px solid #7dff8a;padding-top:4px">'+myLines(r.id)+'</div>':'')+'</div>'}
   $('main').innerHTML=h+'</div>'+(rs.length>MORE?`<div class="row" style="margin-top:10px"><button id="more">Show more races (${rs.length-MORE} left)</button></div>`:'');wirePicker();wireRebet();wireClose(S.date);if($('more'))$('more').onclick=()=>{MORE+=60;const y=scrollY;render();scrollTo(0,y)};
   $('f_grade').onchange=e=>{FILT.grade=e.target.value;render()};$('f_dist').onchange=e=>{FILT.dist=e.target.value;render()};if($('f_clear'))$('f_clear').onclick=()=>{FILT.grade=FILT.dist='all';FILT.all=false;render()};
 }
@@ -545,7 +575,7 @@ function raceResults(r){const res=[...D.resByRace.get(r.id)].sort((a,b)=>a.finis
   const who=[...people.map(p=>({n:p,c:p===ME?'#7dff8a':'#ff9bb0',l:ticketsOf(r.id,p).map(t=>settle(r.id,t)),own:true})),{n:'Amit method',c:'#c78bff',l:bets(r.id,'amit')},{n:'Weighted',c:'#4ad9e6',l:bets(r.id,'user')},{n:'Weighted + Amit'+(mixLocked(r).length?'':' (not locked)'),c:'#ffa94d',l:mixedBets(r)}]
     .map(w=>{const l=w.l.filter(t=>t.paid!==false),cost=l.reduce((a,t)=>a+t.cost,0),ret=l.reduce((a,t)=>a+t.ret,0);return {...w,cost,ret,net:ret-cost}});
   const rank=[...who].filter(w=>w.l.length).sort((a,b)=>b.net-a.net);
-  let h=`<div class="card" style="margin-bottom:10px;overflow:auto"><h3 style="margin-top:2px">How they finished</h3><table><tr><th>Finish</th><th>Post</th><th class="l">Dog</th><th>Win pays</th><th>Place pays</th><th>Show pays</th>${chart.length?'<th>Odds</th><th>Time</th>':''}</tr>${res.map(x=>{const c=chart.find(y=>y.post===x.post);return `<tr class="k"><td><b>${nth(x.finish)}</b></td><td>${chip(r.id,x.post)}</td><td class="l">${esc(nm(x.post))}</td><td>${x.win_pay?money(x.win_pay):'-'}</td><td>${x.place_pay?money(x.place_pay):'-'}</td><td>${x.show_pay?money(x.show_pay):'-'}</td>${chart.length?'<td>'+(c?f2(c.odds):'-')+'</td><td>'+(c?f2(c.her_time):'-')+'</td>':''}</tr>`}).join('')}</table>
+  let h=`<div class="card" style="margin-bottom:10px;overflow:auto"><h3 style="margin-top:2px">How they finished</h3><table><tr><th>Finish</th><th>Post</th><th class="l">Dog</th><th style="color:#c78bff">Amit had</th><th style="color:#4ad9e6">Weighted had</th><th>Win pays</th><th>Place pays</th><th>Show pays</th>${chart.length?'<th>Odds</th><th>Time</th>':''}</tr>${res.map(x=>{const c=chart.find(y=>y.post===x.post);return `<tr class="k"><td><b>${nth(x.finish)}</b></td><td>${chip(r.id,x.post,true)}</td><td class="l">${esc(nm(x.post))}</td><td>${hadCell(r.id,'amit',x.post,x.finish)}</td><td>${hadCell(r.id,'user',x.post,x.finish)}</td><td>${x.win_pay?money(x.win_pay):'-'}</td><td>${x.place_pay?money(x.place_pay):'-'}</td><td>${x.show_pay?money(x.show_pay):'-'}</td>${chart.length?'<td>'+(c?f2(c.odds):'-')+'</td><td>'+(c?f2(c.her_time):'-')+'</td>':''}</tr>`}).join('')}</table>${missed(r.id,res)}
   <h3>Other payouts, per $2</h3><div class="row" style="margin:0">${pays.length?pays.map(p=>'<span class="tag" style="font-size:13px">'+esc(WORD[p.bet_type]||p.bet_type)+' '+esc(p.combo)+' <b style="color:var(--tx)">'+money(p.amount)+'</b></span>').join(''):'<span class="mu">None posted.</span>'}</div></div>
   <div class="card" style="margin-bottom:10px;overflow:auto"><h3 style="margin-top:2px">Who did best on this race</h3><table><tr><th class="l">Bettor</th><th>Bet</th><th>Back</th><th>Net</th></tr>${rank.map((w,i)=>`<tr class="k"><td class="l"><span class="swatch" style="background:${w.c}"></span><b>${i===0&&w.net>0?'🏆 ':''}${esc(w.n)}</b></td><td>${money(w.cost)}</td><td>${money(w.ret)}</td><td>${signed(w.net)}</td></tr>`).join('')}</table>${people.length?'':'<p class="mu">No one placed their own bet on this race.</p>'}</div>`;
   h+=rank.map(w=>`<div class="card" style="margin-bottom:8px;overflow:auto;border-color:${w.c}"><h3 style="color:${w.c};margin-top:2px">${esc(w.n)} · bet ${money(w.cost)} · back ${money(w.ret)} · net ${signed(w.net)}</h3><table class="calc"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th</th><th>Cost</th><th>Result</th></tr>${w.l.map(t=>`<tr class="k" style="${t.hit?'background:#1e9e4a2e':''}"><td class="l">${t.type}</td><td class="l">${cleanLegs(t.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' <b>/</b> ')}</td><td>${w.own?stakeMath(t):betMath(t.cost)}</td><td>${t.paid===false?'<span class="mu">not paid by the track</span>':t.hit?'<span class="pos">won, back '+money(t.ret)+'</span>':'<span class="neg">lost</span>'}</td></tr>`).join('')}</table></div>`).join('');
@@ -588,7 +618,13 @@ let POPTAB='sum';
 function openRace(id){if(POP===null)POPTAB='sum';POP=id;drawPop();$('pop').scrollTop=0}
 function closePop(){POP=null;$('pop').style.display='none';tip(null)}
 // every pick the method made, in its order (1st choice on the left), colored by where the dog finished
-const picksLine=(rid,k)=>`<div class="picks">${forecast(rid,k).map((f,i)=>{const v=finishOf(rid,f.post);return `<span title="Pick ${i+1}${v>0?', finished '+nth(v):''}">${chip(rid,f.post)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div>`;
+// where a method had this dog before the race, and whether that is where it finished
+const had=(rid,k,post)=>{const f=forecast(rid,k).find(x=>x.post===post);return f?f.rank:null};
+const hadCell=(rid,k,post,finish)=>{const v=had(rid,k,post),c=METHODS.find(m=>m.k===k).c;return v==null?'<span class="mu">-</span>':v===finish?'<b style="color:'+c+'">'+nth(v)+' ✓</b>':nth(v)};
+// dogs a method had in its top four that did not finish there
+function missed(rid,res){const top=new Set(res.filter(x=>x.finish<=4).map(x=>x.post));return ['amit','user'].map(k=>{const m=METHODS.find(m=>m.k===k),l=forecast(rid,k).filter(f=>f.rank<=4&&!top.has(f.post)).sort((a,b)=>a.rank-b.rank);
+  return forecast(rid,k).length?'<div style="margin-top:4px"><b style="color:'+m.c+'">'+m.s+'</b> <span class="mu">top-four picks that missed:</span> '+(l.length?l.map(f=>nth(f.rank)+' pick, post '+chip(rid,f.post,true)).join(' · '):'none')+'</div>':''}).join('')}
+const picksLine=(rid,k)=>`<div class="picks">${forecast(rid,k).map((f,i)=>{const v=finishOf(rid,f.post);return `<span title="Pick ${i+1}${v>0?', finished '+nth(v):''}">${chip(rid,f.post,true)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div>`;
 // ---------- the calculations, laid out ----------
 const AMITF={wz:['Recent times','Its usable past times against the average for that distance, newest counting most'],last:['Last time','The most recent usable time'],best3:['Best of last 3','Its fastest of the last three'],wLag:['Gap behind winner','How far behind the winner its times have been'],wFin:['Finish positions','Where it has been finishing'],classMove:['Class move','Today’s grade against the grades it has been running'],classAbs:['Class level','How strong today’s grade is'],early:['Early speed','Position at the first recorded call in recent races'],rail:['Rail post','Bonus for posts 1 and 2'],outer:['Outer post','Bonus for posts 7 and 8']};
 const plus=v=>(v>=0?'+':'')+v.toFixed(2);
@@ -658,7 +694,7 @@ function compareBody(r){SAVED=((D.methods.find(m=>m.id===100000)||{}).params||{}
       let note='';if(k==='B'&&EXOTIC[t]){const w=entries[t].W,add=diffs(e,w,'+'),gone=diffs(w,e,'−');note=(add.length?'<span class="pos">adds '+add.join(', ')+'</span> ':'')+(gone.length?'<span class="neg">drops '+gone.join(', ')+'</span>':'')}
       return `<tr class="${k}">${head}<td class="l tk">${(e.list||[e]).map(x=>cleanLegs(x.legs).map(l=>l.map(p=>chip(r.id,p)).join('')).join(' <b>/</b> ')).join('<br>')} <span class="who" style="color:${c}">(${n})</span>${note?'<div class="chg">than Weighted: '+note+'</div>':''}</td><td>${e.list?e.list.map(stakeMath).join('<br>'):betMath(e.cost)}</td><td style="${e.hit?'background:#1e9e4a2e':''}">${!isDone?'waiting':e.paid===false?'not paid':e.hit?'<span class="pos">back '+money(e.ret)+'</span>':'<span class="neg">miss</span>'}</td></tr>`}).join('');
     return h+sumRows(types,title.split(':')[0]+' total')};
-  const picks=(n,c,list)=>`<div class="row" style="margin:0 18px 0 0;gap:6px"><b style="color:${c};min-width:112px">${n}</b><div class="picks" style="margin:0">${list.map(p=>{const v=finishOf(r.id,p);return `<span>${chip(r.id,p)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div></div>`;
+  const picks=(n,c,list)=>`<div class="row" style="margin:0 18px 0 0;gap:6px"><b style="color:${c};min-width:112px">${n}</b><div class="picks" style="margin:0">${list.map(p=>{const v=finishOf(r.id,p);return `<span>${chip(r.id,p,true)}<small>${v>0?nth(v):v==='-'?'—':'&nbsp;'}</small></span>`}).join('')}</div></div>`;
   const rows=group('norm','Normal bets: win, place, show',['Win','Place','Show'])+group('spec','Special bets: perfecta, quinella, trifecta, superfecta',['Perfecta','Quinella','Trifecta','Superfecta'])+sumRows(TYPES,'Whole race');
   return `<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px"><span class="mu">Picks, first choice on the left:</span>${picks('Amit method','#c78bff',forecast(r.id,'amit').map(f=>f.post))}${picks('Weighted','#4ad9e6',rank.map(x=>x.d.post))}${picks('Weighted + Amit','#ffa94d',[...rank].sort((x,y)=>mix.get(y.d.post).blend-mix.get(x.d.post).blend).map(x=>x.d.post))}</div>
   <table class="stack"><tr><th class="l">Bet</th><th class="l">1st / 2nd / 3rd / 4th · Weighted uses ${box.p1}/${box.p2}/${box.p3}/${box.p4}, Weighted + Amit uses ${share}% morning line</th><th>Cost</th><th>Result</th></tr>${rows}</table>
@@ -674,7 +710,7 @@ function drawPop(){
   if(POPTAB==='res'&&!res.length)POPTAB='sum';
   if(POPTAB==='res'){$('pop').innerHTML=h.replace(/(data-ptab="res" class=")"/,'$1on"')+raceResults(r)+'</div>';$('pop').style.display='block';$('p_x').onclick=closePop;return}
   if(POPTAB!=='sum'){$('pop').innerHTML=h+(POPTAB==='amit'?explainAmit(r):myBetCard(r)+explainWeighted(r))+'</div>';$('pop').style.display='block';$('p_x').onclick=closePop;wireSort($('pop'));return}
-  if(res.length){h+=`<div class="strip">${res.slice(0,4).map(x=>{const c=chart.find(y=>y.post===x.post);return `<div class="p"><b>${nth(x.finish)}</b>${chip(r.id,x.post)} ${esc(nm(x.post))}<br><span class="mu">${[x.win_pay&&'win '+money(x.win_pay),x.place_pay&&'place '+money(x.place_pay),x.show_pay&&'show '+money(x.show_pay)].filter(Boolean).join(' · ')||'&nbsp;'}${c?'<br>'+f2(c.her_time)+' s · odds '+f2(c.odds):''}</span></div>`}).join('')}</div>
+  if(res.length){h+=`<div class="strip">${res.slice(0,4).map(x=>{const c=chart.find(y=>y.post===x.post);return `<div class="p"><b>${nth(x.finish)}</b>${chip(r.id,x.post,true)} ${esc(nm(x.post))}<br><span style="color:#c78bff">Amit had ${had(r.id,'amit',x.post)?nth(had(r.id,'amit',x.post)):'-'}</span> · <span style="color:#4ad9e6">Weighted had ${had(r.id,'user',x.post)?nth(had(r.id,'user',x.post)):'-'}</span><br><span class="mu">${[x.win_pay&&'win '+money(x.win_pay),x.place_pay&&'place '+money(x.place_pay),x.show_pay&&'show '+money(x.show_pay)].filter(Boolean).join(' · ')||'&nbsp;'}${c?'<br>'+f2(c.her_time)+' s · odds '+f2(c.odds):''}</span></div>`}).join('')}</div>
     <p class="mu">Payouts per $2: ${pays.map(p=>esc(p.bet_type)+' '+esc(p.combo)+' <b style="color:var(--tx)">'+money(p.amount)+'</b>').join(' · ')}</p>`}
   else h+='<p><span class="tag no">No results yet: showing what each method picked and what the bets cost</span></p>';
   // each method's bets in this race
@@ -768,7 +804,7 @@ function draw(){
     const pts=l.h.map((x,i)=>({x,i:i+N-l.h.length,v:M.f(x)})).filter(p=>p.v!=null&&p.i<V.upto);
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],xa1=a.i+.5,xb=b.i+.5,ya=height(a.v),yb=height(b.v);
       poly([P(xa1,0,z),P(xb,0,z),P(xb,yb,z),P(xa1,ya,z)],col+'1f');poly([P(xa1,ya,z-.2),P(xb,yb,z-.2),P(xb,yb,z+.2),P(xa1,ya,z+.2)],col+'cc')}
-    for(const p of pts){const q=P(p.i+.5,height(p.v),z);const f=p.x.finish;g.beginPath();g.arc(q[0],q[1],5,0,7);g.fillStyle=['#1e9e4a','#ffe13a','#ff9326','#2f7de1'][f-1]||'#6c7690';g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();
+    for(const p of pts){const q=P(p.i+.5,height(p.v),z);const f=p.x.finish;g.beginPath();g.arc(q[0],q[1],7,0,7);g.fillStyle='#eef1f7';g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();if(f>0)text(String(f),[q[0],q[1]+3.5],'#10121a',10,'center');
       if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${col}">${l.c.post} ${esc(DOG.get(l.c.dog_id).name)}</b><br>${p.x.r.race_date||'recent (date not printed)'} · ${p.x.r.distance} yd · grade ${esc(p.x.r.grade)}<br>Post ${p.x.post} · box ${esc(p.x.c1)} → corner ${esc(p.x.c2)}${p.x.c3!=null?' → stretch '+p.x.c3:''} → finish ${esc(p.x.finish)}<br>Time ${f2(p.x.her_time)} · ${esc(p.x.comment)}`})}
     if(V.upto>=9){
       const last=pts[pts.length-1];const ms=METHODS.filter(m=>V.show[m.k]);
@@ -776,12 +812,12 @@ function draw(){
         line(P(x,0,z),q,m.c+'88',2);if(last&&mi===0)line(P(last.i+.5,height(last.v),z),q,col+'88',1,[4,4]);
         g.save();g.translate(q[0],q[1]);g.rotate(Math.PI/4);g.fillStyle=m.c;g.fillRect(-5,-5,10,10);g.restore();if(fc.rank===1&&!dim)text('★',[q[0],q[1]-8],m.c,15);
         if(!dim)hot.push({x:q[0],y:q[1],t:`<b style="color:${m.c}">${m.n}</b><br>${l.c.post} ${esc(DOG.get(l.c.dog_id).name)}: forecast ${fc.rank}${fc.p!=null?' · win '+Math.round(100*fc.p)+'%':''}`})});
-      const f=finishOf(r.id,l.c.post);if(done(r.id)){const y=f>0?(8-f)/7*100:(8-6.5)/7*100,q=P(xa,y,z);line(P(xa,0,z),q,col,3);g.beginPath();g.arc(q[0],q[1],8,0,7);g.fillStyle=['#1e9e4a','#ffe13a','#ff9326','#2f7de1'][f-1]||'#555d72';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();if(f===1)text('👑',[q[0],q[1]-13],'#ffd54a',20);
+      const f=finishOf(r.id,l.c.post);if(done(r.id)){const y=f>0?(8-f)/7*100:(8-6.5)/7*100,q=P(xa,y,z);line(P(xa,0,z),q,col,3);g.beginPath();g.arc(q[0],q[1],9,0,7);g.fillStyle=f>0?'#eef1f7':'#555d72';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();if(f>0)text(String(f),[q[0],q[1]+4],'#10121a',12,'center');if(f===1)text('👑',[q[0],q[1]-13],'#ffd54a',20);
         if(!dim)hot.push({x:q[0],y:q[1],t:`${esc(DOG.get(l.c.dog_id).name)}: ${f>0?'finished '+f:'out of the top four'}`})}
     }
     const end=P(-.15,0,z);text(l.c.post+' '+DOG.get(l.c.dog_id).name,[end[0]-4,end[1]+4],col,11,'right');g.globalAlpha=1;
   }
-  text(M.n,[12,20],'#eef1f7',13,'left');text('◆ forecast rank   ● dot colour = that race’s finish (green 1st, yellow 2nd, orange 3rd, blue 4th)',[12,38],'#9aa6bd',11,'left');
+  text(M.n,[12,20],'#eef1f7',13,'left');text('◆ forecast rank   ● number in the dot = where it finished that race',[12,38],'#9aa6bd',11,'left');
   if(!done(r.id))text('Results not in yet',P(xa,55,3.5),'#ffc21a',13);
 }
 
