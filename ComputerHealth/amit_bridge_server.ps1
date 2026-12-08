@@ -1459,6 +1459,24 @@ $handlerScript = {
                     else { Send-JsonRaw $response '{"stamp":"","html":""}' }
                 }
             }
+            # The usage widget (amit_usage_widget.js, bottom of every page's right rail) asks for the person's last measured Claude 5-hour and weekly readings.
+            # amit_coder_engine.js saves them (usage_current.json) whenever Claude Code reports them; nothing is measured here. Read-only; same Origin rule as /api/preview/current.
+            "/api/usage" {
+                $usO = $request.Headers['Origin']
+                if ($usO -and $usO -ne 'null' -and ($AmitSiteOrigins -notcontains $usO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $usF = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\usage_current.json'
+                    if (Test-Path $usF) {
+                        $usStamp = [string](Get-Item $usF).LastWriteTimeUtc.Ticks
+                        if ($request.QueryString["since"] -eq $usStamp) { Send-JsonRaw $response ('{"stamp":"' + $usStamp + '","same":true}') }
+                        else {
+                            $usT = ([System.IO.File]::ReadAllText($usF, [System.Text.Encoding]::UTF8)).Trim()
+                            if ($usT.StartsWith('{') -and $usT.EndsWith('}')) { Send-JsonRaw $response ('{"stamp":"' + $usStamp + '",' + $usT.Substring(1)) } else { Send-JsonRaw $response '{"stamp":"","at":0}' }
+                        }
+                    }
+                    else { Send-JsonRaw $response '{"stamp":"","at":0}' }
+                }
+            }
             # The history of every preview Claude sent (show_preview.ps1 files each one in preview_history\ with its app, title, version and date). Read-only; same Origin rule.
             "/api/preview/history" {
                 $pvHO = $request.Headers['Origin']
