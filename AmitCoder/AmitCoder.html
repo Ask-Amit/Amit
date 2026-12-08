@@ -100,8 +100,8 @@
 <script src="amit_coder_link.js?v=0.10" defer></script>
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
-<script src="amit_coder_gauge.js?v=0.04" defer></script>
-<script src="amit_coder_screen.js?v=0.35" defer></script>
+<script src="amit_coder_gauge.js?v=0.06" defer></script>
+<script src="amit_coder_screen.js?v=0.42" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -228,6 +228,8 @@ header{
   border-bottom:2px solid var(--border);
   flex-shrink:0;
 }
+.cd-bench-title{font-size:21px!important;letter-spacing:.07em!important;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ch-tab-nav-7 .ch-tab-btn{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .detail-heading{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:var(--amit-font-heading-weight,700)}
 .detail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:rgba(var(--amit-text-rgb,240,232,208),.25);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 
@@ -435,7 +437,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.52</div>
+      <div class="page-version" id="pageVersion">v7.57</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1859,7 +1861,7 @@ function renderAllPages(){
       <div class="page-info"><div class="page-name">Workshop</div><div class="page-sub">Work with Amit</div></div>
     </div>`;
     detailHtml+=`<div class="detail" id="detail-7" style="flex-direction:column">
-      <div class="detail-head"><span class="detail-heading" id="cd-head-name">Bench 1</span><span id="cd-where-mount" style="margin-left:auto;min-width:0"></span></div>
+      <div class="detail-head"><span class="detail-heading cd-bench-title" id="cd-head-name" style="display:none">Bench 1</span><span id="cd-where-mount" style="flex:1;min-width:0"></span></div>
       ${codingTabsHtml(7)}
     </div>`;
   }
@@ -2116,8 +2118,18 @@ function buildTabbedViewHtml(detailNum){
 
 // v7.30 (2026-12-06): the Coding page's second header names the active design tab, and the project and topic show at its right while
 // that tab holds the working screen (only Design 1 does so far).
+// The bench's name is its project and focus (2026-12-07): the screen script calls codingBenchName(1, 'Project – Focus') whenever they are known.
+const CODING_NAMES={};
+function codingBenchLabel(t){return CODING_NAMES[t]||('Bench '+t);}
+function codingBenchName(t,name){
+  CODING_NAMES[t]=name||'';
+  const btn=document.querySelectorAll('#ch-tab-nav-7 .ch-tab-btn')[t-1]; if(btn){btn.textContent=codingBenchLabel(t);btn.title=name||'';}
+  const active=document.querySelector('#ch-tab-nav-7 .ch-tab-btn.active'); const isOpen=active&&active===btn;
+  if(isOpen)codingHead(t);
+}
 function codingHead(t){
-  const n=document.getElementById('cd-head-name'); if(n)n.textContent='Bench '+t;
+  // Bench 1: the Project and Focus boxes ARE the header (left, gold). Other benches have no conversation yet, so they keep a plain name.
+  const n=document.getElementById('cd-head-name'); if(n){n.textContent=CODING_NAMES[t]||('Bench '+t);n.style.display=(t===1)?'none':'';}
   if(window.AmitCoderGauge)AmitCoderGauge.bench(t);
   const w=document.getElementById('cd-where-mount'); if(w)w.style.display=(t===1)?'':'none';
 }

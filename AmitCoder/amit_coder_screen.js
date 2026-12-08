@@ -48,13 +48,23 @@
 #cd .m small,#cd-age{opacity:.6;font-size:12px}
 #cd-sess,#cd-where{width:100%;font-size:13.5px}
 #cd-where{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#9be8bf}
-.detail-head #cd-where{width:auto;justify-content:flex-end;flex-wrap:nowrap;text-transform:none;letter-spacing:0}
+.detail-head #cd-where{width:100%;justify-content:space-between;flex-wrap:nowrap;text-transform:none;letter-spacing:0}
+#cd-where .who,#cd-where .acts{display:flex;align-items:center;gap:10px;min-width:0}
+#cd-where .acts{flex:none}
+/* the Project and Focus boxes are the bench's header: large, gold, on the left (2026-12-07). Empty = a box to fill in; set = the words themselves. */
+.detail-head #cd-where .who #cd-project{font-size:28px!important}
+.detail-head #cd-where .who #cd-topic{font-size:20px!important}
+.detail-head #cd-where .who #cd-project,.detail-head #cd-where .who #cd-topic{font:700 21px Cinzel,Georgia,serif;letter-spacing:.07em;text-transform:uppercase;color:#e8c56a;background:transparent;border:1px solid transparent;border-bottom-color:rgba(201,168,76,.35);border-radius:6px;padding:3px 8px;max-width:42vw;outline:none;min-width:7ch}
+.detail-head #cd-where .who #cd-project:placeholder-shown,.detail-head #cd-where .who #cd-topic:placeholder-shown{border-color:rgba(201,168,76,.75);background:rgba(0,0,0,.18)}
+.detail-head #cd-where .who #cd-project::placeholder,.detail-head #cd-where .who #cd-topic::placeholder{color:rgba(232,197,106,.5);text-transform:none;letter-spacing:.03em;font-weight:600}
+.detail-head #cd-where .who #cd-project:focus,.detail-head #cd-where .who #cd-topic:focus{border-color:#e8c56a;background:rgba(0,0,0,.28)}
+#cd-where .who .dash{font:700 24px Cinzel,Georgia,serif;color:#e8c56a}
 .detail-head #cd-where-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cd-where.ask-name{color:#ffd36b}
 #cd .combo,#cd-where .combo{position:relative}
-#cd-where #cd-newvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-#cd-where #cd-newvis:hover{background:#e8c56a}
-#cd-where #cd-newvis:disabled{opacity:.45;cursor:default}
+#cd-where .acts #cd-contvis,#cd-where .acts #cd-newvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+#cd-where .acts #cd-contvis:hover,#cd-where .acts #cd-newvis:hover{background:#e8c56a}
+#cd-where .acts #cd-contvis:disabled,#cd-where .acts #cd-newvis:disabled{opacity:.45;cursor:default}
 #cd-drop{position:absolute;right:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
 #cd-drop div{padding:4px 10px;cursor:pointer}
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
@@ -226,7 +236,7 @@
 </div>
 <div class="cd-top">
   <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button><button id="cd-send" class="gold">Send</button><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
-  <div id="cd-where"><b>Project</b><span class="combo"><input id="cd-project" placeholder="type to find a project" autocomplete="off"><div id="cd-drop" hidden></div></span><b>Focus</b><input id="cd-topic" placeholder="optional, like Amit Pad, then Enter" title="The part of the project this bench is working on. It is added to the session name."><button id="cd-newvis" class="gold" title="Start a completely new conversation with a clean history. A long conversation uses up your 5-hour and weekly allowance faster, because every message re-reads it. The old one is kept under Sessions, so nothing is lost.">New session</button><span id="cd-where-text"></span></div>
+  <div id="cd-where"><span class="who"><span class="combo"><input id="cd-project" placeholder="Project" title="The project of this bench. Type to find it, then choose it." autocomplete="off"><div id="cd-drop" hidden></div></span><span class="dash">–</span><input id="cd-topic" placeholder="Focus" title="The part of the project this bench is working on, then Enter. It is added to the session name and the tab."></span><span class="acts"><button id="cd-contvis" class="gold" title="Pick up the most recent earlier bench: its project and focus come back by themselves, with its conversation, so you carry on where you left off.">Continue from last bench</button><button id="cd-newvis" class="gold" title="Start a completely new conversation with a clean history. A long conversation uses up your 5-hour and weekly allowance faster, because every message re-reads it. The old one is kept under Sessions, so nothing is lost.">New session</button><span id="cd-where-text"></span></span></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
 </div>
@@ -264,7 +274,7 @@
       var busy = !!(run && !run.over);
       q('send').disabled = !ready; q('stop').disabled = !busy;
       extras().forEach(function (b) { b.disabled = !ready || busy; });
-      ['new', 'newvis', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
+      ['new', 'newvis', 'contvis', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
     }
     function row(cls, text, t, onForm) {
       var l = q('logmsgs'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
@@ -1276,9 +1286,13 @@
     }
 
     function showWhere(d) {
-      q('where-text').textContent = d && d.title ? 'Working on: ' + d.title + '  ·  Saving to: ' + d.folder : (d && d.ask ? 'Which project is this? Choose it so it saves in the right place.' : 'Not named yet');
+      /* the boxes in the header already say project and focus, so the old "Working on" note is gone: the folder it saves to is the boxes' hover note, and only the "which project?" question still shows */
+      q('where-text').textContent = (d && d.ask) ? 'Which project is this? Choose it so it saves in the right place.' : '';
+      var whoBox = q('where').querySelector('.who'); if (whoBox) whoBox.title = d && d.title ? 'Saving to: ' + d.folder : '';
       q('where').classList.toggle('ask-name', !!(d && d.ask));
       projectShown(d && d.title);
+      /* the bench is named by its project and focus: the tab and the big header on the left both show it (2026-12-07) */
+      if (window.codingBenchName) window.codingBenchName(1, d && d.title ? String(d.title).replace(' - ', ' – ') : '');
     }
     var lastN = 0, past = { running: false, asks: {} }, pastTimer = null;
     function rememberPast(e) {
@@ -1322,10 +1336,21 @@
     }
 
     function fresh(resume) {
+      var carry = (!resume && chosen) ? { p: chosen, f: q('topic').value } : null;   /* a new bench starts on the project and focus you were on, so it is saved in the right place */
       wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
       if (!resume) { newTally(null); drawSession(); showWhere(null); }
       if (!resume && perms()) perms().newSessionStarting();
-      link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); controls(); });
+      link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); else if (carry) link().name(carry.p, carry.f); controls(); });
+    }
+    /* CONTINUE FROM LAST BENCH: opens the most recent earlier conversation. Its project and focus come back with it, because the engine tells the page its name. */
+    function continueLast() {
+      if (run && !run.over && !window.confirm('Amit is still working. Stop and continue the last bench instead?')) return;
+      link().sessions().then(function (list) {
+        if (!Array.isArray(list) || !list.length) { row('quiet', 'There is no earlier bench to continue yet.', 0, true); return; }
+        var pick = list.filter(function (s) { return s.id !== S.id; })[0] || list[0];
+        end(); watchHide(); extra = 0; run = null; closeDetails(); newTally(null); drawSession();
+        link().open(pick.id, opts()).then(function (ok) { if (!ok) row('err', 'That bench could not be opened. ' + link().lastError(), 0, true); controls(); });
+      });
     }
 
     /* ── earlier sessions ── */
@@ -1369,15 +1394,29 @@
     }
     function pick(p) {
       drop.hidden = true;
-      link().name(p, q('topic').value).then(function (ok) { if (ok) { chosen = p; inp.value = p; inp.blur(); } else { inp.value = chosen; q('where-text').textContent = 'That could not be saved as the name.'; } });
+      link().name(p, q('topic').value).then(function (ok) { if (ok) { chosen = p; inp.value = p; inp.blur(); fitWho(); tabFollowsBoxes(); } else { inp.value = chosen; q('where-text').textContent = 'That could not be saved as the name.'; } });
     }
+    /* the boxes are exactly as wide as what they hold: the text is measured in the box's own font */
+    var measure = document.createElement('canvas').getContext('2d');
+    function fitBox(el) {
+      var cs = getComputedStyle(el), txt = el.value || el.placeholder || '';
+      if (el.value && cs.textTransform === 'uppercase') txt = txt.toUpperCase();
+      measure.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      el.style.width = Math.ceil(measure.measureText(txt).width + (parseFloat(cs.letterSpacing) || 0) * txt.length + 36) + 'px';
+    }
+    function fitWho() { fitBox(inp); fitBox(q('topic')); }
+    /* the bench's tab and the boxes say the same thing, immediately: the chosen project and whatever focus is typed (2026-12-07) */
+    function tabFollowsBoxes() { var name = [chosen, q('topic').value.trim()].filter(Boolean).join(' – '); if (window.codingBenchName) window.codingBenchName(1, name); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWho);
     function projectShown(title) {
       var parts = String(title || '').split(' - '); chosen = title ? parts[0] : '';
       if (document.activeElement !== inp) inp.value = chosen;
       if (document.activeElement !== q('topic')) q('topic').value = parts.slice(1).join(' - ');
+      fitWho();
     }
     inp.onfocus = function () { inp.select(); at = 0; if (all.length) draw(); loadProjects(draw); };
-    inp.oninput = function () { at = 0; draw(); };
+    inp.oninput = function () { at = 0; draw(); fitWho(); };
+    q('topic').addEventListener('input', function () { fitWho(); tabFollowsBoxes(); }); fitWho();
     inp.onblur = function () { drop.hidden = true; inp.value = chosen; };
     inp.onkeydown = function (e) {
       if (e.key === 'ArrowDown') { at++; draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { at--; draw(); e.preventDefault(); }
@@ -1406,6 +1445,7 @@
     };
     q('new').onclick = function () { fresh(false); };
     /* the visible New session button (2026-12-07): same as the hidden one, but it asks first if Amit is still working */
+    q('contvis').onclick = continueLast;
     q('newvis').onclick = function () { if (run && !run.over && !window.confirm('Amit is still working. Stop and start a new session?')) return; fresh(false); }; q('resume').onclick = function () { fresh(true); };
     q('tip-new').onclick = function () { if (run && !run.over) return; wantNew = true; send(barBtn('save')); };
     q('model').onchange = q('effort').onchange = q('hooks').onchange = function () { row('quiet', 'The new setting applies after New session or Resume last.', 0, true); };
@@ -1458,7 +1498,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.35',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.42',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
