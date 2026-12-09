@@ -840,6 +840,32 @@ public static class AmitCross
         }
         catch { return false; }
     }
+    // TEMP-TEST: cross-key-trace (2026-12-09, Ryan: letters typed while the mouse is on the other computer do not arrive). Counts keys sent and received and says what window
+    // was in front on the receiving computer. It never records WHICH keys or any text. Remove it (and its lines in KbProc, the KEY handler and the loop) once the cause is fixed.
+    static int keysSent = 0, keysRecv = 0, keysLastSent = 0, keysLastRecv = 0;
+    static string keysFront = "";
+    static DateTime keysFrontAt = DateTime.MinValue, keysNextLog = DateTime.MinValue;
+    static string FrontForKeys()
+    {
+        try
+        {
+            IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return "no window in front";
+            StringBuilder cls = new StringBuilder(128); GetClassName(h, cls, 128);
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            string name = "?", lvl = "reachable";
+            try { Process pr = Process.GetProcessById((int)pid); name = pr.ProcessName; try { string f = pr.MainModule.FileName; } catch { lvl = "HIGHER PRIVILEGE (injected keys are dropped)"; } } catch { lvl = "unknown"; }
+            return "class '" + cls + "', program '" + name + "', " + lvl;
+        }
+        catch { return "unknown"; }
+    }
+    static void KeyTraceTick()
+    {
+        if (DateTime.UtcNow < keysNextLog) return;
+        keysNextLog = DateTime.UtcNow.AddSeconds(5);
+        int s = keysSent, r = keysRecv;
+        if (s != keysLastSent) { Log("key trace: this computer sent " + (s - keysLastSent) + " key events to the other computer in the last 5 s"); keysLastSent = s; }
+        if (r != keysLastRecv) { Log("key trace: this computer received " + (r - keysLastRecv) + " key events and pressed them; window in front: " + keysFront); keysLastRecv = r; }
+    }
     static string DescribeFront()
     {
         try
@@ -1324,6 +1350,7 @@ public static class AmitCross
                     if (!up && vk == 0x51 && ctrlDown && altDown) { escapeQuit = true; return (IntPtr)1; }
                     if (!up && vk == 0x4D && ctrlDown && altDown && shiftDown) { handBackNow = true; return (IntPtr)1; }
                     SendLead("KEY", vk + "," + scan + "," + ((fl & 1) != 0 ? 1 : 0) + "," + (up ? 1 : 0));
+                    Interlocked.Increment(ref keysSent);      // TEMP-TEST: cross-key-trace
                     return (IntPtr)1;
                 }
             }
@@ -1465,6 +1492,7 @@ public static class AmitCross
             {
                 Rectangle scr = Screen.PrimaryScreen.Bounds;
                 Application.DoEvents();
+                KeyTraceTick();      // TEMP-TEST: cross-key-trace
 
                 // asked from outside (the updater before it restarts the Helper, the reload): hand the mouse back cleanly, whichever side this computer is
                 if (handBackReq)
@@ -1713,6 +1741,8 @@ public static class AmitCross
             string[] d = payload.Split(',');
             int vk = int.Parse(d[0]), scan = int.Parse(d[1]); bool ext = d[2] == "1", up = d[3] == "1";
             keybd_event((byte)vk, (byte)scan, (ext ? 1u : 0u) | (up ? 2u : 0u), UIntPtr.Zero);
+            keysRecv++;      // TEMP-TEST: cross-key-trace
+            if ((DateTime.UtcNow - keysFrontAt).TotalSeconds > 1) { keysFront = FrontForKeys(); keysFrontAt = DateTime.UtcNow; }
             int id = vk | (ext ? 0x100 : 0);
             if (up) pressed.Remove(id); else pressed.Add(id);
         }

@@ -404,7 +404,7 @@ function fitWindowToContent() {
   } catch (e) { /* the browser can refuse to resize; the window then keeps its opened size */ }
 }
 
-/* TEMPORARY INPUT RECORDER (2026-11-29): why did a window ignore clicks and keys? It records what REACHES the window and whether it is
+/* TEMP-TEST: question-input-recorder. TEMPORARY INPUT RECORDER (2026-11-29): why did a window ignore clicks and keys? It records what REACHES the window and whether it is
    still drawing. It never records typed text: only a digit 0-9, or "another key". Remove once the cause is found. */
 (function () {
   let left = 250, moves = 0, frames = 0, lastOtherKey = 0;

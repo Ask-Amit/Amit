@@ -1,9 +1,9 @@
 ﻿{
     "manifestFormat":  1,
-    "helperVersion":  "3.20",
+    "helperVersion":  "3.21",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-09T15:35:57Z",
-    "notes": "3.20: the mouse stays frozen where it left while it is on the other computer (My Computers); it no longer jumps to the middle of the screen. 3.19: Show Amit stays open after a capture, with a Copy \u0026 Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-09T15:54:09Z",
+    "notes": "3.21: a temporary key trace in My Computers (counts the keys sent and received and what window is in front on the other computer; it never records which keys). 3.20: the mouse stays frozen where it left while it is on the other computer (My Computers); it no longer jumps to the middle of the screen. 3.19: Show Amit stays open after a capture, with a Copy \u0026 Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "136109385d0c18f7f420d0dc0ac63cfe0d21c1e514d41d4be379195c61166575",
+                      "sha256":  "828a302ab45683e3671ea359e4cc8d10ed3381a66d110e0d3deab7c3bd895f92",
                       "bytes":  953105
                   },
                   {
@@ -82,8 +82,8 @@
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
-                      "sha256":  "d63f74b552f4e4826e0d9e330c97d4aac8f003d0ac871a627b29b4c9beea35c6",
-                      "bytes":  46279
+                      "sha256":  "3b5d3e3fdeb4c70df47f93a14b967277e0f6a4554ef3736c82d2bb3bd64322ac",
+                      "bytes":  46315
                   },
                   {
                       "name":  "amit_update.ps1",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "1aaab465c4e0703b200cfd6d52b470e96fd30d84f59668126b66204803abdba8",
-                      "bytes":  100234
+                      "sha256":  "81d367a697b722d0baff88b4a307ea23d55cf52bbad21c6756e06605bc60cfdb",
+                      "bytes":  102370
                   },
                   {
                       "name":  "AmitBar.cs",
