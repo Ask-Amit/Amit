@@ -1,9 +1,9 @@
-{
+﻿{
     "manifestFormat":  1,
-    "helperVersion":  "3.19",
+    "helperVersion":  "3.20",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-08T19:14:28Z",
-    "notes": "3.19: Show Amit stays open after a capture, with a Copy & Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page's right rail (week, 5-hour, bench heat) shows the person's own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-09T15:35:57Z",
+    "notes": "3.20: the mouse stays frozen where it left while it is on the other computer (My Computers); it no longer jumps to the middle of the screen. 3.19: Show Amit stays open after a capture, with a Copy \u0026 Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "f95688a68dd4215a88af9e7158671308927d8bd27419128c3ad0c040f31fa5bf",
+                      "sha256":  "136109385d0c18f7f420d0dc0ac63cfe0d21c1e514d41d4be379195c61166575",
                       "bytes":  953105
                   },
                   {
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "3f0a644fb2087efdb80c8fe094b7df5625c564a9f476d6b5eb998264c91ac2fd",
-                      "bytes":  98409
+                      "sha256":  "1aaab465c4e0703b200cfd6d52b470e96fd30d84f59668126b66204803abdba8",
+                      "bytes":  100234
                   },
                   {
                       "name":  "AmitBar.cs",

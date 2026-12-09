@@ -1330,12 +1330,23 @@ public static class AmitCross
         }
         return CallNextHookEx(IntPtr.Zero, code, w, l);
     }
+    static volatile int ancX = 0, ancY = 0;                          // 2.81: where this computer's pointer is frozen while the mouse is on the other computer (the spot it left from)
+    static readonly object mvLock = new object();
+    static int hookDx = 0, hookDy = 0, hookCnt = 0;                  // movement collected by the mouse hook since the loop last took it
     static IntPtr MsProc(int code, IntPtr w, IntPtr l)
     {
         if (code >= 0)
         {
             int msg = w.ToInt32();
             bool live = Live();
+            // 2.81: while the mouse is on the other computer, movement is swallowed here, so this computer's pointer stays frozen where it left (no more jumping to the middle).
+            // The pointer never moves, so the position Windows reports is the anchor plus this one movement: that difference is the movement to send across.
+            if (live && msg == 0x200)
+            {
+                int ddx = Marshal.ReadInt32(l, 0) - ancX, ddy = Marshal.ReadInt32(l, 4) - ancY;
+                if (ddx != 0 || ddy != 0) lock (mvLock) { hookDx += ddx; hookDy += ddy; hookCnt++; }
+                return (IntPtr)1;
+            }
             if (live && (msg == 0x20A || msg == 0x20E))
             {
                 int delta = (short)((Marshal.ReadInt32(l, 8) >> 16) & 0xFFFF);
@@ -1446,7 +1457,6 @@ public static class AmitCross
         tcpThread = new Thread(delegate() { TcpLoop(myGen); }); tcpThread.IsBackground = true; tcpThread.Name = "AmitCrossPictures"; tcpThread.Start();
         stateWord = "idle"; stateNote = "";
         DateTime nextHello = DateTime.MinValue, nextHouse = DateTime.MinValue;
-        int cx = 0, cy = 0;
         XPOINT p;
 
         while (!stopFlag)
@@ -1454,7 +1464,6 @@ public static class AmitCross
             try
             {
                 Rectangle scr = Screen.PrimaryScreen.Bounds;
-                cx = scr.Left + scr.Width / 2; cy = scr.Top + scr.Height / 2;
                 Application.DoEvents();
 
                 // asked from outside (the updater before it restarts the Helper, the reload): hand the mouse back cleanly, whichever side this computer is
@@ -1551,8 +1560,11 @@ public static class AmitCross
                                     returnFrac = -1; escapeQuit = false; handBackNow = false; ctrlDown = false; altDown = false; shiftDown = false; swL = false; swR = false; swM = false;
                                     lastPong = DateTime.UtcNow; lastPingOut = DateTime.UtcNow; leadStarted = DateTime.UtcNow; mismatchCount = 0;
                                     Interlocked.Exchange(ref lastContactTs, Stopwatch.GetTimestamp());
+                                    // 2.81: freeze the pointer where it left (kept 120 pixels inside the edges so a fast move is never cut short by the screen edge)
+                                    ancX = Math.Max(scr.Left + 120, Math.Min(scr.Right - 121, p.X)); ancY = Math.Max(scr.Top + 120, Math.Min(scr.Bottom - 121, p.Y));
+                                    lock (mvLock) { hookDx = 0; hookDy = 0; hookCnt = 0; }
                                     leading = true;
-                                    SetCursorPos(cx, cy);
+                                    SetCursorPos(ancX, ancY);
                                     stateWord = "leading"; stateNote = "mouse and keyboard are on " + target.Peer;
                                     Log("capturing: the mouse and keyboard are on " + target.Peer);
                                 }
@@ -1570,9 +1582,16 @@ public static class AmitCross
                 if (handBackNow) { handBackNow = false; StopLeading(scr, 0.5, true); Log("mouse and keyboard handed back (emergency keys or a restart is coming)"); continue; }
                 if (returnFrac >= 0) { StopLeading(scr, returnFrac, false); continue; }
                 if ((DateTime.UtcNow - lastPong).TotalMilliseconds > 3000) { StopLeading(scr, 0.5, false); Log("lost contact, mouse is back here"); continue; }
-                GetCursorPos(out p);
-                int dx = p.X - cx, dy = p.Y - cy;
-                if (dx != 0 || dy != 0) { SetCursorPos(cx, cy); SendLead("MOVE", dx + "," + dy); }
+                int hdx, hdy, hcnt;
+                lock (mvLock) { hdx = hookDx; hdy = hookDy; hcnt = hookCnt; hookDx = 0; hookDy = 0; hookCnt = 0; }
+                if (hcnt > 0) { if (hdx != 0 || hdy != 0) SendLead("MOVE", hdx + "," + hdy); }
+                else
+                {
+                    // fallback (the hook delivered nothing, for example while capture is paused): the old way, measure how far the pointer moved from the anchor and put it back
+                    GetCursorPos(out p);
+                    int dx = p.X - ancX, dy = p.Y - ancY;
+                    if (dx != 0 || dy != 0) { SetCursorPos(ancX, ancY); SendLead("MOVE", dx + "," + dy); }
+                }
                 if ((DateTime.UtcNow - lastPingOut).TotalMilliseconds > 500) { SendLead("PING", myName); lastPingOut = DateTime.UtcNow; }      // twice a second: one lost message can never drop the capture (the window is 2 seconds)
                 Thread.Sleep(2);
             }
