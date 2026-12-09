@@ -156,6 +156,7 @@
 /* ---- ACTION NEEDED panel (right half of the bench's own conversation area,
    never a separate pop-up window). Cream/blue, the reverse of the bench's own
    dark colours, so it reads as a clearly different kind of thing on the page. ---- */
+#cd-action .act-x{position:sticky;top:0;height:0;text-align:right;z-index:6}#cd-action .act-x button{position:relative;margin:8px 10px 0 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;border:1px solid #8a7f5e;background:#f5f0e6;color:#5a5036}#cd-action .act-x button:hover{background:#2a4d8f;border-color:#2a4d8f;color:#f5f0e6}
 #cd-action{background:#f5f0e6;color:#1b2a4a;font-family:Georgia,'Crimson Pro',serif;padding:0}
 #cd-action .act-card{padding:20px 22px}
 #cd-action .act-hey{font-family:Arial,sans-serif;font-weight:700;font-size:17px;color:#2a4d8f;margin:0 0 4px}
@@ -318,6 +319,7 @@
 
     function actCardHtml(cfg) {
       return `
+<div class="act-x"><button type="button" title="Close this panel" onclick="window.AmitCoderScreen.actCancel()">&#10005; Close</button></div>
 <div class="act-card" id="act-mainCard">
   <div class="act-hey" id="act-heyLine">Hey ${cfg.personName || 'there'},</div>
   <p class="act-need">In order for me to do this, I need you to do something I physically cannot do.</p>
@@ -448,8 +450,22 @@
         if (!cfg.personName && actState.name) { var hey = aq('heyLine'); if (hey) hey.textContent = 'Hey ' + actState.name + ','; }
       },
       hide: function () {
+        clearTimeout(actState.closeT);
         var a = q('action'); a.hidden = true; a.innerHTML = '';
         q('log').classList.remove('split');
+      },
+      /* The person pressed Close: tell Amit where they stopped, so Amit comes back and asks what went wrong instead of silently carrying on. */
+      cancel: function () {
+        var c = actState.cfg, where = '';
+        if (c && !aq('thanksCard').classList.contains('show')) {
+          var walking = aq('walk').classList.contains('show'), s = c.steps && c.steps[actState.idx];
+          var plain = function (t) { return String(t || '').replace(/&(amp|lt|gt|quot);/g, function (m, k) { return { amp: '&', lt: '<', gt: '>', quot: "'" }[k]; }); };
+          where = walking && s ? 'I was on step ' + (actState.idx + 1) + ' of ' + c.steps.length + ' (' + plain(s.label) + ')' : 'I had only seen the first card and had not started the steps';
+          where += ' of "' + plain(c.walkTitle || 'the steps') + '"' + (c.ask ? ', which asked: ' + plain(c.ask) : '');
+        }
+        actAPI.hide();
+        var box = q('box');
+        if (where && box && !box.value.trim()) { box.value = 'I closed the steps panel you put on the right without finishing. ' + where + '. Please do not carry on as if it was done. Ask me what happened: was something wrong, was I unsure about it (for example a permission or approval you asked for), or is there another way you can help?'; send(); }
       },
       toggleWhy: function () { aq('whyBox').classList.toggle('open'); },
       doCopy: function () {
@@ -496,7 +512,7 @@
         var v = aq('verifyMsg'); v.textContent = 'Telling Amit you\'re done…';
         var box = q('box');
         if (box && !box.value.trim()) { box.value = 'I have done the steps you put on the right. Please check that it worked, then carry on.'; send(); }
-        setTimeout(function () { v.textContent = ''; aq('walk').classList.remove('show'); aq('thanksCard').classList.add('show'); }, 900);
+        setTimeout(function () { v.textContent = ''; aq('walk').classList.remove('show'); aq('thanksCard').classList.add('show'); actState.closeT = setTimeout(actAPI.hide, 2500); }, 900);   /* thanks shows a moment, then the panel closes by itself */
       }
     };
     /* ── ENGINE → PANEL (2026-12-07): when the person must act in another program, Claude ends its reply with one fenced block
@@ -1498,7 +1514,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.42',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.44',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
@@ -1516,6 +1532,7 @@
        the message box at the bottom stays untouched and full-width. The engine now triggers it (an amit-action block in Claude's reply, see actTake). Also callable by hand:
        window.AmitCoderScreen.showAction({ personName, why, ask, code, walkTitle, steps, thanksLine }). */
     showAction: function (cfg) { if (actAPI) actAPI.show(cfg); },
+    actCancel: function () { if (actAPI) actAPI.cancel(); },
     hideAction: function () { if (actAPI) actAPI.hide(); },
     actToggleWhy: function () { if (actAPI) actAPI.toggleWhy(); },
     actDoCopy: function () { if (actAPI) actAPI.doCopy(); },
