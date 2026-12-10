@@ -499,7 +499,7 @@ select,input[type=text],input[type=number],input[type=date],input[type=email],in
   background:var(--amit-input-bg,#f4f1e6);color:var(--amit-input-text,#2a2418);border:1px solid var(--amit-input-border,rgba(var(--amit-accent-rgb,201,168,76),.4));border-radius:var(--amit-input-radius,6px);padding:5px 8px;font-family:inherit;font-size:12px
 }
 select:focus,input:focus,textarea:focus{outline:2px solid var(--amit-focus-ring,rgba(var(--amit-accent-rgb,201,168,76),.5));outline-offset:1px}
-select option{color:var(--amit-option-text,#2a2418);background:var(--amit-option-bg,#fff)}
+select option,select optgroup{color:var(--amit-option-text,#fff);background:var(--amit-option-bg,#0e1a2e)}
 .ab-form label{font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:3px}
 .ab-field{display:flex;flex-direction:column}
 .ab-btn{background:var(--amit-btn-bg,rgba(var(--amit-accent-rgb,201,168,76),.16));border:1px solid var(--amit-btn-border,var(--gold));color:var(--amit-btn-text,var(--gold2));padding:8px 16px;border-radius:var(--amit-btn-radius,6px);cursor:pointer;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.06em;align-self:flex-end}
@@ -4770,6 +4770,16 @@ function abBdIssues(b){
   });
   return o;
 }
+// What a waiting bill is called (v3.52). "Possible duplicate" and "Needs your help" are for something that looks wrong;
+// a bill that only waits to be charged to an account, a job or a scope item says "Please allocate".
+function abBdState(b){
+  const iss=abBdIssues(b);
+  if(!iss.length) return {text:'Ready to post',cls:'ready'};
+  if(b.dup) return {text:'Possible duplicate',cls:'attention'};
+  const sum=b.lines.reduce((s,l)=>s+l.amt,0), v=abBdVendor(b.vendorId);
+  const wrong=!v||!b.total||!b.date||!abBdAP(v)||(b.lines.length&&sum&&sum!==b.total);
+  return wrong?{text:'Needs your help',cls:'attention'}:{text:'Please allocate',cls:'place'};
+}
 // the one entry: every line debits its cost account (tagged vendor + job), one credit to payable
 function abBdEntry(b){
   const v=abBdVendor(b.vendorId), L=[];
@@ -4839,7 +4849,6 @@ function abBdStyle(){
 .bdv .tag.guess{background:rgba(255,196,107,.16);color:var(--amber)}
 .bdv .tag.ok{background:rgba(95,240,208,.12);color:var(--teal)}
 .bdv select,.bdv input{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:var(--text);padding:8px 11px;font:inherit;font-size:14px;outline:none}
-.bdv select option{background:#0e1a2e}
 .bdv input:focus,.bdv select:focus{border-color:var(--gold2)}
 .bdv .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bdv .gb.g{border:1px solid rgba(255,196,107,.5);background:rgba(255,196,107,.05);border-radius:12px;padding:8px 10px}
@@ -4954,7 +4963,7 @@ function abBdStyle(){
 .bdv .qd{color:var(--dim);font:11px/1.4 system-ui;margin-top:5px}
 .bdv .qs{display:inline-block;font:bold 9px system-ui;text-transform:uppercase;letter-spacing:.08em;margin-top:7px;padding:4px 8px;border-radius:20px;background:#263e55;color:#c5d4e1}
 .bdv .qs.ready{color:var(--teal);background:#153e3b}
-.bdv .qs.attention{color:var(--amber);background:#49391e}
+.bdv .qs.attention{color:var(--amber);background:#49391e}.bdv .qs.place{color:#cfe3ff;background:#1f4470}
 .bdv .qfoot{border-top:1px solid rgba(255,255,255,.1);padding:11px 14px;color:var(--dim);font:11px/1.5 system-ui}
 .bdv .dbody{padding:16px}
 .bdv .sheet{background:#f4f1e9;color:#25313a;border-radius:5px;padding:22px 23px;min-height:380px;box-shadow:0 8px 24px #0005;max-width:540px;margin:auto;font:12px Arial}
@@ -5023,6 +5032,8 @@ function abBdStyle(){
 .bdv .cr.auto{background:rgba(95,240,208,.04)}
 .bdv .cf{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+.bdv .rightcol{display:flex;flex-direction:column;gap:13px;min-width:0}.bdv .rightcol .dbody .dets{margin:0;border:0;padding:0}
+.bdv .workspace.nopic{grid-template-columns:250px minmax(0,1fr)!important}
 .bdv .say .btn{white-space:nowrap}.bdv .sheettot p.g span{white-space:nowrap}
 .bdv .workspace{grid-template-columns:250px minmax(400px,1fr) minmax(560px,1.2fr)}
 @media(max-width:1300px){.bdv .workspace{grid-template-columns:1fr}.bdv .intake,.bdv .insights{grid-template-columns:1fr}}`;
@@ -5129,7 +5140,7 @@ function abBdDraw(){
   const head=`<div class="introw"><div><div class="eb">The bill arrival desk</div><div class="dh1">What came in today?</div><div class="subt">Bring in a bill. Connect it to your work, and see what needs your attention.</div></div><div class="introR"><strong>${nWait} bill${nWait===1?'':'s'} waiting</strong><span>Nothing enters your books until you approve it.</span></div></div>`;
   const msg=abBdMsg?`<div class="${/not |could|refus|nothing was/i.test(abBdMsg)?'why':'good'}">${abEsc(abBdMsg)}</div>`:'';
   const phoneLink=`<div class="mini" style="margin:-6px 0 14px">Already took photos with the phone app? <button class="link" onclick="abBdFromPhone()">Bring in what my phone sent</button> &middot; Already have a scanned file? <button class="link" onclick="abBdPickFiles('scan')">Choose a file</button></div>`;
-  const q=abBdBills.length?abBdBills.map(x=>{ const v=abBdVendor(x.vendorId), ok=!abBdIssues(x).length; return `<button class="qitem${x.id===abBdSelId?' active':''}" onclick="abBdChoose('${x.id}')"><div class="qtop"><span class="qv">${abEsc(v?v.name:'New bill')}</span><span class="qa">${x.total?abBdM(x.total):''}</span></div><div class="qd">${x.lines.length?x.lines.length+' line'+(x.lines.length>1?'s':''):'Nothing placed yet'} &middot; ${abEsc(x.date)} &middot; ${abBdSrcName(x)}</div><span class="qs ${ok?'ready':'attention'}">${ok?'Ready to post':'Needs your help'}</span></button>`; }).join(''):'<div class="mini" style="padding:12px">Nothing waiting. Every bill is in your books.</div>';
+  const q=abBdBills.length?abBdBills.map(x=>{ const v=abBdVendor(x.vendorId), ok=!abBdIssues(x).length; return `<button class="qitem${x.id===abBdSelId?' active':''}" onclick="abBdChoose('${x.id}')"><div class="qtop"><span class="qv">${abEsc(v?v.name:'New bill')}</span><span class="qa">${x.total?abBdM(x.total):''}</span></div><div class="qd">${x.lines.length?x.lines.length+' line'+(x.lines.length>1?'s':''):'Nothing placed yet'} &middot; ${abEsc(x.date)} &middot; ${abBdSrcName(x)}</div><span class="qs ${abBdState(x).cls}">${abBdState(x).text}</span></button>`; }).join(''):'<div class="mini" style="padding:12px">Nothing waiting. Every bill is in your books.</div>';
   const queue=`<aside class="queue"><div class="panelhead"><h2>Arrivals</h2><span class="count">${nWait} waiting</span></div><div class="qbody">${q}</div><div class="qfoot"><button class="btn" ${ready.length&&!abBdBusy?'':'disabled'} onclick="abBdPostAll()" style="width:100%;margin-bottom:9px">Put all ${ready.length} ready bill${ready.length===1?'':'s'} into my books</button>This is your incoming pile. A bill stays here until it is checked and put into the books.</div></aside>`;
   let doc,dec;
   if(!b){
@@ -5138,20 +5149,22 @@ function abBdDraw(){
   } else {
     const iss=abBdIssues(b), cust=abContacts.filter(abBdIsCustomer), jobs=b.custId?(abBdJobsBy[b.custId]||[]):[];
     const typed=b.src==='typed', hasPic=!!b.imgUrl;
-    const pic=hasPic?(abBdShowImg?(abBdIsPdf(b)?`<embed src="${abEsc(b.imgUrl)}" type="application/pdf" style="width:100%;height:520px;border-radius:5px;background:#fff">`:`<img src="${abEsc(b.imgUrl)}" alt="the bill" style="display:block;width:100%;max-width:540px;margin:auto;border-radius:5px;background:#fff;box-shadow:0 8px 24px #0005">`):'<div style="height:300px;display:grid;place-items:center;color:var(--dim);font:13px system-ui">Picture hidden. Everything is still on the right.</div>'):'';
+    const pic=hasPic?(abBdShowImg?(abBdIsPdf(b)?`<embed src="${abEsc(b.imgUrl)}" type="application/pdf" style="width:100%;height:520px;border-radius:5px;background:#fff">`:`<img src="${abEsc(b.imgUrl)}" alt="the bill" style="display:block;width:100%;max-width:540px;margin:auto;border-radius:5px;background:#fff;box-shadow:0 8px 24px #0005">`):''):'';
+    const canPic=hasPic||typed, picOn=canPic&&abBdShowImg;
     const swap=(hasPic&&abBdShowImg&&b.cropUrl&&b.fullUrl)?`<div class="mini" style="text-align:center;margin-top:8px"><a href="#" onclick="abBdToggleView();return false" style="color:var(--gold2)">${b.imgUrl===b.cropUrl?'Part of the receipt cut off? Show the whole page':'Show just this receipt'}</a></div>`:'';
     const sheet=typed?abBdMadeSheet(b):pic+swap;
     const apSel=abAccounts.filter(a=>a.account_type==='liability'), v0=abBdVendor(b.vendorId);
     const vend=`<select onchange="abBdSetF('vendorId',this.value)">${abBdOptions(vendors.map(x=>[x.id,x.name]),b.vendorId,'Choose a vendor…')}</select>`;
-    const dets=`<div class="dets"><h3>Bill details</h3>${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>Amit needs your help with</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div>${b.saNote?'<div class="m">'+abEsc(b.saNote)+'</div>':''}</div>`
+    const dets=`<div class="dets">${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>${abBdState(b).cls==='place'?'Please allocate this bill':'Amit needs your help with'}</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div>${b.saNote?'<div class="m">'+abEsc(b.saNote)+'</div>':''}</div>`
      +`<div class="f2"><div class="field"><div class="fl">Invoice number</div><input data-bk="inv" value="${abEsc(b.invNo)}" placeholder="From the bill" onchange="abBdSetF('inv',this.value)"></div><div class="field"><div class="fl">Amount on the bill</div><input data-bk="total" value="${b.total?(b.total/100).toFixed(2):''}" placeholder="0.00" onchange="abBdSetF('total',this.value)"></div></div>`
      +`<div class="f2"><div class="field"><div class="fl">Bill date</div><input data-bk="date" type="date" value="${abEsc(b.date)}" onchange="abBdSetF('date',this.value)"></div><div class="field"><div class="fl">Due date</div><input data-bk="due" type="date" value="${abEsc(b.due)}" onchange="abBdSetF('due',this.value)"></div></div>`
      +`<div class="f2"><div class="field"><div class="fl">Customer</div><select onchange="abBdSetCust(this.value)">${abBdOptions(cust.map(c=>[c.id,c.name]),b.custId,'No job (overhead)')}</select></div><div class="field"><div class="fl">Job</div><select onchange="abBdSetJob(this.value)" ${b.custId?'':'disabled'}>${abBdOptions(jobs.map(j=>[j.id,j.name]),b.jobId,b.custId?'Job…':'—')}</select></div></div><div class="mini" style="margin:-4px 0 10px">One bill is usually for one job. Every line uses it. On any line you can switch to “Different job”.</div>`
      +(v0&&apSel.length>1?`<div class="field"><div class="fl">Payable account <span class="mini">(change only for special payables like floor plan financing)</span></div><select onchange="abBdSetAP(this.value)">${abBdOptions(apSel.map(a=>[a.id,abAccountLabel(a.id)]),abBdAP(v0),null)}</select></div>`:'')+'</div>';
-    doc=`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2>${hasPic?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">${abBdShowImg?'Hide bill image':'Show bill image'}</button>`:''}</div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':(b.saNo?'the picture stays on this computer, in Show Amit':(b.capId?'picture saved in your account':'picture kept until the bill is posted'))}</span></div>${dets}</div></section>`;
-    dec=`<aside class="decision"><div class="panelhead"><h2>Charge it to the job</h2><span class="count">Review</span></div><div class="dbody2">${abBdCostBox(b)}${abBdScopeBox(b)}</div><div class="abar"><button class="btn" style="width:100%;padding:13px" ${iss.length||abBdBusy?'disabled':''} onclick="abBdPost('${b.id}')">Put this bill into my books</button><div class="mini" style="text-align:center;margin-top:8px">${iss.length?'Waiting for the items on the left to be settled.':'Nothing is posted until you press this. Amit works out the accounting itself.'}</div><div style="text-align:center;margin-top:8px"><button class="link" onclick="abBdRemove('${b.id}')">Remove this draft</button></div></div></aside>`;
+    doc=picOn?`<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2><button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">Hide bill image</button></div><div class="dbody">${sheet}<div class="cap"><span>${typed?'Typed entry: a bill made from your entry':abBdSrcName(b)}</span><span>${typed?'saved with the bill':(b.saNo?'the picture stays on this computer, in Show Amit':(b.capId?'picture saved in your account':'picture kept until the bill is posted'))}</span></div></div></section>`:'';
+    const detCard=`<section class="decision"><div class="panelhead"><h2>Bill details</h2>${canPic&&!picOn?'<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">Show bill image</button>':''}</div><div class="dbody">${dets}</div></section>`;
+    dec=`<div class="rightcol">${detCard}<aside class="decision"><div class="panelhead"><h2>Charge it to the job</h2><span class="count">Review</span></div><div class="dbody2">${abBdCostBox(b)}${abBdScopeBox(b)}</div><div class="abar"><button class="btn" style="width:100%;padding:13px" ${iss.length||abBdBusy?'disabled':''} onclick="abBdPost('${b.id}')">Put this bill into my books</button><div class="mini" style="text-align:center;margin-top:8px">${iss.length?'Waiting for the items above to be settled.':'Nothing is posted until you press this. Amit works out the accounting itself.'}</div><div style="text-align:center;margin-top:8px"><button class="link" onclick="abBdRemove('${b.id}')">Remove this draft</button></div></div></aside></div>`;
   }
-  el.innerHTML=head+msg+intake+phoneLink+`<div class="workspace">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
+  el.innerHTML=head+msg+intake+phoneLink+`<div class="workspace${b&&!doc?' nopic':''}">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
 }
 
 // ── handlers added by the redesign ──
@@ -5717,7 +5730,7 @@ async function abRenderVendorBillsTab(){
   const posted=r.data||[], jobName=id=>{const j=abBdAllJobs.find(x=>x.id===id);return j?j.name:''}, treatName={in_scope:'in scope',tm:'T&M',change_order:'change order',not_billable:'not billable'};
   const lineTxt=ls=>(ls||[]).map(l=>{ const it=l.item_id?abBdItem(l.item_id):null, jn=jobName(l.job_id); return (it?'Scope: '+it.name:(l.account_id?'Cost: '+abAccountLabel(l.account_id):'—'))+(jn?' &middot; '+jn+' &middot; '+(treatName[l.bill_treatment]||''):' &middot; overhead'); }).join('<br>');
   const draftTxt=b=>b.lines.map(l=>{ const it=l.kind==='scope'?abBdItem(l.itemId):null, j=abBdLineJob(b,l), jn=jobName(j); return (l.kind==='scope'?'Scope: '+(it?it.name:'?'):'Cost: '+(l.accountId?abAccountLabel(l.accountId):'?'))+(jn?' &middot; '+jn+' &middot; '+(treatName[l.treat]||''):' &middot; overhead'); }).join('<br>');
-  const drafts=abBdBills.map(b=>{ const v=abBdVendor(b.vendorId), ok=!abBdIssues(b).length; return `<tr style="cursor:pointer" onclick="abBdOpenDraft('${b.id}')"><td>${abEsc(v?v.name:'New bill')}</td><td>${abEsc(b.date)}</td><td style="font:12.5px system-ui">${draftTxt(b)}</td><td class="r">${b.total?abBdM(b.total):''}</td><td>${ok?'<span class="tag ok" style="background:rgba(255,255,255,.1);color:var(--text2)">Waiting. Ready to process</span>':'<span class="tag guess">Waiting. Needs your help</span>'}</td></tr>`; }).join('');
+  const drafts=abBdBills.map(b=>{ const v=abBdVendor(b.vendorId), ok=!abBdIssues(b).length; return `<tr style="cursor:pointer" onclick="abBdOpenDraft('${b.id}')"><td>${abEsc(v?v.name:'New bill')}</td><td>${abEsc(b.date)}</td><td style="font:12.5px system-ui">${draftTxt(b)}</td><td class="r">${b.total?abBdM(b.total):''}</td><td>${ok?'<span class="tag ok" style="background:rgba(255,255,255,.1);color:var(--text2)">Waiting. Ready to process</span>':'<span class="tag guess">Waiting. '+abBdState(b).text+'</span>'}</td></tr>`; }).join('');
   const rows=posted.map(b=>{ const v=abBdVendor(b.contact_id), paid=b.status==='paid'; return `<tr><td>${abEsc(v?v.name:'—')}</td><td>${abEsc(b.doc_date||'')}</td><td style="font:12.5px system-ui">${lineTxt(b.invoice_bill_lines)}</td><td class="r">${abBdM(Math.round(Number(b.total_amount||0)*100))}</td><td><span class="tag ok">${paid?'Paid':'In the books'}</span></td></tr>`; }).join('');
   const tot=posted.reduce((s,b)=>s+Math.round(Number(b.total_amount||0)*100),0);
   let tm=0; posted.forEach(b=>(b.invoice_bill_lines||[]).forEach(l=>{ if(l.job_id&&l.bill_treatment==='tm') tm+=Math.round(Number(l.amount||0)*100); }));
