@@ -651,7 +651,7 @@ select option,select optgroup{color:var(--amit-option-text,#fff);background:var(
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.52</div>
+      <div class="page-version" id="pageVersion">v3.53</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -3617,6 +3617,7 @@ function openScopeEditPopup(itemId){
   const existing=itemId?abItems.find(i=>i.id===itemId):null;
   const v=key=>existing?(existing[key]||''):'';
   const scopeLabel=abFieldLabel('scope','Scope');
+  abBdStyle();
   popupOpen(`
     <div class="dv-sub-h">${existing?'Edit '+abEsc(scopeLabel):'New '+abEsc(scopeLabel)}</div>
     <div class="company-form-grid">
@@ -3631,7 +3632,7 @@ function openScopeEditPopup(itemId){
          inventory-style Scope visibly captures both sides at once. -->
     <div style="display:flex;gap:20px;margin-top:6px">
       <div style="flex:1;display:flex;flex-direction:column;gap:16px">
-        <div class="fv-field" style="margin:0"><label class="fv-label">Cost Account</label><select class="fv-input" id="scopeForm-expense">${abScopeAccountOptions(v('expense_account_id'),'cost')}</select></div>
+        <div class="fv-field" style="margin:0"><label class="fv-label">Cost Account</label><div class="bdv" style="background:none;padding:0">${abBdAcctPick('scope','',v('expense_account_id')||'','Not set up. Type to search or add…')}<input type="hidden" id="scopeForm-expense" value="${abEsc(v('expense_account_id')||'')}"></div></div>
         <div class="fv-field" style="margin:0"><label class="fv-label">Cost Account Note — how this reads on a real bill</label><textarea class="fv-input fv-textarea" id="scopeForm-costnote" placeholder="e.g. the exact wording you want to see on a bill line for this Scope" style="min-height:50px">${abEsc(v('cost_account_note'))}</textarea></div>
         <div class="fv-field" style="margin:0"><label class="fv-label">Unit Cost <span style="text-transform:none;font-weight:400">(what you pay)</span></label><input class="fv-input" id="scopeForm-unitcost" type="number" step="0.01" value="${existing&&existing.unit_cost?existing.unit_cost:''}"></div>
       </div>
@@ -4742,7 +4743,9 @@ function abBdCur(){ return abBdBills.find(b=>b.id===abBdSelId)||null; }
 function abBdMkLine(kind){ return {kind,itemId:'',accountId:'',type:'',amt:0,treat:'in_scope',co:'',jobId:'',onJob:false,bought:false,memo:'',lib:false,open:undefined,other:false,parts:{},exp:false,typed:0}; }
 const AB_BD_TYPE_KEYS=['labor','material','equipment','subcontractor','other'];
 function abBdEffOf(l){ if(l.kind==='scope'&&l.parts){ const ks=AB_BD_TYPE_KEYS.filter(t=>(l.parts[t]||0)>0); if(ks.length) return ks.map(t=>Object.assign({},l,{type:t,amt:l.parts[t],part:true})); } return [l]; }
-function abBdEff(b){ const o=[]; b.lines.forEach(l=>abBdEffOf(l).forEach(e=>o.push(e))); return o; }
+// a line with nothing chosen and no amount is not a line: it never blocks posting and is never saved (v3.53)
+function abBdBlank(l){ return !l.amt&&!String(l.memo||'').trim()&&(l.kind==='cost'?!l.accountId:!l.itemId); }
+function abBdEff(b){ const o=[]; b.lines.forEach(l=>{ if(!abBdBlank(l)) abBdEffOf(l).forEach(e=>o.push(e)); }); return o; }
 
 // ── the checks: nothing posts while any of these has something to say ──
 function abBdIssues(b){
@@ -4752,10 +4755,11 @@ function abBdIssues(b){
   if(!b.total) o.push('Enter the amount on the bill.');
   if(!b.date) o.push('Enter the bill date.');
   if(v&&!abBdAP(v)) o.push('Your Chart of Accounts has no Accounts Payable account (a liability). Add one first.');
-  if(!b.lines.length) o.push('Add what this bill paid for.');
+  if(!b.lines.some(l=>!abBdBlank(l))) o.push('Add what this bill paid for.');
   const sum=b.lines.reduce((s,l)=>s+l.amt,0);
   if(b.lines.length&&b.total&&sum!==b.total) o.push('The lines add up to '+abBdM(sum)+' but the bill is '+abBdM(b.total)+': '+(sum>b.total?'take off ':'add ')+abBdM(Math.abs(b.total-sum))+'.');
   b.lines.forEach((l,i)=>{
+    if(abBdBlank(l)) return;
     const n='Line '+(i+1)+': ';
     if(l.kind==='cost'&&!l.accountId) o.push(n+'which cost account?');
     if(l.kind==='scope'&&!l.itemId) o.push(n+'what was this for?');
@@ -4850,6 +4854,9 @@ function abBdStyle(){
 .bdv .tag.ok{background:rgba(95,240,208,.12);color:var(--teal)}
 .bdv select,.bdv input{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:var(--text);padding:8px 11px;font:inherit;font-size:14px;outline:none}
 .bdv input:focus,.bdv select:focus{border-color:var(--gold2)}
+.bdv .apick{flex:1 1 auto;min-width:0}.bdv .aplist{margin-top:4px;max-height:260px;overflow:auto;background:#0e1a2e;border:1px solid var(--edge);border-radius:10px;padding:4px}
+.bdv .apopt{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer}.bdv .apopt:hover,.bdv .apopt.on{background:#2a4d7a}.bdv .apopt.apadd{color:var(--gold2);font-weight:700}
+.bdv .apnone,.bdv .apmsg{padding:5px 10px;font:12px system-ui;color:var(--dim)}.bdv .apmsg{color:var(--amber)}.bdv .apform{padding:4px}.bdv .apform input{margin-bottom:6px}
 .bdv .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bdv .gb.g{border:1px solid rgba(255,196,107,.5);background:rgba(255,196,107,.05);border-radius:12px;padding:8px 10px}
 .bdv .cls{display:flex;gap:6px;flex-wrap:wrap}
@@ -5074,7 +5081,7 @@ function abBdCardRow(b,l,i){
   const hasParts=!isCost&&AB_BD_TYPE_KEYS.some(t=>l.parts&&l.parts[t]>0);
   const cos=Array.from(new Set((abBdCoBy[j]||[]).concat(abBdBills.reduce((a,x)=>a.concat(x.lines.map(y=>y.co).filter(Boolean)),[]))));
   let h=`<div class="ln ac${abBdLineIss(b,i).length?' g':''}"><div class="acr">`;
-  h+=isCost?`<select onchange="abBdSetL(${i},'accountId',this.value)">${abBdOptions(exp.map(a=>[a.id,abAccountLabel(a.id)]),l.accountId,'Which cost?…')}</select>`:abBdScopePicker(b,l,i);
+  h+=isCost?abBdAcctPick('line',i,l.accountId,'Which cost? Type to search…'):abBdScopePicker(b,l,i);
   h+=`<div style="flex:0 0 150px">${hasParts?'<span class="amtt">'+abBdM(l.amt)+'</span>':abBdDol(l.amt,`abBdSetL(${i},'amt',this.value)`)}</div><button class="x" onclick="abBdDelLine(${i})" title="Remove">&times;</button></div><div class="acf">`;
   if(isCost){
     h+=`<label><input type="checkbox" ${l.onJob?'checked':''} ${b.jobId?'':'disabled'} onchange="abBdSetL(${i},'onJob',this.checked)"> Charge to this bill’s job (otherwise overhead)</label>`;
@@ -5108,7 +5115,7 @@ function abBdCostBox(b){
   const exp=abAccounts.filter(a=>a.account_type==='expense');
   let h=`<div class="bx"><div class="bxh"><h3>Cost</h3><span class="mini">${abBdM(placed)} placed of ${abBdM(b.total)}${bal?' ✓':''}</span></div><div class="sm">What this bill costs. Costs that come from your scopes add themselves here. Add anything else that is a cost yourself.</div>`;
   h+=Object.keys(auto).map(a=>`<div class="cr auto"><div class="crh" style="cursor:default"><span class="kind k-auto">From scope</span><span class="cn">${abEsc(abAccountLabel(a))}</span><span class="cf" title="${abEsc(auto[a].src.join(', '))}">${abEsc(auto[a].src.join(', '))}</span><span class="ca">${abBdM(auto[a].amt)}</span><span></span></div></div>`).join('');
-  h+=Object.keys(needMap).map(t=>`<div class="why" style="margin-top:6px">Which account do <b>${abEsc(abBdTypeName(t))}</b> costs post to? <select onchange="abBdSetCt('${t}',this.value)" style="margin-top:6px">${abBdOptions(exp.map(a=>[a.id,abAccountLabel(a.id)]),'','Choose once…')}</select></div>`).join('');
+  h+=Object.keys(needMap).map(t=>`<div class="why" style="margin-top:6px">Which account do <b>${abEsc(abBdTypeName(t))}</b> costs post to? <div style="margin-top:6px">${abBdAcctPick('type',t,'','Choose once. Type to search…')}</div></div>`).join('');
   h+=b.lines.map((l,i)=>l.kind==='cost'?abBdCompactRow(b,l,i):'').join('');
   if(!Object.keys(auto).length&&!b.lines.some(l=>l.kind==='cost')) h+='<div class="mini" style="padding:6px 2px">Nothing yet. Add a scope below and its costs appear here.</div>';
   h+=`<div class="act"><button class="btn ghost" onclick="abBdAddLine('cost')">+ Add a cost</button>${rem>0&&b.total&&b.lines.length?`<button class="link" onclick="abBdAddLine('cost')">Put the remaining ${abBdM(rem)} here</button>`:''}</div>`;
@@ -5136,15 +5143,13 @@ function abBdDraw(){
   abBdStyle(); el.className='bdv'; el.style.overflow='auto';
   const b=abBdCur(), vendors=abVendorContacts();
   const ready=abBdBills.filter(x=>!abBdIssues(x).length), nWait=abBdBills.length;
-  const intake=`<div class="intake"><button class="primary" onclick="abBdScanNow()"><span class="sym">&#128438;</span><span><strong>Scan a stack of bills</strong><small>Uses your scanner, one page at a time</small></span></button><button onclick="abBdPhoneOpen()"><span class="sym">&#128247;</span><span><strong>Take a picture</strong><small>Use your phone, linked through AmitScan</small></span></button><button onclick="abBdAdd()"><span class="sym">&#9998;</span><span><strong>Enter a bill yourself</strong><small>Type it in</small></span></button></div>`;
-  const head=`<div class="introw"><div><div class="eb">The bill arrival desk</div><div class="dh1">What came in today?</div><div class="subt">Bring in a bill. Connect it to your work, and see what needs your attention.</div></div><div class="introR"><strong>${nWait} bill${nWait===1?'':'s'} waiting</strong><span>Nothing enters your books until you approve it.</span></div></div>`;
+  const head=`<div class="introw"><div><div class="eb">The bill arrival desk</div><div class="dh1">What came in today?</div><div class="subt">Check each bill, connect it to your work, and see what needs your attention. New bills come in from the Bills tab.</div></div><div class="introR"><strong>${nWait} bill${nWait===1?'':'s'} waiting</strong><span>Nothing enters your books until you approve it.</span></div></div>`;
   const msg=abBdMsg?`<div class="${/not |could|refus|nothing was/i.test(abBdMsg)?'why':'good'}">${abEsc(abBdMsg)}</div>`:'';
-  const phoneLink=`<div class="mini" style="margin:-6px 0 14px">Already took photos with the phone app? <button class="link" onclick="abBdFromPhone()">Bring in what my phone sent</button> &middot; Already have a scanned file? <button class="link" onclick="abBdPickFiles('scan')">Choose a file</button></div>`;
   const q=abBdBills.length?abBdBills.map(x=>{ const v=abBdVendor(x.vendorId), ok=!abBdIssues(x).length; return `<button class="qitem${x.id===abBdSelId?' active':''}" onclick="abBdChoose('${x.id}')"><div class="qtop"><span class="qv">${abEsc(v?v.name:'New bill')}</span><span class="qa">${x.total?abBdM(x.total):''}</span></div><div class="qd">${x.lines.length?x.lines.length+' line'+(x.lines.length>1?'s':''):'Nothing placed yet'} &middot; ${abEsc(x.date)} &middot; ${abBdSrcName(x)}</div><span class="qs ${abBdState(x).cls}">${abBdState(x).text}</span></button>`; }).join(''):'<div class="mini" style="padding:12px">Nothing waiting. Every bill is in your books.</div>';
   const queue=`<aside class="queue"><div class="panelhead"><h2>Arrivals</h2><span class="count">${nWait} waiting</span></div><div class="qbody">${q}</div><div class="qfoot"><button class="btn" ${ready.length&&!abBdBusy?'':'disabled'} onclick="abBdPostAll()" style="width:100%;margin-bottom:9px">Put all ${ready.length} ready bill${ready.length===1?'':'s'} into my books</button>This is your incoming pile. A bill stays here until it is checked and put into the books.</div></aside>`;
   let doc,dec;
   if(!b){
-    doc='<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2></div><div class="dbody"><div class="empty">'+(abBdReady?'Choose a bill on the left, or bring one in above.':'One setup step is missing: the Bill Desk database migration (migration_2026-12-03_001) has not been run yet.')+'</div></div></section>';
+    doc='<section class="document"><div class="panelhead"><h2>The bill as it arrived</h2></div><div class="dbody"><div class="empty">'+(abBdReady?'Choose a bill on the left. New bills come in from the Bills tab: Enter a bill, Scan bill or Photo bill.':'One setup step is missing: the Bill Desk database migration (migration_2026-12-03_001) has not been run yet.')+'</div></div></section>';
     dec='<aside class="decision"><div class="panelhead"><h2>Let’s put this bill to work</h2></div></aside>';
   } else {
     const iss=abBdIssues(b), cust=abContacts.filter(abBdIsCustomer), jobs=b.custId?(abBdJobsBy[b.custId]||[]):[];
@@ -5164,7 +5169,7 @@ function abBdDraw(){
     const detCard=`<section class="decision"><div class="panelhead"><h2>Bill details</h2>${canPic&&!picOn?'<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="abBdToggleImg()">Show bill image</button>':''}</div><div class="dbody">${dets}</div></section>`;
     dec=`<div class="rightcol">${detCard}<aside class="decision"><div class="panelhead"><h2>Charge it to the job</h2><span class="count">Review</span></div><div class="dbody2">${abBdCostBox(b)}${abBdScopeBox(b)}</div><div class="abar"><button class="btn" style="width:100%;padding:13px" ${iss.length||abBdBusy?'disabled':''} onclick="abBdPost('${b.id}')">Put this bill into my books</button><div class="mini" style="text-align:center;margin-top:8px">${iss.length?'Waiting for the items above to be settled.':'Nothing is posted until you press this. Amit works out the accounting itself.'}</div><div style="text-align:center;margin-top:8px"><button class="link" onclick="abBdRemove('${b.id}')">Remove this draft</button></div></div></aside></div>`;
   }
-  el.innerHTML=head+msg+intake+phoneLink+`<div class="workspace${b&&!doc?' nopic':''}">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
+  el.innerHTML=head+msg+`<div class="workspace${b&&!doc?' nopic':''}">${queue}${doc}${dec}</div><div class="insights"><div class="ins"><b>Every dollar has a destination</b><small>Job costs, overhead, T&amp;M and change orders stay connected.</small></div><div class="ins"><b>Your scopes and jobs stay connected</b><small>Choose the work this purchase belongs to, not an accounting code.</small></div><div class="ins"><b>You stay in control</b><small>You confirm. The books change only when you approve.</small></div></div>`;
 }
 
 // ── handlers added by the redesign ──
@@ -5524,6 +5529,74 @@ async function abRenderBillDesk(){
   const b=abBdCur(); if(b&&b.custId) await abBdLoadJobsFor(b.custId); if(b&&b.jobId) await abBdLoadScope(b.jobId);
   abBdDraw();
 }
+// ── Cost account picker (v3.53): type to filter the list, or add the account from here to the open set of books ──
+function abBdAcctPick(kind,arg,sel,ph){
+  return `<div class="apick" data-kind="${kind}" data-arg="${abEsc(String(arg))}" data-sel="${abEsc(sel||'')}" onfocusout="abBdPickOut(event,this)"><input class="apin" autocomplete="off" value="${sel?abEsc(abAccountLabel(sel)):''}" placeholder="${abEsc(ph)}" onfocus="this.select();abBdPickList(this.parentNode,'')" onclick="abBdPickList(this.parentNode,'')" oninput="abBdPickList(this.parentNode,this.value)" onkeydown="abBdPickKey(event,this.parentNode)"><div class="aplist" hidden></div></div>`;
+}
+function abBdPickMatches(q){
+  const words=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+  return abAccounts.filter(a=>a.account_type==='expense').filter(a=>{ const s=((a.account_number||'')+' '+(a.account_name||'')).toLowerCase(); return words.every(w=>s.indexOf(w)>-1); });
+}
+function abBdPickList(box,q){
+  const list=box.querySelector('.aplist'), found=abBdPickMatches(q), name=String(q||'').trim();
+  const exact=name&&found.some(a=>String(a.account_name||'').toLowerCase()===name.toLowerCase());
+  list.innerHTML=(box.dataset.kind==='scope'&&box.dataset.sel&&!name?'<button type="button" class="apopt" data-id="" onmousedown="event.preventDefault()" onclick="abBdPickChoose(this.closest(\'.apick\'),\'\')">— Not Set Up —</button>':'')+found.map((a,n)=>`<button type="button" class="apopt${n===0&&name?' on':''}" data-id="${abEsc(a.id)}" onmousedown="event.preventDefault()" onclick="abBdPickChoose(this.closest('.apick'),this.dataset.id)">${abEsc(abAccountLabel(a.id))}</button>`).join('')
+    +(found.length?'':'<div class="apnone">No cost account matches.</div>')
+    +(exact?'':`<button type="button" class="apopt apadd${!found.length?' on':''}" onmousedown="event.preventDefault()" onclick="abBdPickNew(this.closest('.apick'))">+ Add ${name?'“'+abEsc(name)+'”':'a new account'} to the chart of accounts</button>`);
+  list.hidden=false; list.scrollTop=0;
+}
+function abBdPickKey(e,box){
+  const list=box.querySelector('.aplist');
+  if(e.key==='Escape'){ e.preventDefault(); abBdPickClose(box); return; }
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'&&e.key!=='Enter') return;
+  e.preventDefault();
+  if(list.hidden){ abBdPickList(box,''); return; }
+  const opts=Array.from(list.querySelectorAll('.apopt')); let n=opts.findIndex(o=>o.classList.contains('on'));
+  if(e.key==='Enter'){ if(opts[n]) opts[n].click(); return; }
+  if(opts[n]) opts[n].classList.remove('on');
+  n=e.key==='ArrowDown'?Math.min(n+1,opts.length-1):Math.max(n-1,0);
+  if(opts[n]){ opts[n].classList.add('on'); opts[n].scrollIntoView({block:'nearest'}); }
+}
+function abBdPickClose(box){
+  const sel=box.dataset.sel;
+  const list=box.querySelector('.aplist'); list.hidden=true; list.innerHTML='';
+  box.querySelector('.apin').value=sel?abAccountLabel(sel):'';
+}
+function abBdPickOut(e,box){ if(!box.contains(e.relatedTarget)&&!box.querySelector('.apform')) abBdPickClose(box); }
+function abBdPickChoose(box,id){
+  if(box.dataset.kind==='scope'){ box.dataset.sel=id; document.getElementById('scopeForm-expense').value=id; abBdPickClose(box); return; }
+  if(box.dataset.kind==='line') abBdSetL(Number(box.dataset.arg),'accountId',id);
+  else abBdSetCt(box.dataset.arg,id);
+}
+function abBdPickNew(box){
+  const list=box.querySelector('.aplist'), typed=box.querySelector('.apin').value.trim(), sel=box.dataset.sel;
+  const name=(sel&&typed===abAccountLabel(sel))?'':typed;
+  list.innerHTML=`<div class="apform" onkeydown="if(event.key==='Enter'){event.preventDefault();abBdPickSave(this.closest('.apick'));}if(event.key==='Escape'){const b=this.closest('.apick');this.remove();abBdPickClose(b);}"><div class="apnone">New expense account in the set of books you have open.</div><input class="apname" placeholder="Account name" value="${abEsc(name)}"><input class="apnum" placeholder="Account number (optional)"><div class="apmsg"></div><div class="act"><button type="button" class="btn apsave" onclick="abBdPickSave(this.closest('.apick'))">Add and use it</button><button type="button" class="link" onclick="const b=this.closest('.apick');this.closest('.apform').remove();abBdPickClose(b)">Cancel</button></div></div>`;
+  list.hidden=false;
+  list.querySelector('.apname').focus();
+}
+async function abBdPickSave(box){
+  const nameEl=box.querySelector('.apname'), msg=box.querySelector('.apmsg'), btn=box.querySelector('.apsave');
+  const name=nameEl.value.trim(), num=box.querySelector('.apnum').value.trim(), book=abBookId;
+  if(btn.disabled) return;
+  if(!name){ msg.textContent='Type a name for the account.'; nameEl.focus(); return; }
+  if(!book||!db||!currentUser){ msg.textContent='Sign in and open a set of books first.'; return; }
+  const same=abAccounts.find(a=>String(a.account_name||'').trim().toLowerCase()===name.toLowerCase());
+  if(same){
+    if(same.account_type==='expense') abBdPickChoose(box,same.id);
+    else msg.textContent='These books already have “'+same.account_name+'” as a '+same.account_type+' account. Use a different name.';
+    return;
+  }
+  const taken=num&&abAccounts.find(a=>String(a.account_number||'')===num);
+  if(taken){ msg.textContent='Number '+num+' is already used by '+taken.account_name+'.'; return; }
+  btn.disabled=true; msg.textContent='Saving…';
+  const r=await db.from('chart_of_accounts').insert({book_id:book,account_name:name,account_type:'expense',account_number:num||null}).select().single();
+  if(r.error){ btn.disabled=false; msg.textContent='Could not add it: '+r.error.message; return; }
+  await abLoadAccounts();
+  if(typeof abRenderCoa==='function') abRenderCoa();
+  abBdMsg='Added “'+name+'” to the chart of accounts.';
+  if(book===abBookId) abBdPickChoose(box,r.data.id); else abBdDraw();
+}
 function abBdOptions(list,sel,ph){ return (ph!=null?`<option value="">${abEsc(ph)}</option>`:'')+list.map(x=>`<option value="${x[0]}"${x[0]===sel?' selected':''}>${abEsc(x[1])}</option>`).join(''); }
 function abBdScopePicker(b,l,i){
   const j=l.jobId||b.jobId, set=j?abBdScope[j]:null, inList=set?abItems.filter(it=>set.has(it.id)):[];
@@ -5542,7 +5615,7 @@ function abBdSetF(k,v){
   const b=abBdCur(); if(!b) return;
   if(k==='vendor'){ const c=abVendorContacts().find(x=>String(x.name).trim().toLowerCase()===String(v).trim().toLowerCase()); b.vendorId=c?c.id:''; b.newVendor=c?'':String(v).trim(); abBdMsg=(!c&&String(v).trim())?'“'+v+'” is not in your Vendors list yet. Press “Add as a new vendor” in Bill details.':''; abBdDraw(); return; }
   if(k==='vendorId'){ b.vendorId=v; b.newVendor=''; abBdMsg=''; abBdDraw(); return; }
-  if(k==='total'){ b.total=abBdC(v); abBdDraw(); return; }
+  if(k==='total'){ b.total=abBdC(v); abBdFill(b,b.lines.find(x=>!x.amt)); abBdDraw(); return; }
   if(k==='inv') b.invNo=v; else if(k==='date') b.date=v; else if(k==='due') b.due=v;
   document.querySelectorAll('[data-bk="'+k+'"]').forEach(e=>{ if(e.value!==v) e.value=v; });
 }
@@ -5550,12 +5623,15 @@ async function abBdSetCust(v){ const b=abBdCur(); if(!b) return; b.custId=v; b.j
 async function abBdSetJob(v){ const b=abBdCur(); if(!b) return; b.jobId=v; await abBdLoadScope(v); abBdDraw(); }
 async function abBdSetAP(v){ const b=abBdCur(); if(!b||!b.vendorId) return; const r=await db.from('contacts').update({payable_account_id:v}).eq('id',b.vendorId); if(!r.error){ const c=abBdVendor(b.vendorId); if(c) c.payable_account_id=v; } else abBdMsg='Could not save the payable account: '+r.error.message; abBdDraw(); }
 async function abBdSetCt(type,acctId){ if(!acctId) return; const r=await db.from('ab_cost_type_accounts').upsert({book_id:abBookId,cost_type:type,account_id:acctId}); if(r.error){ abBdMsg='Could not save that: '+r.error.message; } else abBdCt[type]=acctId; abBdDraw(); }
-function abBdAddLine(kind){ const b=abBdCur(); if(!b) return; const l=abBdMkLine(kind); const rest=b.total-b.lines.reduce((s,x)=>s+x.amt,0); if(rest>0) l.amt=rest; b.lines.push(l); abBdDraw(); }
+// What is still to be placed goes on a blank line by itself, so nobody has to subtract (v3.53). A typed amount is never changed.
+function abBdFill(b,l){ if(!l||l.amt) return; const rest=b.total-b.lines.reduce((s,x)=>s+x.amt,0); if(rest>0) l.amt=rest; }
+function abBdAddLine(kind){ const b=abBdCur(); if(!b) return; const l=abBdMkLine(kind); b.lines.push(l); abBdFill(b,l); abBdDraw(); }
 function abBdDelLine(i){ const b=abBdCur(); if(!b) return; b.lines.splice(i,1); abBdDraw(); }
-function abBdPickScope(i,v){ const b=abBdCur(),l=b&&b.lines[i]; if(!l) return; if(v==='__lib'){ l.lib=true; abBdDraw(); return; } l.itemId=v; const it=abBdItem(v); if(it&&it.cost_type&&!l.type) l.type=it.cost_type; abBdDraw(); }
+function abBdPickScope(i,v){ const b=abBdCur(),l=b&&b.lines[i]; if(!l) return; if(v==='__lib'){ l.lib=true; abBdDraw(); return; } l.itemId=v; const it=abBdItem(v); if(it&&it.cost_type&&!l.type) l.type=it.cost_type; if(v) abBdFill(b,l); abBdDraw(); }
 async function abBdSetL(i,k,v,quiet){
   const b=abBdCur(),l=b&&b.lines[i]; if(!l) return;
-  if(k==='amt'){ l.amt=abBdC(v); if(l.exp) l.typed=l.amt; } else if(k==='onJob'||k==='bought') l[k]=!!v; else l[k]=v;
+  if(k==='amt'){ l.amt=abBdC(v); if(l.exp) l.typed=l.amt; abBdFill(b,b.lines.find(x=>x!==l&&!x.amt)); } else if(k==='onJob'||k==='bought') l[k]=!!v; else l[k]=v;
+  if(k==='accountId'&&v) abBdFill(b,l);
   if(k==='jobId'&&v) await abBdLoadScope(v);
   if(!quiet) abBdDraw();
 }

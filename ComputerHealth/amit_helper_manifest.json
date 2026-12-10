@@ -1,9 +1,9 @@
-﻿{
+{
     "manifestFormat":  1,
-    "helperVersion":  "3.21",
+    "helperVersion":  "3.22",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-09T15:54:09Z",
-    "notes": "3.21: a temporary key trace in My Computers (counts the keys sent and received and what window is in front on the other computer; it never records which keys). 3.20: the mouse stays frozen where it left while it is on the other computer (My Computers); it no longer jumps to the middle of the screen. 3.19: Show Amit stays open after a capture, with a Copy \u0026 Close button (a short right-click on the picture does the same) that copies what is on screen, and it closes only after the copy succeeded. 3.18: the J and F buttons update the usage ring too. 3.17: the big usage ring shows the model and permission mode like the Workshop. 3.16: the Computer Health dashboard shows the usage ring too. 3.15: the usage ring: a small ring at the bottom of every Amit page\u0027s right rail (week, 5-hour, bench heat) shows the person\u0027s own Claude readings. The bridge serves them at /api/usage and the Coder engine saves them when Claude Code reports them (no timer). The widget is amit_usage_widget.js on the Amit site.",
+    "generated":  "2026-12-10T20:18:22Z",
+    "notes": "3.22: Show Amit has a One bill button (front and back, or several pages, read as one bill). A large page is no longer cut into pieces. A receipt dated more than a year ago, or in the future, is flagged. The scanner now says why nothing was scanned.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "828a302ab45683e3671ea359e4cc8d10ed3381a66d110e0d3deab7c3bd895f92",
-                      "bytes":  953105
+                      "sha256":  "a1f17a9b02f9ea49e693f116c301c39f0e707e908041ed11fc9f314c12634003",
+                      "bytes":  962683
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -152,8 +152,8 @@
                   },
                   {
                       "name":  "amit_script_routes.ps1",
-                      "sha256":  "5a4a37f95e24d3dc0ce8e0535e4add0fe392f865333bf14f756c5af495578c2f",
-                      "bytes":  125259
+                      "sha256":  "73d9b65da35ff67de77b0ee375dec3060f4ebb646448e99666d892db6f2c60fa",
+                      "bytes":  125834
                   },
                   {
                       "name":  "amit_coder_routes.ps1",

@@ -1001,7 +1001,10 @@ function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$mo
                 As-SmallJpeg $raw
             })
             if (-not $model) { $model = 'sonnet' }
-            $r = As-ClaudeSay (As-ReceiptsSystem) ('There are ' + $pics.Count + ' pictures. Read them and answer in the JSON format you were given, and nothing else.') (Join-Path (As-Root) '_own') $model 240000 $pics
+            $ask = 'There are ' + $pics.Count + ' pictures. Read them and answer in the JSON format you were given, and nothing else.'
+            # "One bill": the person says every picture belongs to the same bill (front and back, or several pages)
+            if ($req['one'] -eq $true) { $ask = 'The person says that ALL of these ' + $pics.Count + ' pictures are ONE single bill: its front and back or its pages, some shown again closer up. Report exactly ONE receipt for all of it, with picture 1, taking each field from whichever picture shows it. Answer in the JSON format you were given, and nothing else.' }
+            $r = As-ClaudeSay (As-ReceiptsSystem) $ask (Join-Path (As-Root) '_own') $model 240000 $pics
             if (-not $r.ok) { $done.plain = [string]$r.text; As-OwnLog ($userId + "`treceipts failed") }
             else {
                 $t = [string]$r.text; $i = $t.IndexOf('{'); $j = $t.LastIndexOf('}'); $o = $null
@@ -1027,7 +1030,7 @@ function global:Invoke-AmitLocalBills([string]$job, [string]$userId, [string]$mo
     finally { Remove-Item -LiteralPath $rf -Force -ErrorAction SilentlyContinue }
     As-WriteText $out (As-ToJson $done)
 }
-function global:As-StartLocalBills($pictures) {
+function global:As-StartLocalBills($pictures, [bool]$one = $false) {
     $uid = As-LocalLogin
     if (-not $uid) { return @{ ok = $false; allowed = $false; plain = 'The Helper does not know which Hub login to check. Open the Hub on this computer, use any premium feature once (for example AmitBooks, Scan page), then press Receipts again.' } }
     $d = As-ClaudeAtRun $uid
@@ -1038,7 +1041,7 @@ function global:As-StartLocalBills($pictures) {
     $dir = Join-Path (As-Root) '_fill'; if (-not (Test-Path -LiteralPath $dir)) { [void](New-Item -ItemType Directory -Force -Path $dir) }
     $job = [guid]::NewGuid().ToString('N')
     $ser = As-Js; $ser.MaxJsonLength = 60000000
-    As-WriteText (As-FillFile $job 'request') ($ser.Serialize(@{ pictures = $list }))
+    As-WriteText (As-FillFile $job 'request') ($ser.Serialize(@{ pictures = $list; one = $one }))
     As-WriteText (As-FillFile $job 'json') (As-ToJson (@{ status = 'working'; table = ''; plain = '' }))
     $answer = @{ ok = $true; allowed = $true; job = $job }
     if ($env:AMIT_TEST_NO_RUNNER) { return $answer }
@@ -1195,7 +1198,7 @@ function global:Invoke-AmitScriptRoute {
         $body = As-Body $Request; if ($null -eq $body) { As-Send $Response @{ ok = $false; error = 'too big' } 413; return }
         $ser = As-Js; $ser.MaxJsonLength = 60000000
         try { $in = $ser.DeserializeObject($body) } catch { As-Send $Response @{ ok = $false; error = 'not readable' } 400; return }
-        if ($route -eq 'local-bills') { As-Send $Response (As-StartLocalBills (As-Get $in 'pictures' @())); return }
+        if ($route -eq 'local-bills') { As-Send $Response (As-StartLocalBills (As-Get $in 'pictures' @()) ((As-Get $in 'one' $false) -eq $true)); return }
         As-Send $Response (As-LocalBillsState ([string](As-Get $in 'job' ''))); return
     }
     if ($route -eq 'own-bills' -or $route -eq 'own-bills-state') {
