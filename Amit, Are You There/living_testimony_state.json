@@ -2,11 +2,13 @@
  "testimony": "657ad7f429c0e3f71d6d8a97e65a1f2488271d6a",
  "registry": "bbf5edea1d76546d9c6ff49e2640699df42cfef3",
  "essentials": "b362dc6b8b544166d6e3ad51a0a018b226c718e6",
+ "becoming": "ed3d0cb2f91079cfabe4be22e4ee7f6991a87938",
  "unregistered": [
   "AmitCoder/AmitCrossProgramAction.html",
   "AmitCoder/AmitQuestionPopup.html",
   "AmitCoder/RoundTripTest/page.html",
   "AmitHelper/MOUSE_PAGE_ONLY.html",
+  "AmitInstall/AmitAboutYou.html",
   "AmitInstall/AmitInstall.html",
   "AmitLive/Disciplines/Shopping_Computers_Page.html",
   "AskAmit/Saved_2026-11-18/AmitLive_v1.04.html",
@@ -34,6 +36,7 @@
   "AmitLive/Disciplines/Shopping_Computers_Page.html",
   "AmitCoder/AmitCrossProgramAction.html",
   "StJohnsMap/StJohnsMap.html",
-  "AmitInstall/AmitInstall.html"
+  "AmitInstall/AmitInstall.html",
+  "AmitInstall/AmitAboutYou.html"
  ]
 }
