@@ -514,6 +514,26 @@ public static class AmitCross
     static Bitmap pendingImg = null;
     static readonly object imgLock = new object();
 
+    // 3.23 (2026-12-13, Ryan: the laptop's mouse locked up every time a picture crossed). Every clipboard job (reading a picture, packing it, placing a picture or text that arrived)
+    // now runs on its OWN short-lived thread, never on the engine thread. The engine thread also sends the keep-alive, hands the mouse back and moves the pointer, so a clipboard
+    // that was slow to answer (a program like Show Amit that renders its picture only when asked) used to hold all of that up. Only one clipboard job runs at a time; a job that
+    // is still stuck after 8 seconds no longer blocks the next one.
+    static int clipBusy = 0;
+    static long clipStartTicks = 0;
+    static void ClipAsync(string what, ThreadStart work)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (Interlocked.CompareExchange(ref clipBusy, 1, 0) != 0)
+        {
+            double age = (now - Interlocked.Read(ref clipStartTicks)) / (double)Stopwatch.Frequency;
+            if (age < 8.0) { Log("clipboard busy, skipped " + what); return; }
+            Log("clipboard job stuck for " + Math.Round(age) + " s, going on with " + what);
+        }
+        Interlocked.Exchange(ref clipStartTicks, now);
+        Thread t = new Thread(delegate() { try { work(); } catch { } finally { Interlocked.Exchange(ref clipBusy, 0); } });
+        t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Name = "AmitCrossClip"; t.Start();
+    }
+
     static void SendClip(Pair p, IPEndPoint ep)
     {
         string t = null; Image img = null;
@@ -1511,7 +1531,7 @@ public static class AmitCross
                 // a picture that arrived from the other computer goes onto this computer's clipboard (it must be done on this STA thread)
                 Bitmap pi = null;
                 lock (imgLock) { pi = pendingImg; pendingImg = null; }
-                if (pi != null) { try { Clipboard.SetDataObject(pi, true); Log("picture placed on the clipboard"); } catch (Exception ex) { Log("could not place the picture: " + ex.Message); } }
+                if (pi != null) { Bitmap pic = pi; ClipAsync("placing a picture", delegate() { try { Clipboard.SetDataObject(pic, true); Log("picture placed on the clipboard"); } catch (Exception ex) { Log("could not place the picture: " + ex.Message); } }); }
 
                 if (DateTime.UtcNow >= nextHello) { try { byte[] h = Build("HELLO", myName, null); udp.Send(h, h.Length, new IPEndPoint(IPAddress.Broadcast, PORT)); } catch { } nextHello = DateTime.UtcNow.AddSeconds(2); }
 
@@ -1580,7 +1600,7 @@ public static class AmitCross
                             if (gotAck)
                             {
                                 // 2.64: the clipboard goes FIRST, before anything is captured, so a slow clipboard can never hold the person's mouse and keyboard
-                                try { SendClip(leadPair, new IPEndPoint(leadPair.Ip, PORT)); } catch { }
+                                try { Pair lp = leadPair; IPEndPoint lep = new IPEndPoint(leadPair.Ip, PORT); ClipAsync("sending the clipboard", delegate() { SendClip(lp, lep); }); } catch { }
                                 StartHooks();
                                 if (kbHook == IntPtr.Zero || msHook == IntPtr.Zero) { StopHooks(); SendLead("RELEASE", ""); Log("could not capture the keyboard and mouse"); cooldown = DateTime.UtcNow.AddSeconds(5); }
                                 else
@@ -1698,7 +1718,7 @@ public static class AmitCross
             return;
         }
         if (type == "LEAVEACK") { pendingLeavePayload = null; return; }
-        if (type == "CLIP") { SetClip(payload); return; }
+        if (type == "CLIP") { string clipText = payload; ClipAsync("placing text", delegate() { SetClip(clipText); }); return; }
 
         // everything below means "the peer is controlling THIS computer"
         if (hit.Role == "lead") return;                       // a pairing where this computer only leads never accepts input (nor lets its screen be looked at)
@@ -1730,7 +1750,7 @@ public static class AmitCross
                 receiving = false; overshoot = 0; ReleaseAll();
                 BeginLeave(hit, recvFrom, EdgeFrac(entrySide, p, scr));      // repeated until the leader confirms it
                 stateWord = "idle"; stateNote = "";
-                SendClip(hit, recvFrom);                                      // after the hand-back message, so a slow clipboard never delays it
+                { Pair hp = hit; IPEndPoint rfp = recvFrom; ClipAsync("sending the clipboard", delegate() { SendClip(hp, rfp); }); }      // after the hand-back message, on its own thread (3.23), so a slow clipboard never delays anything
             }
             else MovePointerTo(Clamp(p.X + dx, scr.Left, scr.Right - 1), Clamp(p.Y + dy, scr.Top, scr.Bottom - 1), scr);
         }

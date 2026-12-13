@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.22",
+    "helperVersion":  "3.23",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-10T20:18:22Z",
-    "notes": "3.22: Show Amit has a One bill button (front and back, or several pages, read as one bill). A large page is no longer cut into pieces. A receipt dated more than a year ago, or in the future, is flagged. The scanner now says why nothing was scanned.",
+    "generated":  "2026-12-13T19:29:21Z",
+    "notes":  "3.23: My Computers - a picture or text crossing between the computers can no longer hold up the mouse. Every clipboard job now runs on its own short-lived thread with a time limit, so the keep-alive and the mouse hand-back are never delayed by a slow clipboard.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "a1f17a9b02f9ea49e693f116c301c39f0e707e908041ed11fc9f314c12634003",
-                      "bytes":  962683
+                      "sha256":  "5ce0415c02d6cd428f960b54d57ad5586f08830cca27ea881cf69b526ec33896",
+                      "bytes":  962991
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "81d367a697b722d0baff88b4a307ea23d55cf52bbad21c6756e06605bc60cfdb",
-                      "bytes":  102370
+                      "sha256":  "ccf939de31c7d3c6669ce7e0082180b0a6a2a2a99d0c3547dd76b8f0f58e801d",
+                      "bytes":  104123
                   },
                   {
                       "name":  "AmitBar.cs",
