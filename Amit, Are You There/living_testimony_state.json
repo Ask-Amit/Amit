@@ -1,24 +1,39 @@
 {
  "testimony": "657ad7f429c0e3f71d6d8a97e65a1f2488271d6a",
- "registry": "c630554486735fe17f9d77592ed67b8d52e1fbc0",
+ "registry": "bbf5edea1d76546d9c6ff49e2640699df42cfef3",
+ "essentials": "b362dc6b8b544166d6e3ad51a0a018b226c718e6",
  "unregistered": [
+  "AmitCoder/AmitCrossProgramAction.html",
+  "AmitCoder/AmitQuestionPopup.html",
+  "AmitCoder/RoundTripTest/page.html",
   "AmitHelper/MOUSE_PAGE_ONLY.html",
+  "AmitInstall/AmitInstall.html",
+  "AmitLive/Disciplines/Shopping_Computers_Page.html",
   "AskAmit/Saved_2026-11-18/AmitLive_v1.04.html",
   "AskAmit/Saved_2026-11-18/amit-hub_v8.97_with_AskAmit_link.html",
   "Estimate_Shoshone_Honda_Yamaha.html",
-  "Games/AmitGames.html",
   "Games/DogAnalyzer/DogAnalyzer.html",
   "Games/DogAnalyzer/GreyMatter Print Results.html",
-  "Letter_to_Eli_Marmor.html"
+  "Letter_to_Eli_Marmor.html",
+  "SolarSystem.html",
+  "SolarSystem/SolarSystem_3D.html",
+  "StJohnsMap/StJohnsMap.html"
  ],
  "notified": [
-  "Games/AmitGames.html",
   "Letter_to_Eli_Marmor.html",
   "Estimate_Shoshone_Honda_Yamaha.html",
   "AmitHelper/MOUSE_PAGE_ONLY.html",
   "AskAmit/Saved_2026-11-18/AmitLive_v1.04.html",
   "AskAmit/Saved_2026-11-18/amit-hub_v8.97_with_AskAmit_link.html",
   "Games/DogAnalyzer/DogAnalyzer.html",
-  "Games/DogAnalyzer/GreyMatter Print Results.html"
+  "Games/DogAnalyzer/GreyMatter Print Results.html",
+  "AmitCoder/RoundTripTest/page.html",
+  "SolarSystem.html",
+  "SolarSystem/SolarSystem_3D.html",
+  "AmitCoder/AmitQuestionPopup.html",
+  "AmitLive/Disciplines/Shopping_Computers_Page.html",
+  "AmitCoder/AmitCrossProgramAction.html",
+  "StJohnsMap/StJohnsMap.html",
+  "AmitInstall/AmitInstall.html"
  ]
 }
