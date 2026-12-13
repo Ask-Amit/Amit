@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amit My Notes</title>
+<!-- AmitAboutYou.html v1.00 (2026-12-12). "Amit remembers me": the person's own Amit_About_You.md (kept in their Amit folder on their computer)
+     and an optional private copy in their Amit account (table ins_about_you, migration_2026-12-12_001). NOTHING is saved or changed unless the
+     person presses a button. The folder is chosen by the person with the browser's own folder picker; this page never sees any other file.
+     Needs: the shared Amit sign-in (same as the Hub) and the ins_about_you table (Ryan or Robin runs the migration in the Supabase SQL editor). -->
+<link rel="icon" type="image/x-icon" href="../amit_icon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#09141f;--card:#0e1d2c;--gold:#c9a84c;--gold2:#e8c56a;--text:#fff;--text2:#f0e8d0;--dim:rgba(240,232,208,.62);--line:rgba(201,168,76,.4);--ok:#3fae6a;--warn:#e0a84a;--bad:#d46a6a;--blue:#78bee6}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Pro',Georgia,serif;font-size:18px;line-height:1.55;min-height:100vh}
+header.top{display:flex;align-items:baseline;gap:14px;padding:14px 24px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.ttl{font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--gold2)}.ver{font-family:monospace;font-size:11px;color:var(--dim)}
+.bar-right{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}.bar-right a{color:var(--blue);font-size:15px}
+main{padding:22px 24px 80px;width:100%}
+h1,h2{font-family:'Cinzel',serif;color:var(--gold2);font-weight:600;margin:0 0 10px}h1{font-size:28px}h2{font-size:17px;letter-spacing:.14em;text-transform:uppercase}
+p{margin:0 0 12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:'Cinzel',serif;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text);background:rgba(201,168,76,.12);border:1px solid var(--gold);border-radius:8px;padding:10px 16px;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:rgba(201,168,76,.28);outline:none}.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.danger{border-color:var(--bad);color:#f0b0b0;background:rgba(212,106,106,.1)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.small{font-size:15px;color:var(--dim)}.good{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.honest{border-left:4px solid var(--warn);background:rgba(224,168,74,.08);padding:12px 16px;border-radius:6px;color:var(--text2)}
+textarea{width:100%;min-height:220px;background:#06101a;color:var(--text2);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:monospace;font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#777;margin-right:8px}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+label.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:8px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="ttl">My notes: Amit remembers me</div><div class="ver" id="pageVersion">v1.00</div>
+  <div class="bar-right"><a href="AmitInstall.html">Install page</a><a href="../Hub/amit-hub.html">The Hub</a></div>
+</header>
+<main>
+<section class="card">
+  <h1>Amit remembers me</h1>
+  <p>In your Amit folder there is a file called <b>Amit_About_You.md</b>. It is yours. Amit adds short notes to it as he gets to know you: how you like to be spoken to, words you use and what you mean by them, and moments worth remembering.</p>
+  <p>If you want, you can keep a private copy with your Amit account, so that a fresh Amit on a new computer can know you from the start. <b>Nothing is saved or changed unless you press a button here.</b></p>
+  <div class="honest">
+    <b>What is saved, where, and who can read it.</b> If you press Save, the text of that one file is saved to your Amit account. Only you can read it (it is locked to your sign-in). You can delete it here at any time. Amit's helper on your computer never reads your account; it reads the file in your folder. This page can see only the one folder you choose and nothing else.
+  </div>
+</section>
+
+<section class="card">
+  <h2>1. You</h2>
+  <p><span class="dot" id="signDot"></span><span id="signText">Checking your sign-in&hellip;</span></p>
+  <div class="row" id="signRow" style="display:none"><a class="btn" href="../Hub/amit-hub.html">Sign in at the Hub</a><span class="small">Then come back to this page.</span></div>
+</section>
+
+<section class="card">
+  <h2>2. Your Amit folder</h2>
+  <p class="small" id="supportNote"></p>
+  <div class="row">
+    <button class="btn" id="chooseBtn" type="button">Choose my Amit folder</button>
+    <button class="btn" id="allowBtn" type="button" style="display:none">Allow access again</button>
+    <span id="folderText" class="small">No folder chosen yet. Choose <b>C:\Amit</b>.</span>
+  </div>
+  <p class="small">The browser asks you to confirm. This page keeps only a pointer to the folder in this browser, so you may be asked to allow it again on later visits.</p>
+</section>
+
+<section class="card">
+  <h2>3. Your notes</h2>
+  <p class="small">On this computer: <span id="localInfo">not read yet</span><br>In your account: <span id="acctInfo">not checked yet</span></p>
+  <textarea id="notes" readonly aria-label="Your notes" placeholder="Your notes appear here once you choose your folder."></textarea>
+  <div class="row">
+    <button class="btn" id="readBtn" type="button">Read my notes file</button>
+    <button class="btn" id="copyBtn" type="button">Copy</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="okSave"><span>I understand that saving puts the text of my notes file in my private Amit account, and that I can delete it here any time.</span></label>
+  <div class="row">
+    <button class="btn" id="saveBtn" type="button">Save my notes to my account</button>
+    <button class="btn" id="bringBtn" type="button">Bring my notes to this computer</button>
+    <button class="btn danger" id="delBtn" type="button">Delete my saved copy from my account</button>
+  </div>
+  <p id="msg" class="small" role="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+/* ---------- small pure helpers (top level so they can be tested) ---------- */
+function ayIsTemplate(text){var t=(text||'').trim();return t===''||(t.length<1500&&/\(Nothing yet\.\)/.test(t));}
+function ayTableMissing(err){if(!err)return false;var m=((err.message||'')+' '+(err.code||'')+' '+(err.details||'')).toLowerCase();return /42p01|pgrst205|does not exist|could not find the table|relation/.test(m);}
+function ayFmt(d){try{return new Date(d).toLocaleString();}catch(e){return String(d);}}
+function ayHumanSize(n){return n<1024?n+' characters':(Math.round(n/102.4)/10)+' KB';}
+
+var SB_URL='https://hleqtjqojksurvkyqixt.supabase.co',SB_KEY='sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF';
+var ayDb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
+var ayUser=null,ayDir=null,ayLocalText='',ayCanPick=('showDirectoryPicker' in window);
+function $(id){return document.getElementById(id);}
+function say(t,cls){var m=$('msg');m.textContent=t;m.className='small '+(cls||'');}
+
+/* ---------- remember the folder pointer in this browser (IndexedDB) ---------- */
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open('amit_about_you',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+function idbGet(k){return idb().then(function(d){return new Promise(function(res){var q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=function(){res(q.result);};q.onerror=function(){res(null);};});}).catch(function(){return null;});}
+function idbSet(k,v){return idb().then(function(d){return new Promise(function(res){var t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=function(){res(true);};t.onerror=function(){res(false);};});}).catch(function(){return false;});}
+
+/* ---------- sign-in ---------- */
+async function ayCheckSignIn(){
+  if(!ayDb){$('signText').textContent='I could not load the sign-in library. Please reload the page.';$('signRow').style.display='none';return;}
+  try{
+    var s=await ayDb.auth.getSession();var u=s&&s.data&&s.data.session&&s.data.session.user;
+    ayUser=u||null;
+  }catch(e){ayUser=null;}
+  $('signDot').className='dot'+(ayUser?' on':'');
+  $('signText').textContent=ayUser?('Signed in as '+(ayUser.email||'your Amit account')+'.'):'You are not signed in. Saving and bringing notes need your Amit sign-in.';
+  $('signRow').style.display=ayUser?'none':'flex';
+  refreshButtons();
+}
+
+/* ---------- the folder ---------- */
+async function ayHasPermission(h,ask){
+  try{var o={mode:'readwrite'};var q=await h.queryPermission(o);if(q==='granted')return true;if(ask){var r=await h.requestPermission(o);return r==='granted';}}catch(e){}return false;
+}
+async function ayRestoreFolder(){
+  if(!ayCanPick){$('supportNote').textContent='This browser cannot open a folder for this page. Use Microsoft Edge or Chrome for the buttons below. You can still copy and paste your notes by hand.';$('chooseBtn').disabled=true;enableManual();return;}
+  var h=await idbGet('dir');if(!h)return;
+  if(await ayHasPermission(h,false)){ayDir=h;$('folderText').innerHTML='Connected: <b>'+escapeHtml(h.name)+'</b>';await ayReadLocal();}
+  else{$('allowBtn').style.display='inline-flex';$('folderText').innerHTML='Your folder <b>'+escapeHtml(h.name)+'</b> needs your permission again.';ayDir=null;ayPending=h;}
+  refreshButtons();
+}
+var ayPending=null;
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function ayChoose(){
+  try{
+    var h=await window.showDirectoryPicker({id:'amit-folder',mode:'readwrite'});
+    var hasClaude=false;try{await h.getFileHandle('CLAUDE.md');hasClaude=true;}catch(e){}
+    if(!hasClaude){say('That folder has no CLAUDE.md, so it does not look like your Amit folder. Please choose the folder named Amit (for example C:\\Amit).','warn');return;}
+    ayDir=h;await idbSet('dir',h);$('allowBtn').style.display='none';$('folderText').innerHTML='Connected: <b>'+escapeHtml(h.name)+'</b>';say('');await ayReadLocal();
+  }catch(e){if(e&&e.name!=='AbortError')say('I could not open that folder: '+(e.message||e),'bad');}
+  refreshButtons();
+}
+async function ayAllowAgain(){
+  if(ayPending&&await ayHasPermission(ayPending,true)){ayDir=ayPending;$('allowBtn').style.display='none';$('folderText').innerHTML='Connected: <b>'+escapeHtml(ayDir.name)+'</b>';await ayReadLocal();}
+  else say('Permission was not given.','warn');
+  refreshButtons();
+}
+
+/* ---------- the file ---------- */
+async function ayReadLocal(){
+  if(!ayDir){return;}
+  try{
+    var fh=await ayDir.getFileHandle('Amit_About_You.md');var f=await fh.getFile();ayLocalText=await f.text();
+    $('localInfo').textContent=ayHumanSize(ayLocalText.length)+', last changed '+ayFmt(f.lastModified)+(ayIsTemplate(ayLocalText)?' (nothing written in it yet)':'');
+  }catch(e){ayLocalText='';$('localInfo').textContent='the file Amit_About_You.md is not in this folder yet';}
+  $('notes').value=ayLocalText;
+  refreshButtons();
+}
+async function ayWriteLocal(text){
+  var fh=await ayDir.getFileHandle('Amit_About_You.md',{create:true});var w=await fh.createWritable();await w.write(text);await w.close();
+}
+async function ayBackupLocal(text){
+  var fh=await ayDir.getFileHandle('Amit_About_You.previous.md',{create:true});var w=await fh.createWritable();await w.write(text);await w.close();
+}
+
+/* ---------- the account copy ---------- */
+async function ayFetchAcct(){
+  var r=await ayDb.from('ins_about_you').select('body,updated_at').eq('user_id',ayUser.id).maybeSingle();
+  if(r.error){return {error:r.error};}
+  return {row:r.data||null};
+}
+async function ayShowAcct(){
+  if(!ayUser){$('acctInfo').textContent='sign in to see';return null;}
+  var a=await ayFetchAcct();
+  if(a.error){$('acctInfo').textContent=ayTableMissing(a.error)?'not switched on yet':'could not check';return a;}
+  $('acctInfo').textContent=a.row?(ayHumanSize((a.row.body||'').length)+', saved '+ayFmt(a.row.updated_at)):'nothing saved';
+  return a;
+}
+async function aySave(){
+  if(!ayUser){say('Sign in first.','warn');return;}
+  if(!$('okSave').checked){say('Please tick the box that says you understand, then press Save again.','warn');return;}
+  var text=ayCanPick?ayLocalText:$('notes').value;
+  if(ayIsTemplate(text)){say('There is nothing written in your notes yet, so there is nothing to save.','warn');return;}
+  say('Saving…');
+  var r=await ayDb.from('ins_about_you').upsert({user_id:ayUser.id,body:text,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(r.error){say(ayTableMissing(r.error)?'The place in your account for these notes is not switched on yet. Nothing was saved. Amit\'s team needs to switch it on first.':'I could not save: '+(r.error.message||'unknown problem')+'. Nothing was changed.','bad');return;}
+  say('Saved. A private copy of your notes is now in your Amit account.','good');await ayShowAcct();
+}
+async function ayBring(){
+  if(!ayUser){say('Sign in first.','warn');return;}
+  if(!ayDir&&ayCanPick){say('Choose your Amit folder first.','warn');return;}
+  var a=await ayFetchAcct();
+  if(a.error){say(ayTableMissing(a.error)?'The place in your account for these notes is not switched on yet.':'I could not check your account: '+(a.error.message||'unknown problem'),'bad');return;}
+  if(!a.row||!a.row.body){say('Nothing is saved in your account yet.','warn');return;}
+  if(!ayCanPick){$('notes').value=a.row.body;say('Your saved notes are in the box. Copy them into Amit_About_You.md yourself.','good');return;}
+  await ayReadLocal();
+  if(!ayIsTemplate(ayLocalText)&&ayLocalText!==a.row.body){
+    if(!confirm('The notes on this computer are different from the saved copy.\n\nReplace them with the saved copy? Your current notes are kept first, as Amit_About_You.previous.md in the same folder.'))return;
+    await ayBackupLocal(ayLocalText);
+  }
+  try{await ayWriteLocal(a.row.body);}catch(e){say('I could not write the file: '+(e.message||e)+'. Nothing was changed.','bad');return;}
+  await ayReadLocal();say('Done. Your saved notes are now in Amit_About_You.md in your folder.','good');
+}
+async function ayDelete(){
+  if(!ayUser){say('Sign in first.','warn');return;}
+  if(!confirm('Delete the copy of your notes that is saved in your Amit account?\n\nThe file on your computer is not touched.'))return;
+  var r=await ayDb.from('ins_about_you').delete().eq('user_id',ayUser.id);
+  if(r.error){say(ayTableMissing(r.error)?'Nothing to delete: that storage is not switched on yet.':'I could not delete it: '+(r.error.message||'unknown problem'),'bad');return;}
+  say('Deleted. Nothing of your notes is saved in your account now.','good');await ayShowAcct();
+}
+
+/* ---------- buttons ---------- */
+function enableManual(){var n=$('notes');n.readOnly=false;n.placeholder='Paste the text of your Amit_About_You.md here (this browser cannot open the folder for you).';}
+function refreshButtons(){
+  var signed=!!ayUser,haveSrc=ayCanPick?!!ayDir:true;
+  $('saveBtn').disabled=!(signed&&haveSrc);$('bringBtn').disabled=!(signed&&haveSrc);$('delBtn').disabled=!signed;$('readBtn').disabled=!ayDir;
+}
+$('chooseBtn').onclick=ayChoose;$('allowBtn').onclick=ayAllowAgain;$('readBtn').onclick=ayReadLocal;
+$('copyBtn').onclick=function(){var t=$('notes');t.select();try{document.execCommand('copy');say('Copied.','good');}catch(e){say('Select the text and copy it.','warn');}};
+$('saveBtn').onclick=aySave;$('bringBtn').onclick=ayBring;$('delBtn').onclick=ayDelete;
+(async function(){refreshButtons();await ayCheckSignIn();await ayRestoreFolder();await ayShowAcct();
+  if(ayDb)ayDb.auth.onAuthStateChange(function(){setTimeout(async function(){await ayCheckSignIn();await ayShowAcct();},0);});})();
+</script>
+</body>
+</html>
