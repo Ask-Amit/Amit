@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 rem Check_My_Computer.cmd - double-click to SEE what Amit already has on this computer
 rem and what is missing. It changes NOTHING and installs NOTHING.
 setlocal
