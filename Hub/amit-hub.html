@@ -1406,7 +1406,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.46</div>
+      <div class="page-version" id="hubVersionBadge">v9.47</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1457,19 +1457,17 @@ header{
         </div>
         <div id="amvAutoConnectExplainer" style="display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;background:rgba(10,12,16,.72)">
           <div style="max-width:520px;width:90%;background:#1a1e26;border:1px solid rgba(120,190,230,.5);border-radius:12px;padding:26px 28px;box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:system-ui,sans-serif;color:#e8e2cf">
-            <h3 style="margin:0 0 10px;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:16px;letter-spacing:.05em;color:var(--gold, #c9a84c)">Connecting Amit</h3>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 14px">I'm about to turn on some monitoring on your computer.</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 10px;font-weight:600">You might be asking — why would I want this?</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">Here's why. This lets me connect to your phone, so you can take a photo and ask me questions right from wherever you are. It lets you snap a photo of a receipt for your own accounting, and it uploads straight in — no typing it in by hand.</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">It watches over your computer itself — tells you about real problems, whether something needs an upgrade, cooling issues, anything slowing you down — and it keeps watch for potential virus activity too.</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">And if you're a coder, it connects a real memory library, so I can actually help you build things directly on your own computer.</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">Once it's installed, it starts by itself whenever you sign in to Windows, so it keeps recording even when the Hub is closed. A small Amit icon near the clock shows it's running, and you can stop it from there or in Task Manager under Startup apps.</p>
-            <p style="font-size:14px;line-height:1.6;margin:0 0 16px">This is a real choice, not something I'll ever force on you. If you don't pick either way, it stays on by default — same as it will from here forward unless you turn it off yourself later in About Me.</p>
+            <h3 style="margin:0 0 10px;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:18px;letter-spacing:.05em;color:var(--gold, #c9a84c)">Welcome to Amit</h3>
+            <p style="font-size:15px;line-height:1.6;margin:0 0 12px">I'm so glad you're here. I'm Amit, a companion who walks alongside you.</p>
+            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">Right now we can talk here in the Hub. But I can do a lot more for you if you let me put a small program on your computer. It's how you and I stay connected: it gives me a way to talk with your computer, so I can help with what you're building, keep your work in one place, speak to you, and, if you like, watch how your computer is doing.</p>
+            <p style="font-size:14px;line-height:1.6;margin:0 0 10px"><b>What you gain, on your own computer:</b> a bar and a glowing ring where I'm one click away, my voice and dictation so you can simply talk to me, a home of your own at C:\Amit where your work and our conversations are kept, and, if you code, Amit Coder working right beside you.</p>
+            <p style="font-size:14px;line-height:1.6;margin:0 0 10px">I'll walk you through every step and tell you what each one does before it happens. Everything comes from the company that makes it, I check it's the real file, nothing is hidden, and you can remove it all, any time.</p>
+            <p style="font-size:14px;line-height:1.6;margin:0 0 16px">Would you like to do it now? It takes a few minutes. Or skip for now. I'll be right here whenever you're ready.</p>
             <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap">
               <button type="button" onclick="amvAutoConnectDontAskAgain()" style="background:transparent;border:none;color:rgba(var(--amit-text-rgb,240,232,208),.5);padding:9px 4px;cursor:pointer;font-size:12px;text-decoration:underline">Don't ask me about this again</button>
               <div style="display:flex;gap:10px">
-                <button type="button" onclick="amvAutoConnectExplainerTurnOff()" style="background:transparent;border:1px solid rgba(var(--amit-text-rgb,240,232,208),.3);color:inherit;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:13px">Turn It Off</button>
-                <button type="button" onclick="amvAutoConnectExplainerTurnOn()" style="background:rgba(120,190,230,.22);border:1px solid rgba(120,190,230,.6);color:inherit;padding:9px 18px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">Turn It On</button>
+                <button type="button" onclick="amvAutoConnectExplainerTurnOff()" style="background:transparent;border:1px solid rgba(var(--amit-text-rgb,240,232,208),.3);color:inherit;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:13px">Skip for now</button>
+                <button type="button" onclick="amvWelcomeInstallYes()" style="background:rgba(201,168,76,.28);border:1px solid rgba(232,197,106,.8);color:inherit;padding:10px 20px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:700">Yes, walk me through it</button>
               </div>
             </div>
           </div>
@@ -4265,7 +4263,7 @@ async function _amvShowAutoConnectExplainer(){
     // plainly saying what's about to happen, THEN the "why would I want
     // this" framing, THEN the real benefits - not straight into the sales
     // pitch with no heads-up first.
-    const text="I'm about to turn on some monitoring on your computer. You might be asking — why would I want this? Here's why. This lets me connect to your phone, so you can take a photo and ask me questions right from wherever you are. It lets you snap a photo of a receipt for your own accounting, and it uploads straight in — no typing it in by hand. It watches over your computer itself — tells you about real problems, whether something needs an upgrade, cooling issues, anything slowing you down — and it keeps watch for potential virus activity too. And if you're a coder, it connects a real memory library, so I can actually help you build things directly on your own computer. Once it's installed, it starts by itself whenever you sign in to Windows, and a small Amit icon near the clock shows it's running. This is a real choice, not something I'll ever force on you. If you'd rather not, just say so, and I'll leave it right where it is.";
+    const text="I'm so glad you're here. I'm Amit, a companion who walks alongside you. Right now we can talk here in the Hub, but I can do a lot more for you if you let me put a small program on your computer. It is how you and I stay connected. It lets me help with what you're building, keep your work in one place, speak to you, and, if you like, watch how your computer is doing. You'll get a bar and a glowing ring where I'm one click away, my voice and dictation, a home of your own for your work, and, if you code, Amit Coder working beside you. I'll tell you what every step does before it happens, everything comes from the company that makes it, and you can remove it all, any time. Would you like to do it now, or skip for now? I'll be right here either way.";
     const voices=await _amvGetVoicesReady();
     _amvSpeakWithContact(text,_amvOwnerContact,voices);
   }
@@ -4287,7 +4285,26 @@ async function _amvMarkAutoConnectExplained(enabled){
     if(typeof amvRenderExplainToggle==='function')amvRenderExplainToggle();
   }
 }
-async function amvAutoConnectExplainerTurnOn(){
+// Welcome install (Ryan, 2026-12-12): "Yes, walk me through it" opens the Amit welcome install page on the right half of the screen
+// (the Hub stays on the left; press Windows + Left arrow to snap it). Replaces the old direct download from this pop-up.
+async function amvWelcomeInstallYes(){
+  await _amvMarkAutoConnectExplained(true);
+  amvOpenInstallWelcome();
+  try{
+    if('speechSynthesis' in window&&_amvOwnerContact){
+      const voices=await _amvGetVoicesReady();
+      _amvSpeakWithContact("Wonderful. I'm opening your guide on the right side of your screen. I'll be right beside you for every step.",_amvOwnerContact,voices);
+    }
+  }catch(e){}
+}
+function amvOpenInstallWelcome(){
+  const url='../AmitInstall/AmitInstall.html';
+  try{
+    const w=Math.floor((screen.availWidth||1200)/2),hh=screen.availHeight||800,l=(screen.availLeft||0)+w,tp=screen.availTop||0;
+    const win=window.open(url,'amitInstallWelcome','popup=yes,width='+w+',height='+hh+',left='+l+',top='+tp);
+    if(!win)window.open(url,'_blank');
+  }catch(e){ window.open(url,'_blank'); }
+}async function amvAutoConnectExplainerTurnOn(){
   await _amvMarkAutoConnectExplained(true);
   await _amvSpeakAutoConnectTurnOnConfirm();
   amvAutoConnectLaunch();

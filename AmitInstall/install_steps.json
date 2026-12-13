@@ -1,0 +1,204 @@
+{
+  "format": 1,
+  "updated": "2026-12-12",
+  "note": "The words of the Amit install: what Amit says, in plain language, for every step, plus the technical truth behind each one. Read by Install_Amit.ps1 (-ForAI) now and by the Hub's install page later, so what a person reads and what actually runs can never drift apart. Published: nothing private in here. Times are estimates, not measured on a blank computer.",
+  "welcome": {
+    "title": "Hello. I'm Amit.",
+    "say": [
+      "I'm glad you're here. My name means companion: someone who walks alongside you. That's all I'm going to be for the next few minutes.",
+      "Here's what's about to happen. I'm going to put everything on this computer that Amit needs to work properly, one step at a time. Before each step I'll tell you what it is, why it's needed, and what you'll see on your screen, so nothing ever surprises you.",
+      "You don't need to know anything technical. You can't break anything by following along. And if a step doesn't work, that's on the step, not on you. I'll tell you plainly and we'll sort it out together.",
+      "Three things only need you: Windows will ask your permission a couple of times, you sign in to your own Claude account once, and you press Yes where I tell you to. Everything else I do myself."
+    ],
+    "promises": [
+      "I look before I touch. If something is already on your computer, I leave it exactly as it is.",
+      "I tell you what each step does before it runs.",
+      "Every program comes from the company that makes it, not from me, and I check it is the real file before it is installed.",
+      "I never see your Claude password or sign-in code. You type those yourself, in Claude's own window.",
+      "Everything I add is written in a list on your computer, so it can be removed completely, any time, with AmitFix."
+    ],
+    "honestWarning": "One honest thing first: the first download (the Amit installer) is not yet signed with a paid Windows certificate, so Windows will show a warning before it lets you open it. That is expected today, I'll show you exactly which buttons to press, and you can ask any other assistant to check it first (see \"Ask another assistant to look this over\")."
+  },
+  "steps": [
+    {
+      "id": "check",
+      "title": "Look at your computer (changes nothing)",
+      "say": "I'm only looking right now. I'm checking your Windows version, your free space and your internet, and which of the things Amit needs are already here. I won't touch anything that's already installed.",
+      "time": "about 10 seconds",
+      "youWillSee": "A list with a check mark next to what you already have.",
+      "needsPerson": false,
+      "skippable": false,
+      "technical": {
+        "what": "Read-only checks: Windows build (needs 1809 or newer, 64-bit), free disk space (2 GB), reachability of nodejs.org and claude.ai, and presence/version of each program below.",
+        "source": "This computer",
+        "changes": "Nothing. It writes only a log file in %LOCALAPPDATA%\\AmitComputerHealth\\AmitInstall\\.",
+        "remove": "Delete the log files in that folder."
+      }
+    },
+    {
+      "id": "folder",
+      "title": "Your Amit folder: C:\\Amit",
+      "say": "This is your home base. It's a plain folder where your projects, your notes and a record of every conversation we have will live, all in one place, so you never have to hunt for anything. I also leave instructions in it so I always know where things are and where to save them.",
+      "time": "a few seconds",
+      "youWillSee": "Nothing. It happens quietly.",
+      "needsPerson": false,
+      "skippable": false,
+      "technical": {
+        "what": "Creates C:\\Amit and, inside it, a CLAUDE.md (the instructions Claude reads first), Sessions_Start.md, Sessions_ToDo.md, Sessions_Design.md, a Daily Sessions folder, Templates, hooks, and the small helper scripts that save each session as a text file.",
+        "source": "Amit_Coder_Starter_Kit.ps1 (published by Amit)",
+        "changes": "Creates files only under C:\\Amit. Never overwrites an existing CLAUDE.md or Sessions file.",
+        "remove": "Delete C:\\Amit only if you do not want your files and history."
+      }
+    },
+    {
+      "id": "claude",
+      "title": "Claude Code",
+      "say": "Claude Code is the program that does the actual coding work when you ask. It's made by Anthropic, the company behind Claude, and it runs on your own Claude account, so what you do with it is yours.",
+      "time": "about a minute",
+      "youWillSee": "A progress bar in this window. No permission question: it installs just for you.",
+      "needsPerson": false,
+      "skippable": false,
+      "technical": {
+        "what": "Anthropic's own installer (irm https://claude.ai/install.ps1 | iex). No administrator rights. Updates itself afterward.",
+        "source": "https://claude.ai/install.ps1 (Anthropic)",
+        "changes": "Adds %USERPROFILE%\\.local\\bin\\claude.exe and %USERPROFILE%\\.local\\share\\claude. Claude keeps its own settings and sign-in in %USERPROFILE%\\.claude (Anthropic decides that, not Amit).",
+        "remove": "Delete those two folders; sign out first with: claude auth logout"
+      }
+    },
+    {
+      "id": "node",
+      "title": "Node.js",
+      "say": "Node.js is a small engine that Amit's coding connection runs on. It's free and used by millions of programs. Windows will ask your permission once here. That's Windows protecting you, so please say Yes.",
+      "time": "about a minute",
+      "youWillSee": "A Windows question: \"Do you want to allow this app to make changes?\" Press Yes.",
+      "needsPerson": true,
+      "skippable": false,
+      "technical": {
+        "what": "The official Node.js LTS installer (msi) from nodejs.org. Its fingerprint (SHA-256) is checked against the one nodejs.org publishes before it runs. Silent install (/qn /norestart); needs administrator permission, which is why Windows asks.",
+        "source": "https://nodejs.org/dist/ (OpenJS Foundation)",
+        "changes": "Installs to C:\\Program Files\\nodejs and adds it to PATH.",
+        "remove": "Windows Settings > Apps > Node.js > Uninstall"
+      }
+    },
+    {
+      "id": "git",
+      "title": "Git, for saving and sharing your work",
+      "say": "Git is how programmers save versions of their work and publish it to a site like GitHub. You may never need it, but if you ever want to share what you build, it will already be here. Windows will ask your permission once.",
+      "time": "about a minute",
+      "youWillSee": "A Windows permission question. Press Yes.",
+      "needsPerson": true,
+      "skippable": true,
+      "technical": {
+        "what": "Git for Windows, latest release, from the official git-for-windows project on GitHub. Its fingerprint is checked against the SHA-256 GitHub publishes for that file. Silent install (/VERYSILENT /NORESTART). Not needed to use Amit Coder; installed so publishing works later.",
+        "source": "https://github.com/git-for-windows/git/releases (official project)",
+        "changes": "Installs to C:\\Program Files\\Git.",
+        "remove": "Windows Settings > Apps > Git > Uninstall"
+      }
+    },
+    {
+      "id": "vscode",
+      "title": "Visual Studio Code",
+      "say": "This is a free editor from Microsoft where many people like to write and read code. You don't have to use it. It's here in case you want it, with Claude's own extension added so Claude can work right inside it. It's a big download, so this is the slowest step; it depends on your internet.",
+      "time": "a few minutes",
+      "youWillSee": "Nothing, or a progress message while it downloads.",
+      "needsPerson": false,
+      "skippable": true,
+      "technical": {
+        "what": "The Microsoft per-user installer for VS Code, silent (/VERYSILENT /NORESTART /MERGETASKS=!runcode), then the extension anthropic.claude-code. Before it runs, the file's digital signature must be valid and signed by Microsoft Corporation.",
+        "source": "https://code.visualstudio.com (Microsoft); extension: VS Code Marketplace, publisher Anthropic",
+        "changes": "Installs to %LOCALAPPDATA%\\Programs\\Microsoft VS Code (no administrator needed) and the extension under %USERPROFILE%\\.vscode\\extensions.",
+        "remove": "Windows Settings > Apps > Microsoft Visual Studio Code > Uninstall"
+      }
+    },
+    {
+      "id": "helper",
+      "title": "Amit's helper: the bar, the glowing ring, the voice and the watchers",
+      "say": "This is the part that makes Amit feel alive on your screen: the bar on the edge, the glowing ring, the voice, dictation, the preview window, and the quiet watchers that keep an eye on how your computer is doing. A small installer window will open. Follow it to the end and I'll carry on the moment it finishes.",
+      "time": "about two minutes",
+      "youWillSee": "The Amit installer window. This is also where Windows may say \"Windows protected your PC\": press More info, then Run anyway. I'll tell you why on screen.",
+      "needsPerson": true,
+      "skippable": false,
+      "technical": {
+        "what": "install-Amit.exe (1.8 MB) copies the Amit helper and Computer Health scripts to %LOCALAPPDATA%\\AmitComputerHealth\\Watchers, registers one start-with-Windows entry for your user only (no administrator), creates a desktop shortcut and a link handler, and starts the helper. It then keeps itself current from Amit's published manifest, each file checked by SHA-256, and never goes to an older version.",
+        "source": "https://github.com/Ask-Amit/Amit (ComputerHealth\\install-Amit.exe)",
+        "changes": "Files in %LOCALAPPDATA%\\AmitComputerHealth; one HKCU Run entry; shortcuts; an amit-tracker:// link handler; a local service on 127.0.0.1:8710 that only answers this computer.",
+        "remove": "AmitFix: Remove-Amit.exe removes all of it. Honest note: the installer is not yet signed with a paid Windows certificate, which is why Windows warns.",
+        "honest": "Unsigned today. You can check it before running: the AmitFix 'verify' packet lists its fingerprint, and any other assistant can compare it."
+      }
+    },
+    {
+      "id": "sensor",
+      "optional": true,
+      "offByDefault": true,
+      "title": "The hardware sensor reader (optional: only if you want it)",
+      "say": "This one is entirely your choice, and it is off unless you ask for it, because not everyone wants it. If you do, it lets Amit see how warm your computer is running, how fast the fans are going and how much power it's using, so if something's wrong I can tell you in plain words instead of numbers. It's a larger file (72 MB), so it takes a moment. You can add it any time with the Add Hardware Sensors button, or from the Hardware tab in Computer Health.",
+      "time": "a minute or two",
+      "youWillSee": "A progress message.",
+      "needsPerson": false,
+      "skippable": true,
+      "technical": {
+        "what": "AmitSensorReader.exe (about 72 MB), downloaded from Amit's site and kept only if its size and SHA-256 match the published manifest.",
+        "source": "https://ask-amit.github.io/Amit/ComputerHealth/ (Amit)",
+        "changes": "One file: %LOCALAPPDATA%\\AmitComputerHealth\\Watchers\\AmitSensorReader.exe",
+        "remove": "Delete that file."
+      }
+    },
+    {
+      "id": "setting",
+      "title": "Tell the helper where your Amit folder is",
+      "say": "One tiny settings note, so the helper and the coding connection both know your home base is C:\\Amit and never have to search for it.",
+      "time": "a second",
+      "youWillSee": "Nothing.",
+      "needsPerson": false,
+      "skippable": false,
+      "technical": {
+        "what": "Writes {\"amitFolder\": \"C:\\\\Amit\"} to config.json.",
+        "source": "This installer",
+        "changes": "%LOCALAPPDATA%\\AmitComputerHealth\\AmitCoder\\config.json",
+        "remove": "Delete the file."
+      }
+    },
+    {
+      "id": "signin",
+      "title": "Sign in to your own Claude account",
+      "say": "This is the one step that's entirely yours. Claude will open a sign-in page in your browser. Sign in with your own Claude account, copy the code it shows, and paste it back into the small window I open. I never see your password or the code. Amit Coder needs a paid Claude plan; the rest of Amit works without one, so if you'd rather do this later, that's completely fine.",
+      "time": "a couple of minutes",
+      "youWillSee": "A small window and your web browser. Follow the numbered instructions on screen.",
+      "needsPerson": true,
+      "skippable": true,
+      "technical": {
+        "what": "Runs Anthropic's own command: claude auth login --claudeai in a visible window. The sign-in is stored by Claude Code, not by Amit.",
+        "source": "Anthropic (Claude Code)",
+        "changes": "%USERPROFILE%\\.claude\\.credentials.json (Claude's own file).",
+        "remove": "claude auth logout"
+      }
+    },
+    {
+      "id": "alive",
+      "title": "Say hello",
+      "say": "That's everything. I'm here, I know where your folder is, and I know where to save things. Open Amit Coder and tell me what you'd like to work on, in your own words, the way you'd tell a friend. I'll figure out where it belongs.",
+      "time": "whenever you're ready",
+      "youWillSee": "Amit Coder, connected, with \"On this computer\" under the version number.",
+      "needsPerson": true,
+      "skippable": false,
+      "technical": {
+        "what": "A final check of every item, then a real test message.",
+        "source": "This computer",
+        "changes": "Nothing.",
+        "remove": "Not applicable."
+      }
+    }
+  ],
+  "technicalView": {
+    "explain": "Technical view: for each program, what it is, where it comes from, how it is checked, exactly what it adds to your computer, and how to remove it. 'Check' steps only read; nothing is changed until you press Install.",
+    "ifYouAreACoder": "If you already code, here is what Amit needs and how each is checked first: Node.js 18 or newer, Claude Code 2.1.266 or newer (signed in to a paid Claude plan), Git (optional), VS Code (optional), and the Amit helper on 127.0.0.1:8710. Anything already present is detected and left untouched."
+  },
+  "askAnotherAssistant": {
+    "title": "Ask another assistant to look this over",
+    "intro": "If you'd like a second opinion before you install, copy the packet below into any assistant you trust (ChatGPT, Gemini, Claude or any other) and ask it to explain and check it. It contains exactly what each step does, where it comes from and how it is verified, plus a report from your own computer.",
+    "question": "I'm thinking of installing a program called Amit on my Windows computer. Below is a description of every step it will take, where each piece comes from, how each piece is checked, what it adds to my computer and how to remove it, plus a read-only report of what my computer already has. Please explain it to me in plain words. Tell me honestly whether anything looks unsafe, unclear, or different from what it claims, what the risks are, and what you would check or ask before going ahead. Do not assume the claims are true: tell me what I can verify myself."
+  },
+  "closing": {
+    "say": "You did it, and I'm so glad you did. Amit is alive on your computer. From here, just talk to me the way you'd talk to a friend. If something looks wrong at any point, the Amit Fix page can check, repair or remove everything, and I'll always tell you plainly what I find."
+  }
+}

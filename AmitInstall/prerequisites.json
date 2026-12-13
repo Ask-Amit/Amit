@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "updated": "2026-12-12",
+  "note": "The ONE list of what Amit Coder needs on a computer. Install_Amit.ps1 reads it; change a program here and every new install follows. Nothing private belongs in this file (it is published).",
+  "windows": { "minBuild": 17763, "minBuildNote": "Windows 10 1809 (Anthropic's stated minimum for Claude Code)", "x64Only": true, "minFreeGB": 2 },
+  "amitFolder": {
+    "default": "C:\\Amit",
+    "why": "The person's own Amit folder: their CLAUDE.md, Sessions files, Templates and projects. Created by the Starter Kit.",
+    "starterKitUrl": "https://raw.githubusercontent.com/Ask-Amit/Amit/main/AmitCoder/Amit_Coder_Starter_Kit.ps1"
+  },
+  "helper": {
+    "name": "Amit Helper",
+    "why": "The small program that connects the Amit web pages to this computer (the coding connection, voice, preview). It then keeps itself up to date.",
+    "installerUrl": "https://raw.githubusercontent.com/Ask-Amit/Amit/main/ComputerHealth/install-Amit.exe",
+    "statusUrl": "http://localhost:8710/api/coder/status",
+    "minVersionForCoding": "2.71",
+    "silentSwitches": "NOT VERIFIED: the installer is run normally and the person follows its window"
+  },
+  "claudeCode": {
+    "name": "Claude Code",
+    "why": "The program that does the coding work. It runs on the person's own paid Claude account.",
+    "installCommand": "irm https://claude.ai/install.ps1 | iex",
+    "needsAdmin": false,
+    "minVersion": "2.1.266",
+    "minVersionNote": "2.1.158 is too old (rejects --permission-mode manual); 2.1.266 is known to work; the true minimum between them is NOT known. The installer always installs the newest.",
+    "foundAt": ["%USERPROFILE%\\.local\\bin\\claude.exe", "%APPDATA%\\npm\\claude.cmd"],
+    "signIn": "claude auth login --claudeai (the person signs in themselves; Amit never sees the password or the code)",
+    "source": "https://code.claude.com/docs/en/setup"
+  },
+  "nodeJs": {
+    "name": "Node.js (LTS)",
+    "why": "The coding engine runs on it, for now.",
+    "indexUrl": "https://nodejs.org/dist/index.json",
+    "msiPattern": "https://nodejs.org/dist/{version}/node-{version}-x64.msi",
+    "checksumPattern": "https://nodejs.org/dist/{version}/SHASUMS256.txt",
+    "minMajor": 18,
+    "needsAdmin": true,
+    "silentSwitches": "msiexec /i <file>.msi /qn /norestart",
+    "foundAt": ["node.exe on PATH", "%ProgramFiles%\\nodejs\\node.exe"]
+  },
+  "gitForWindows": {
+    "name": "Git for Windows",
+    "required": false,
+    "install": true,
+    "why": "NOT needed for the coding screen with current Claude Code (tested 2026-12-02). Installed anyway (Ryan, 2026-12-12) so anyone who wants to save or publish their work to GitHub is ready.",
+    "latestApi": "https://api.github.com/repos/git-for-windows/git/releases/latest",
+    "assetPattern": "^Git-.*-64-bit\\.exe$",
+    "checksum": "the 'digest' (sha256) GitHub publishes for the release file",
+    "needsAdmin": true,
+    "silentSwitches": "/VERYSILENT /NORESTART",
+    "foundAt": ["git.exe on PATH", "%ProgramFiles%\\Git\\cmd\\git.exe"],
+    "source": "https://git-scm.com/downloads/win"
+  },
+  "vsCode": {
+    "name": "Visual Studio Code",
+    "required": false,
+    "install": true,
+    "why": "Installed in case the person wants to code in VS Code (Ryan, 2026-12-12). AmitCoder does not need it.",
+    "downloadUrl": "https://code.visualstudio.com/sha/download?build=stable&os=win32-x64-user",
+    "userInstaller": true,
+    "needsAdmin": false,
+    "silentSwitches": "/VERYSILENT /NORESTART /MERGETASKS=!runcode",
+    "verify": "Authenticode signature must be valid and signed by Microsoft Corporation",
+    "foundAt": ["%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\bin\\code.cmd", "code on PATH"],
+    "claudeExtensionId": "anthropic.claude-code",
+    "extensionNote": "Claude Code's own VS Code extension (the same id Ryan's computer has)."
+  },
+  "sensorReader": {
+    "name": "Hardware sensor reader (Computer Health)",
+    "install": false,
+    "optional": true,
+    "offByDefault": "Ryan, 2026-12-12: not everyone wants it, and it is 72 MB per person from GitHub Pages (soft limit 100 GB a month). Added only on request: Add_Hardware_Sensors.cmd, or Computer Health > Hardware tab.",
+    "why": "Lets Computer Health read temperatures, fans and power. 72 MB, so it is not inside install-Amit.exe. Ryan, 2026-12-12: install it so everything runs out of the box.",
+    "manifestUrl": "https://ask-amit.github.io/Amit/ComputerHealth/amit_helper_manifest.json",
+    "manifestKey": "sensorReader",
+    "target": "%LOCALAPPDATA%\\AmitComputerHealth\\Watchers\\AmitSensorReader.exe",
+    "verify": "size and SHA-256 must match the manifest (the same check the Hardware tab's own installer makes)"
+  }
+}
