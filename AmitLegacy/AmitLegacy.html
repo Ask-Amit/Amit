@@ -306,6 +306,12 @@ header{
 .leg-star{cursor:pointer;font-size:18px;color:var(--dim);margin-left:auto;user-select:none}
 .leg-star.on{color:var(--gold2);text-shadow:0 0 10px rgba(var(--amit-accent-rgb,201,168,76),.8)}
 .leg-hit{background:rgba(var(--amit-accent-rgb,201,168,76),.25);border-radius:3px}
+.leg-player video{width:100%;max-height:420px;border-radius:10px;background:#000}
+#legPreview{width:min(260px,70vw);aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:10px auto 0;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.5);transform:scaleX(-1)}
+.leg-read{margin:12px 0 4px;padding:16px 20px;border-left:3px solid var(--gold);background:rgba(var(--amit-accent-rgb,201,168,76),.06);border-radius:0 10px 10px 0;line-height:1.75;font-size:17px;color:var(--text2);white-space:pre-wrap}
+.leg-read h4{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+.leg-read h4:first-child{margin-top:0}
+.leg-read small{text-transform:none;letter-spacing:0;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -315,7 +321,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.00</div>
+      <div class="page-version" id="pageVersion">v1.01</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -428,7 +434,7 @@ const legGetSitting=id=>legTx('sittings','readonly',s=>s.get(id));
 const legPutSitting=o=>legTx('sittings','readwrite',s=>s.put(o));
 const legChunks=sid=>legTx('chunks','readonly',s=>s.getAll(IDBKeyRange.bound([sid,0],[sid,Number.MAX_SAFE_INTEGER])));
 async function legAssemble(sid,mime){const c=await legChunks(sid);const b=c.map(x=>x.blob);return new Blob(b,{type:mime||(b[0]&&b[0].type)||'audio/webm'});}
-function legExt(m){m=m||'';return m.includes('mp4')?'.m4a':m.includes('ogg')?'.ogg':'.webm';}
+function legExt(m,v){m=m||'';return m.includes('mp4')?(v?'.mp4':'.m4a'):m.includes('ogg')?'.ogg':'.webm';}
 function legDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
 function legBase(s){return 'AmitLegacy_'+s.started.slice(0,10)+'_'+s.id;}
 function legText(s){const t=legTs().find(x=>x.key===s.tkey);let o=(t?t.title:'My story')+'\n'+new Date(s.started).toLocaleString()+(s.listener?'\nTold to: '+s.listener:'')+'\n\n';
@@ -441,15 +447,16 @@ async function legOrbTap(){const R=LEG.R;if(!R){await legStart();return;}if(R.on
 async function legStart(){
   const E=legEls();
   if(!navigator.mediaDevices||!window.MediaRecorder){legToast('This browser cannot record here. Try Chrome, Edge, Firefox or Safari on this device.');return;}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}
-  catch(e){legToast('I could not reach the microphone. Allow it in the address bar, then tap again.');return;}
+  const wantV=!!LEG.prefs.video;let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:wantV?{facingMode:'user'}:false});}
+  catch(e){legToast(wantV?'I could not reach the camera or microphone. Allow them in the address bar, then tap again, or turn video off.':'I could not reach the microphone. Allow it in the address bar, then tap again.');return;}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
-  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const mime=(wantV?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']).find(m=>MediaRecorder.isTypeSupported(m))||'';
   const sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});
-  const R={sid,stream,mr,mime:mr.mimeType||mime,seq:0,saved:0,on:true,paused:false,pausedAt:0,pausedTotal:0,t0:performance.now(),q:Promise.resolve(),
+  const R={video:wantV,sid,stream,mr,mime:mr.mimeType||mime,seq:0,saved:0,on:true,paused:false,pausedAt:0,pausedTotal:0,t0:performance.now(),q:Promise.resolve(),
     listener:(document.getElementById('legListener')||{}).value||'',segs:[{seq:0,topic_label:null,kind:'speech',start_ms:0,end_ms:null,text:''}]};
   LEG.R=R;
+  {const pv=document.getElementById('legPreview');if(wantV&&pv){pv.srcObject=stream;pv.style.display='block';pv.play().catch(()=>{});}}
   mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;const seq=R.seq++;R.q=R.q.then(()=>legTx('chunks','readwrite',s=>s.put({sid,seq,blob:e.data}))).then(()=>{R.saved++;},()=>legToast('I had trouble saving a piece. Check this device has free space.'));};
   try{const AC=window.AudioContext||window.webkitAudioContext;R.ac=new AC();R.an=R.ac.createAnalyser();R.an.fftSize=256;R.ac.createMediaStreamSource(stream).connect(R.an);R.buf=new Uint8Array(R.an.fftSize);}catch(e){}
   try{if(navigator.wakeLock)R.wl=await navigator.wakeLock.request('screen');}catch(e){}
@@ -483,9 +490,9 @@ async function legFinish(){
   await R.q;
   R.stream.getTracks().forEach(t=>t.stop());try{R.ac&&R.ac.close();}catch(e){}try{R.wl&&R.wl.release();}catch(e){}
   const t=legSel();
-  const s={id:R.sid,tkey:t.key,started:new Date(Date.now()-dur).toISOString(),dur,chunks:R.saved,mime:R.mime,listener:R.listener,
+  const s={video:R.video,id:R.sid,tkey:t.key,started:new Date(Date.now()-dur).toISOString(),dur,chunks:R.saved,mime:R.mime,listener:R.listener,
     segs:R.segs.map((g,i)=>({...g,seq:i})),star:false,dbId:null};
-  await legPutSitting(s);LEG.R=null;
+  await legPutSitting(s);LEG.R=null;{const pv=document.getElementById('legPreview');if(pv){pv.srcObject=null;pv.style.display='none';}}
   const E=legEls();E.live.style.display='none';E.setup.style.display='flex';E.words.style.display='none';E.label.innerHTML='Tap to begin<small>or tell more</small>';
   E.done.style.display='block';
   E.done.innerHTML='<h3>Kept safe.</h3><p>'+legFmt(dur)+' added to <b>'+legEsc(t.title)+'</b>, saved in '+R.saved+' pieces on this device.<br><span id="legSyncNote"></span></p>'
@@ -559,6 +566,7 @@ function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)retur
   s.innerHTML='<div class="leg-field"><label>Which book is this for?</label><select id="legBookSel" onchange="legPickBook(this.value)">'+legTs().map(t=>'<option value="'+t.key+'"'+(t.key===cur.key?' selected':'')+'>'+legEsc(t.title)+'</option>').join('')+'<option value="__new">+ A new book…</option></select></div>'
   +'<div class="leg-field"><label>Who are you telling? (optional)</label><input id="legListener" placeholder="a name, or leave empty"></div>'
   +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak. Off keeps everything on this device. On uses your browser\'s speech service, which may send your voice to its maker.</span></label>'
+  +'<label class="leg-switch"><input type="checkbox" id="legVideoTog" '+(LEG.prefs.video?'checked':'')+' onchange="LEG.prefs.video=this.checked;legSavePrefs()"><span>Record video too. The video stays on this device, like the audio. Off is just your voice.</span></label>'
   +'<button class="leg-btn" onclick="legPromptBtn()">NEED A WAY IN?</button>';}
 
 async function legOpenBook(key){LEG.openBook=key||null;await legRefreshLibrary();const b=document.getElementById('leg-body-2');if(b)b.scrollTop=0;}
@@ -570,9 +578,9 @@ function legSitHtml(s,idx,total){
     +(g.text?'<small>'+legHit(g.text.length>220?g.text.slice(0,220)+'…':g.text)+'</small>':'')+'</span><span class="ed" title="Rename this part" onclick="event.stopPropagation();legRenameSeg(\''+s.id+'\','+i+')">✎</span></div>').join('');
   const d=new Date(s.started);
   return '<div class="leg-sit"><div style="display:flex;align-items:center"><div class="when">Chapter '+(total-idx)+' · '+d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div><span class="leg-star'+(s.star?' on':'')+'" title="Keep close to my heart" onclick="legStar(\''+s.id+'\')">'+(s.star?'★':'☆')+'</span></div>'
-   +'<div class="meta">'+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+'</div>'
-   +segs+'<div class="leg-player" id="pl-'+s.id+'"></div>'
-   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">▶ LISTEN</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">AUDIO ⇩</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button><button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
+   +'<div class="meta">'+(s.video?'video · ':'')+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+'</div>'
+   +segs+'<div class="leg-player" id="pl-'+s.id+'"></div><div class="leg-read" id="rd-'+s.id+'" style="display:none"></div>'
+   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button><button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
 }
 async function legRefreshLibrary(){
   const el=document.getElementById('leg-body-2');if(!el)return;
@@ -602,15 +610,17 @@ async function legRefreshLibrary(){
 async function legStar(id){const s=await legGetSitting(id);s.star=!s.star;await legPutSitting(s);legRefreshLibrary();}
 async function legRenameSeg(id,i){const s=await legGetSitting(id),g=s.segs[i];const n=prompt('Name this part:',g.topic_label||'');if(n==null)return;g.topic_label=n.trim()||null;await legPutSitting(s);
   if(db&&currentUser&&g.dbId){try{await db.from('leg_segments').update({topic_label:g.topic_label}).eq('id',g.dbId);}catch(e){}}legRefreshLibrary();}
-async function legEnsureAudio(id){const host=document.getElementById('pl-'+id);if(!host)return null;let a=host.querySelector('audio');if(a)return a;const s=await legGetSitting(id);const blob=await legAssemble(id,s.mime);
+async function legEnsureAudio(id){const host=document.getElementById('pl-'+id);if(!host)return null;let a=host.querySelector('audio,video');if(a)return a;const s=await legGetSitting(id);const blob=await legAssemble(id,s.mime);
   if(!blob.size){host.textContent='The audio for this one is not on this device.';return null;}
-  a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=URL.createObjectURL(blob);
+  a=document.createElement(s.video?'video':'audio');a.controls=true;a.playsInline=true;a.preload='metadata';a.src=URL.createObjectURL(blob);
   a.onloadedmetadata=()=>{if(a.duration===Infinity){a.currentTime=1e101;a.ontimeupdate=()=>{a.ontimeupdate=null;a.currentTime=0;};}};host.appendChild(a);return a;}
-async function legSeek(id,ms){document.querySelectorAll('.leg-player audio').forEach(x=>{if(x.parentNode.id!=='pl-'+id)x.pause();});const a=await legEnsureAudio(id);if(!a)return;try{a.currentTime=ms/1000;}catch(e){}try{await a.play();}catch(e){}}
-async function legDlAudio(id){const s=await legGetSitting(id);legDownload(await legAssemble(id,s.mime),legBase(s)+legExt(s.mime));}
+async function legSeek(id,ms){document.querySelectorAll('.leg-player audio,.leg-player video').forEach(x=>{if(x.parentNode.id!=='pl-'+id)x.pause();});const a=await legEnsureAudio(id);if(!a)return;try{a.currentTime=ms/1000;}catch(e){}try{await a.play();}catch(e){}}
+async function legRead(id){const el=document.getElementById('rd-'+id);if(!el)return;if(el.style.display==='block'){el.style.display='none';return;}const s=await legGetSitting(id);
+  el.innerHTML=s.segs.map((g,i)=>'<h4>'+legEsc(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' <small>('+g.kind+', kept as recorded)</small>':'')+'</h4><p>'+(g.text?legHit(g.text):'<i>No words were written for this part. Listen to the recording, or turn on "Write the words as I speak" next time.</i>')+'</p>').join('');el.style.display='block';}
+async function legDlAudio(id){const s=await legGetSitting(id);legDownload(await legAssemble(id,s.mime),legBase(s)+legExt(s.mime,s.video));}
 async function legDlText(id){const s=await legGetSitting(id);legDownload(new Blob([legText(s)],{type:'text/plain'}),legBase(s)+'.txt');}
 async function legDlAllText(){const all=(await legAllSittings()).sort((a,b)=>a.started.localeCompare(b.started));if(!all.length){legToast('There is nothing to download yet.');return;}legDownload(new Blob([all.map(legText).join('\n────────────────────\n\n')],{type:'text/plain'}),'AmitLegacy_all_my_words.txt');}
-async function legSecond(id){const s=await legGetSitting(id),blob=await legAssemble(id,s.mime),base=legBase(s),ext=legExt(s.mime);
+async function legSecond(id){const s=await legGetSitting(id),blob=await legAssemble(id,s.mime),base=legBase(s),ext=legExt(s.mime,s.video);
   if(!window.showDirectoryPicker){legDownload(blob,base+ext);legDownload(new Blob([legText(s)],{type:'text/plain'}),base+'.txt');legToast('Saved to your downloads. This browser cannot check a copy, so it is not marked verified.');return;}
   try{const dir=await showDirectoryPicker({mode:'readwrite'});const fh=await dir.getFileHandle(base+ext,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();
     const back=await(await dir.getFileHandle(base+ext)).getFile();if(back.size!==blob.size)throw new Error('size');
@@ -629,7 +639,7 @@ function legMount(){
   const hi=legHello();
   document.getElementById('leg-body-1').innerHTML='<div class="leg-begin"><div class="leg-hello">'+legEsc(hi.h)+'</div><div class="leg-line">'+legEsc(hi.l)+'</div>'
    +'<div class="leg-stage" onclick="legOrbTap()"><canvas id="legOrb" width="640" height="640"></canvas><div class="leg-orb-label" id="legOrbLabel">Tap to begin<small>just you and the recording</small></div></div>'
-   +'<div class="leg-time" id="legTime"></div><div class="leg-saved" id="legSaved"></div>'
+   +'<video id="legPreview" muted playsinline style="display:none"></video><div class="leg-time" id="legTime"></div><div class="leg-saved" id="legSaved"></div>'
    +'<div class="leg-prompt" id="legPrompt" style="display:none"></div>'
    +'<div class="leg-words" id="legWords"></div>'
    +'<div class="leg-live" id="legLive"><div class="row"><div class="leg-field"><label>Name this part (optional)</label><input id="legTopic" oninput="legTopicInput(this.value)" placeholder="what this part is about"></div>'
@@ -640,7 +650,7 @@ function legMount(){
    +'<h3>Where your voice lives</h3><p>Your recording is saved on this device first, in small pieces as you speak, so a closed page or a lost connection does not lose it. If the page is closed mid-recording, the next visit finds it and puts it in your books.</p>'
    +'<h3>Your account</h3><p>When you are signed in, each chapter\'s outline and words are saved to your account. The audio is not uploaded. A copy on this device alone is not a backup: use <i>Save a second copy</i> on a chapter to put it in a folder you choose, and I will check that it can be opened.</p>'
    +'<h3>Nothing is shared</h3><p>Today nothing leaves your control. Sharing a book with the people you choose, and telling a story together with a husband, wife or friend, is the next thing to be built. Every chapter already starts as <i>only me</i>.</p>'
-   +'<h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
+   +'<h3>Video</h3><p>If you turn on <i>Record video too</i>, the video is kept on this device exactly like the audio. It is never uploaded. Keeping video online, so it survives losing the device, is intended as an optional paid step later; it is not built.</p><h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
    +'<h3>It is always yours to take</h3><p>Every chapter has <i>Audio</i> and <i>Words</i> buttons, so you hold plain files that need no Amit, no account and no internet.</p>'
    +'<div class="leg-acts"><button class="leg-btn primary" onclick="legDlAllText()">DOWNLOAD ALL MY WORDS</button></div><p id="legStore" style="margin-top:22px;color:var(--muted);font-size:14px"></p></div>';
   legBuildSetup();legNextPrompt(false);legRecover().then(()=>legRefreshLibrary());
