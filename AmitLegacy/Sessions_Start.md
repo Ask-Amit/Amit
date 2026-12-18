@@ -39,3 +39,10 @@ None yet.
 - My Books has "＋ NEW BOOK" (creates the book, selects it and opens Tell so chapters are added there). Each book has "DELETE THIS BOOK" (type the title to confirm; removes chapters, any online audio, and the book; refuses if someone else has chapters in it or the person is signed out for a synced book).
 - Migration `Database\migration_2026-12-18_004_amitlegacy_delete_book.sql` (`leg_delete_book`, creator only) must be RUN before deleting a synced book works; local-only books delete without it.
 - Smoke test: 25 checks pass.
+
+## 2026-12-18 (night) — v1.08: Amit listens automatically
+- When a recording finishes and the person is signed in, Amit reads the words by himself (no button; switch on by default, off = keep words from Amit), every time, including after each answer, until the person presses "I'M FINISHED WITH THIS TESTIMONY" ("that's enough for today" just pauses).
+- Amit is briefed as a best friend moved by the story: replies start with the speaker's first name, are SPOKEN aloud (encouragement, then a LIGHT: the character of God/Yeshua shown, tied to Scripture only when sure, a spiritual gift named if one is at work, then ONE question from the story). Reply format ENCOURAGE / LIGHT / QUESTION / NUGGET / GOD / PEOPLE; a plain reply still works.
+- Kept on the device with the chapter (not synced to the account yet): "What stood out", tags for how God appears (no grades or rankings, "a miracle" only when the words describe one), the people learned (per book), and Amit's responses, which appear as "Amit responded:" in the chapter, Read view, print and words download.
+- Each ask carries the conversation so far (last 4 chapters: what they said, Amit's response, Amit's question) so Amit continues as the same Amit. The answering program itself starts fresh each time (`--no-session-persistence`).
+- OPEN: reading the whole Living Testimony once per person per day needs the answering program changed to keep a session per person per day (about 70k extra tokens the first time); Ryan has not chosen that or the short Essentials page. Real replies from Amit, spoken output on iPhone Safari, and the exact reply format are untested.

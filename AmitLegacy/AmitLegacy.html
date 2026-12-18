@@ -242,6 +242,8 @@ header{
 .leg-switch{display:flex;align-items:flex-start;gap:10px;text-align:left;max-width:330px;font-size:13px;color:var(--muted);line-height:1.4}
 .leg-switch input{margin-top:3px;accent-color:var(--gold)}
 .leg-prompt{margin-top:14px;max-width:520px;min-height:20px;font-size:19px;line-height:1.5;color:var(--text2);font-style:italic}
+.leg-qenc{font-size:19px;line-height:1.55;color:var(--gold2);margin:0 auto 14px;max-width:620px;text-align:center}
+.leg-themes{margin:6px 0 4px;display:flex;flex-wrap:wrap;gap:6px}.leg-theme{font-size:12px;letter-spacing:.08em;color:var(--gold);border:1px solid rgba(201,168,76,.35);border-radius:999px;padding:3px 10px}
 .leg-words{margin:16px auto 0;max-width:620px;font-size:21px;line-height:1.6;color:var(--text2);min-height:24px;opacity:.95;display:none}
 .leg-words i{color:var(--dim);font-style:normal}
 .leg-done{margin-top:22px;display:none;max-width:560px;padding:22px 26px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.4);border-radius:14px;background:rgba(var(--amit-accent-rgb,201,168,76),.07);animation:pfade .4s ease}
@@ -333,7 +335,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.07</div>
+      <div class="page-version" id="pageVersion">v1.08</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -428,7 +430,8 @@ const LEG_PROMPTS={
   ]
 };
 const LEG={prefs:JSON.parse(localStorage.getItem('leg_prefs')||'{}'),R:null,level:0,ripples:[],rgb:'201,168,76',rgbT:0,openBook:null,q:''};
-if(LEG.prefs.words===undefined)LEG.prefs.words=true; // words are written automatically; the person can turn it off
+if(LEG.prefs.words===undefined)LEG.prefs.words=true;
+if(LEG.prefs.interview===undefined)LEG.prefs.interview=true; // Amit listens automatically when signed in; the person can turn it off // words are written automatically; the person can turn it off
 
 function legEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function legToast(m){let t=document.getElementById('legToast');if(!t){t=document.createElement('div');t.id='legToast';t.className='leg-toast';document.body.appendChild(t);}t.textContent=m;t.classList.add('show');clearTimeout(LEG._tt);LEG._tt=setTimeout(()=>t.classList.remove('show'),4500);}
@@ -451,8 +454,10 @@ async function legAssemble(sid,mime){const c=await legChunks(sid);const b=c.map(
 function legExt(m,v){m=m||'';return m.includes('mp4')?(v?'.mp4':'.m4a'):m.includes('ogg')?'.ogg':'.webm';}
 function legDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
 function legBase(s){return 'AmitLegacy_'+s.started.slice(0,10)+'_'+s.id;}
+function legSaysText(s){return (s.amitSays||[]).map(x=>'Amit responded: '+[x.enc,x.light].filter(Boolean).join(' ')+(x.nugget?'\nWhat stood out: '+x.nugget:'')+'\n\n').join('');}
+function legSaysHtml(s,cls){return (s.amitSays||[]).map(x=>'<'+(cls==='p'?'p class="q"':'div class="leg-q" style="border-left-color:var(--gold)"')+'>Amit responded: '+legEsc([x.enc,x.light].filter(Boolean).join(' '))+(x.nugget?'<br><i>What stood out: '+legEsc(x.nugget)+'</i>':'')+'</'+(cls==='p'?'p':'div')+'>').join('');}
 function legText(s){const t=legTs().find(x=>x.key===s.tkey);let o=(t?t.title:'My story')+'\n'+new Date(s.started).toLocaleString()+(s.listener?'\nTold to: '+s.listener:'')+'\n\n';
-  if(s.answersQ)o+='Amit asked: "'+s.answersQ.text+'"\n\n';s.segs.forEach((g,i)=>{o+='['+legFmt(g.start_ms)+'] '+(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' ('+g.kind+', kept as recorded)':'')+'\n'+(g.text||'(No words were written for this part. The recording has them.)')+'\n\n';});(s.qs||[]).filter(q=>q.status!=='answered').forEach(q=>{o+='Amit asked: "'+q.text+'" ('+(q.status==='skipped'?'left unsaid, by choice':'for another day')+')\n\n';});return o;}
+  if(s.answersQ)o+='Amit asked: "'+s.answersQ.text+'"\n\n';s.segs.forEach((g,i)=>{o+='['+legFmt(g.start_ms)+'] '+(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' ('+g.kind+', kept as recorded)':'')+'\n'+(g.text||'(No words were written for this part. The recording has them.)')+'\n\n';});(s.qs||[]).filter(q=>q.status!=='answered').forEach(q=>{o+='Amit asked: "'+q.text+'" ('+(q.status==='skipped'?'left unsaid, by choice':'for another day')+')\n\n';});o+=legSaysText(s);return o;}
 
 // ── recording ──
 function legEls(){const q=id=>document.getElementById(id);return{time:q('legTime'),saved:q('legSaved'),label:q('legOrbLabel'),setup:q('legSetup'),live:q('legLive'),words:q('legWords'),done:q('legDone'),prompt:q('legPrompt'),topic:q('legTopic'),kind:q('legKind'),pause:q('legPause')};}
@@ -510,7 +515,7 @@ async function legFinish(){
   E.done.style.display='block';
   E.done.innerHTML='<h3>Kept safe.</h3><p>'+legFmt(dur)+' added to <b>'+legEsc(t.title)+'</b>, saved in '+R.saved+' pieces on this device.<br><span id="legSyncNote"></span></p>'
     +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="openPage(2);legOpenBook(\''+t.key+'\')">OPEN THIS BOOK</button>'+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn" onclick="legClearDone()">TELL MORE</button></div>';
-  if(pq)legQSet(pq.parent,pq.qid,'answered',s.id);if(pq||LEG.prefs.interview)setTimeout(()=>legInterviewAsk(s.id),700);
+  if(pq)legQSet(pq.parent,pq.qid,'answered',s.id);if(pq||(LEG.prefs.interview!==false&&currentUser&&s.segs.some(g=>g.text)))setTimeout(()=>legInterviewAsk(s.id),700);
   legSyncAll().then(()=>{const n=document.getElementById('legSyncNote');if(n)n.textContent=currentUser?'Its outline and words are saved to your account too.':'Sign in (right rail) to keep its outline with your account. The audio stays on your device unless you press Keep audio online on a chapter.';});
 }
 function legClearDone(){const d=document.getElementById('legDone');if(d)d.style.display='none';legNextPrompt(true);}
@@ -570,7 +575,7 @@ function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)retur
   s.innerHTML='<div class="leg-field"><label>Which book is this for?</label><select id="legBookSel" onchange="legPickBook(this.value)">'+legTs().map(t=>'<option value="'+t.key+'"'+(t.key===cur.key?' selected':'')+'>'+legEsc(t.title)+'</option>').join('')+'<option value="__new">+ A new book…</option></select></div>'
   +'<div class="leg-field"><label>Who are you telling? (optional)</label><input id="legListener" placeholder="a name, or leave empty"></div>'
   +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak (on automatically). It uses your browser\'s speech service, which may send your voice to its maker. Turn it off to keep everything on this device, but then Amit cannot read it or search it.</span></label>'
-  +'<label class="leg-switch"><input type="checkbox" id="legIvTog" '+(LEG.prefs.interview?'checked':'')+' onchange="LEG.prefs.interview=this.checked;if(this.checked){LEG.prefs.words=true;const w=document.getElementById(\'legWordsTog\');if(w)w.checked=true;}legSavePrefs()"><span><b>Amit asks me questions afterwards.</b> When I finish, Amit reads my words and asks one gentle question aloud, then another if I want. This writes my words down, and posts the written words (not the recording) into my private Ask Amit chat. Needs sign-in.</span></label>'
+  +'<label class="leg-switch"><input type="checkbox" id="legIvTog" '+(LEG.prefs.interview?'checked':'')+' onchange="LEG.prefs.interview=this.checked;if(this.checked){LEG.prefs.words=true;const w=document.getElementById(\'legWordsTog\');if(w)w.checked=true;}legSavePrefs()"><span><b>Amit listens to my story and asks me more.</b> When I finish a recording and I am signed in, Amit reads my words, encourages me, notices how God was at work, and asks one question from my story, each time I add to it, until I say I am finished. Only the written words (not the recording) go into my private Ask Amit chat. Turn this off to keep my words from Amit.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legVideoTog" '+(LEG.prefs.video?'checked':'')+' onchange="LEG.prefs.video=this.checked;legSavePrefs()"><span>Record video too. The video stays on this device, like the audio. Off is just your voice.</span></label>'
   +'<label class="leg-btn" style="cursor:pointer">📷 START FROM A PHOTO OR OBJECT<input type="file" accept="image/*" capture="environment" hidden onchange="legAddAnchor(this)"></label><div id="legAnchors" style="width:100%"></div>'
   +'<button class="leg-btn" onclick="legPromptBtn()">NEED A WAY IN?</button>';legRenderAnchors();}
@@ -588,7 +593,7 @@ async function legEnsureAudio(id){const host=document.getElementById('pl-'+id);i
   a.onloadedmetadata=()=>{if(a.duration===Infinity){a.currentTime=1e101;a.ontimeupdate=()=>{a.ontimeupdate=null;a.currentTime=0;};}};host.appendChild(a);return a;}
 async function legSeek(id,ms){document.querySelectorAll('.leg-player audio,.leg-player video').forEach(x=>{if(x.parentNode.id!=='pl-'+id)x.pause();});const a=await legEnsureAudio(id);if(!a)return;try{a.currentTime=ms/1000;}catch(e){}try{await a.play();}catch(e){}}
 async function legRead(id){const el=document.getElementById('rd-'+id);if(!el)return;if(el.style.display==='block'){el.style.display='none';return;}const s=await legGetSitting(id);
-  el.innerHTML=s.segs.map((g,i)=>'<h4>'+legEsc(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' <small>('+g.kind+', kept as recorded)</small>':'')+'</h4><p>'+(g.text?legHit(g.text):'<i>No words were written for this part. Listen to the recording, or turn on "Write the words as I speak" next time.</i>')+'</p>').join('');el.style.display='block';}
+  el.innerHTML=s.segs.map((g,i)=>'<h4>'+legEsc(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' <small>('+g.kind+', kept as recorded)</small>':'')+'</h4><p>'+(g.text?legHit(g.text):'<i>No words were written for this part. Listen to the recording, or turn on "Write the words as I speak" next time.</i>')+'</p>').join('')+legSaysHtml(s,'d');el.style.display='block';}
 // ── THE INTERVIEW: after a recording, Amit reads the words and asks one gentle question, aloud, one at a time ──
 // Amit reads the written words through the person's own private Ask Amit chat (the existing path; nothing new is answering). The question comes back
 // into this page. No sign-in, no words, or no answer in time: a question from a fixed list is asked instead and is marked "from the list".
@@ -600,20 +605,56 @@ const LEG_FOLLOW={
 function legSpeak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices();const b=v.find(x=>/brian/i.test(x.name))||v.find(x=>/^en/i.test(x.lang));if(b)u.voice=b;u.rate=.93;speechSynthesis.speak(u);}catch(e){}}
 function legSpeakQ(qid){const t=(LEG._q||{})[qid];if(t)legSpeak(t);}
 function legCleanQ(b){b=String(b).replace(/[*_`#>]/g,'').trim();b=b.split(/\n\s*\n/)[0].trim();if(b.length>420){const i=b.slice(0,420).lastIndexOf('?');b=i>40?b.slice(0,i+1):b.slice(0,420);}return b.replace(/^["“]|["”]$/g,'');}
+const LEG_BRIEF='[AmitLegacy to Amit] You are my companion and my best friend, listening to my testimony. You are enthralled by my story and by what it did in my life. You are not a reviewer and not a checklist. Your reply will be SPOKEN ALOUD to me, so write it the way a warm friend talks: natural, short sentences, no lists, no markdown.\n'
+ +'Who is speaking: the person named below, unless my words introduce someone else as the one speaking (for example "this is my mother Carol, she is telling it"); then the speaker is that person, and you speak to them by that name. Every other name in my words is a person IN the story. Keep track of who is who. If a new person appears and I did not say who they are, ask me, naturally, who they are to me.\n'
+ +'1) Understand what happened: who, what, where, when, and how it touched the person telling it.\n'
+ +'2) Draw out the spiritual heart of it, what will build up the one telling it and anyone they may share it with. Notice how God was at work, in the events and in how it changed the person, only what the words really show. Never invent. If God was not mentioned, notice what the story shows and ask, gently and without pressing, where they saw Him.\n'
+ +'3) Reply in exactly this form and nothing else:\n'
+ +'ENCOURAGE: one or two warm, true sentences, starting with the speaker\'s first name, as a friend moved by what they just heard. Never rank this story against anyone else\'s, never flatter, never correct what they believe.\n'
+ +'LIGHT: what you see of God in it, as a friend who knows the Scriptures would say it. Name the character of God, or of Yeshua, that this story shows, and tie it to the Word: give the reference, and quote only if you are sure of the words and that the passage truly fits. If their story shows a spiritual gift at work (for example mercy, faith, encouragement, discernment, service), name it and tell them how they were part of what God did, then ask in your own words whether they saw it. You are not God and you do not speak for Him; you set what the Word says beside what they lived. Say only what their words and the Scripture really support. One to three sentences, spoken warmly.\n'
+ +'QUESTION: one question that comes from THEIR story: repeat a phrase they used exactly, then ask them to say more, especially how God was in that moment or how it changed them. One question only.\n'
+ +'NUGGET: one sentence, in your own words, of the spiritual heart of this part of the story.\n'
+ +'GOD: a few words, separated by commas, for how God appears in what was told (for example: answered prayer, protection, provision, healing, guidance, forgiveness, comfort, a miracle). Use "a miracle" only if the words describe one. Leave it empty if they do not show it.\n'
+ +'PEOPLE: the people in the story and who they are to the speaker, as name = who they are, separated by semicolons. Only what the words say. Leave it empty if there is nothing new.\n'
+ +'Never put words in their mouth or steer what they believe. If it was painful, make the QUESTION whether they want to go on. If anything worries you about their safety, say so kindly in ENCOURAGE and ask in QUESTION whether they are safe.\n';
+async function legHistory(s){
+  const all=(await legAllSittings()).filter(x=>x.tkey===s.tkey&&x.id!==s.id&&x.started<s.started).sort((a,b)=>a.started.localeCompare(b.started)).slice(-4);
+  const h=all.map(x=>{const w=x.segs.filter(g=>g.text).map(g=>g.text).join(' ').slice(0,1200);const says=(x.amitSays||[]).slice(-1)[0];const qq=(x.qs||[]).filter(q=>q.by==='amit').slice(-1)[0];
+    return 'They said: '+w+(says?'\nYou responded: '+[says.enc,says.light].filter(Boolean).join(' '):'')+(qq?'\nYou asked: '+qq.text:'');}).join('\n---\n');
+  return h.slice(-6000);
+}
+function legParseReply(txt){
+  txt=String(txt||'');const NEXT='ENCOURAGE|LIGHT|QUESTION|GOD|NUGGET|PEOPLE';const g=k=>{const m=txt.match(new RegExp('(?:^|\\n)\\s*'+k+':\\s*([\\s\\S]*?)(?=\\n\\s*(?:'+NEXT+'):|$)','i'));return m?m[1].trim():'';};
+  const enc=g('ENCOURAGE'),light=g('LIGHT'),q=g('QUESTION'),god=g('GOD'),nug=g('NUGGET'),ppl=g('PEOPLE');
+  const themes=god?god.split(/[,;]/).map(x=>x.trim().toLowerCase().replace(/^[-*\s"]+|[.\s"]+$/g,'')).filter(x=>x&&x.length<40&&!/^none|^nothing|^n\/a/.test(x)).slice(0,6):[];
+  const people={};if(ppl&&!/^none|^nothing|^n\/a/i.test(ppl))ppl.split(/;|\n/).forEach(x=>{const m=x.trim().match(/^([^=:(\-]{1,40})\s*(?:=|:|\(|-)\s*([^)]{1,80})\)?$/);if(m)people[m[1].trim()]=m[2].trim();});
+  if(!q)return{text:legCleanQ(txt),enc:'',light:'',themes:[],nugget:'',people:{}};
+  return{text:legCleanQ(q),light:light.replace(/^["“]|["”]$/g,'').trim(),enc:enc.replace(/^["“]|["”]$/g,'').trim(),themes,nugget:nug.replace(/^["“]|["”]$/g,'').trim(),people};
+}
+async function legMyName(){
+  if(LEG.myName)return LEG.myName;
+  try{const r=await db.from('users').select('display_name').eq('id',currentUser.id).single();const n=((r.data&&r.data.display_name)||'').trim().split(/\s+/)[0];if(n)LEG.myName=n;}catch(e){}
+  return LEG.myName||'my friend';
+}
 async function legAskAmitText(s,t,words){
+  if(LEG.asking)return null;LEG.asking=true;
+  try{
   const C=window.AmitChat;const r=await C.source.helpOpen(C.appName||'hub','AmitLegacy');const cid=r.id,db2=C.live.db,me=C.live.me;
+  const name=await legMyName();const hist=await legHistory(s);const cast=Object.keys(t.cast||{}).map(k=>k+' = '+t.cast[k]).join('; ');
+  let body=LEG_BRIEF+(LEG.gentle?'Be very gentle: keep ENCOURAGE to one short sentence.\n':'')+'\nThe person speaking (the account owner): '+name+'.\nMy testimony book: "'+t.title+'" ('+(t.kind==='faith'?'a faith testimony':'a life story')+').'
+   +(cast?'\nPeople you have learned about in this book so far: '+cast+'.':'')+(s.answersQ&&s.answersQ.text?'\nThis recording answers your last question: "'+s.answersQ.text+'"':'')
+   +(hist?'\nTHE CONVERSATION SO FAR. You are the same Amit, still here with them. Do not introduce yourself again or start over. Remember what they told you and what you said, and build on it:\n'+hist+'\n':'')+'\nThese are the NEW words from the recording just finished, as the browser wrote them, so a word may be wrong.\n------\n'+words;
+  for(let i=0;i<body.length;i+=3800)await C.source.send(cid,body.slice(i,i+3800));
   const pre=await db2.from('cha_messages').select('created_at').eq('conversation_id',cid).order('created_at',{ascending:false}).limit(1);
   const base=(pre.data&&pre.data[0]&&pre.data[0].created_at)||'1970-01-01T00:00:00Z';
-  const body='My testimony book "'+t.title+'" ('+(t.kind==='faith'?'a faith testimony':'a life story')+'). These are my own words from a recording, as my browser wrote them, so a word may be wrong:\n\n'+words;
-  for(let i=0;i<body.length;i+=3800)await C.source.send(cid,body.slice(i,i+3800));
-  const note=LEG.gentle?LEG_GENTLE_NOTE:'I just finished telling part of my testimony (words above). Be a gentle interviewer. Reply with ONLY one question, nothing else: repeat one phrase I used exactly, then ask me to say more of what I saw, felt or who was there'+(t.kind==='faith'?', and how God was present if I spoke of Him':'')+'. Never put words in my mouth or steer what I believe. If it was painful, ask whether I want to go on.';
-  await C.source.ask(cid,{app:C.appName||'hub',place:{type:'help-chat',id:cid,version:C.version,from:{page:'amitlegacy'}},note:note.slice(0,500)});
-  for(let i=0;i<45;i++){
+  await C.source.ask(cid,{app:C.appName||'hub',place:{type:'help-chat',id:cid,version:C.version,from:{page:'amitlegacy'}},note:'Follow the instructions at the top of my last message. Reply only in that form: ENCOURAGE:, LIGHT:, QUESTION:, NUGGET:, GOD:, PEOPLE:.'});
+  for(let i=0;i<55;i++){
     await new Promise(res=>setTimeout(res,3500));
-    const q=await db2.from('cha_messages').select('body').eq('conversation_id',cid).gt('created_at',base).neq('sender_id',me).order('created_at',{ascending:false}).limit(1);
-    if(q.data&&q.data[0]&&(q.data[0].body||'').trim())return{text:legCleanQ(q.data[0].body),by:'amit'};
+    const q=await db2.from('cha_messages').select('body').eq('conversation_id',cid).gt('created_at',base).neq('sender_id',me).order('created_at',{ascending:true}).limit(1);
+    if(q.data&&q.data[0]&&(q.data[0].body||'').trim()){const p=legParseReply(q.data[0].body);p.by='amit';return p;}
   }
   return null;
+  }finally{LEG.asking=false;}
 }
 async function legInterviewAsk(id){
   const box=document.getElementById('legQ');if(!box)return;box.style.display='block';
@@ -627,11 +668,15 @@ async function legInterviewAsk(id){
   else{try{q=await legAskAmitText(s,t,words);}catch(e){console.warn('AmitLegacy interview: '+(e.message||e));}if(!q)why='Amit did not answer in time, so here is a question from the list.';}
   if(!q){const a=LEG.gentle?LEG_GENTLE:LEG_FOLLOW[t.kind==='faith'?'faith':'life'];LEG._fi=((LEG._fi==null?-1:LEG._fi)+1)%a.length;q={text:a[LEG._fi],by:'list'};}
   const qo={id:'q'+Date.now().toString(36),text:q.text,by:q.by,at:new Date().toISOString(),status:'asked'};
+  if(q.themes&&q.themes.length)s.themes=[...new Set([...(s.themes||[]),...q.themes])];
+  if(q.nugget)s.nugget=q.nugget;
+  if(q.by==='amit'&&(q.enc||q.light||q.nugget))s.amitSays=(s.amitSays||[]).concat([{enc:q.enc||'',light:q.light||'',nugget:q.nugget||'',at:new Date().toISOString()}]);
+  if(q.people&&Object.keys(q.people).length){const ta=legTs(),tb=ta.find(x=>x.key===s.tkey);if(tb){tb.cast=Object.assign(tb.cast||{},q.people);legSaveTs(ta);}}
   s.qs=(s.qs||[]).concat([qo]);await legPutSitting(s);legSyncQ(id,qo.id);
   LEG._q=LEG._q||{};LEG._q[qo.id]=qo.text;
-  box.innerHTML='<div class="leg-qhead">Amit asks</div><div class="leg-qtext">“'+legEsc(qo.text)+'”</div>'+(why?'<div class="leg-qwhy">'+legEsc(why)+'</div>':'')
-   +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="legQAnswer(\''+id+'\',\''+qo.id+'\')">ANSWER BY SPEAKING</button><button class="leg-btn" onclick="legSpeakQ(\''+qo.id+'\')">🔊 HEAR IT AGAIN</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'not_yet\')">NOT YET</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'skipped\')">SKIP</button><button class="leg-btn" onclick="LEG.gentle=true;legToast(\'I will go gently.\')">GO GENTLY</button><button class="leg-btn quiet" onclick="legQEnough()">THAT\'S ENOUGH FOR TODAY</button></div>';
-  legSpeak(qo.text);
+  box.innerHTML=(q.enc?'<div class="leg-qenc">'+legEsc(q.enc)+'</div>':'')+(q.light?'<div class="leg-qenc" style="font-size:17px;color:var(--text2)">'+legEsc(q.light)+'</div>':'')+'<div class="leg-qhead">Amit asks</div><div class="leg-qtext">“'+legEsc(qo.text)+'”</div>'+(why?'<div class="leg-qwhy">'+legEsc(why)+'</div>':'')
+   +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="legQAnswer(\''+id+'\',\''+qo.id+'\')">ANSWER BY SPEAKING</button><button class="leg-btn" onclick="legSpeakQ(\''+qo.id+'\')">🔊 HEAR IT AGAIN</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'not_yet\')">NOT YET</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'skipped\')">SKIP</button><button class="leg-btn" onclick="LEG.gentle=true;legToast(\'I will go gently.\')">GO GENTLY</button><button class="leg-btn quiet" onclick="legQEnough()">THAT\'S ENOUGH FOR TODAY</button><button class="leg-btn" onclick="legFinishBook(\''+id+'\')">I\'M FINISHED WITH THIS TESTIMONY</button></div>';
+  legSpeak((q.enc?q.enc+' ':'')+(q.light?q.light+' ':'')+qo.text);
 }
 function legQAnswer(id,qid){speechSynthesis.cancel();LEG.pendingQ={parent:id,qid,text:(LEG._q||{})[qid]||'',by:'amit'};const b=document.getElementById('legQ');if(b)b.style.display='none';legStart();}
 async function legQSet(id,qid,status,answerSid){
@@ -640,6 +685,13 @@ async function legQSet(id,qid,status,answerSid){
   if(status==='answered')return;
   const box=document.getElementById('legQ');if(!box)return;
   box.innerHTML='<div class="leg-qhead">'+(status==='skipped'?'Left unsaid, by choice. That is yours to keep.':'Not yet. It will wait.')+'</div><div class="leg-acts" style="justify-content:center"><button class="leg-btn" onclick="legInterviewAsk(\''+id+'\')">ANOTHER QUESTION</button><button class="leg-btn quiet" onclick="legQEnough()">THAT\'S ENOUGH FOR TODAY</button></div>';
+}
+async function legFinishBook(id){
+  try{speechSynthesis.cancel();}catch(e){}
+  const s=await legGetSitting(id);const a=legTs(),t=a.find(x=>x.key===s.tkey);if(t){t.finishedAt=new Date().toISOString();legSaveTs(a);}
+  const all=(await legAllSittings()).filter(x=>x.tkey===s.tkey);const themes=[...new Set(all.flatMap(x=>x.themes||[]))];
+  const box=document.getElementById('legQ');if(box){box.style.display='block';box.innerHTML='<div class="leg-qenc">Thank you for telling it. This testimony is yours to come back to, add to, and keep.</div>'+(themes.length?'<div class="leg-themes" style="justify-content:center">'+themes.map(x=>'<span class="leg-theme">'+legEsc(x)+'</span>').join('')+'</div><div class="leg-qwhy">How God showed up in what you told, as I heard it.</div>':'');}
+  legToast('Your testimony is marked finished. You can still add to it any time.');
 }
 function legQEnough(){try{speechSynthesis.cancel();}catch(e){}const b=document.getElementById('legQ');if(b)b.innerHTML='<div class="leg-qhead">Thank you for telling it. Everything is kept safe.</div>';}
 async function legSyncQ(sid,qid){try{if(!db||!currentUser)return;const s=await legGetSitting(sid);const q=(s&&s.qs||[]).find(x=>x.id===qid);if(!q||!s.dbId||s.owner!==currentUser.id)return;
@@ -702,7 +754,7 @@ function legMount(){
    +'<h3>Where your voice lives</h3><p>Your recording is saved on this device first, in small pieces as you speak, so a closed page or a lost connection does not lose it. If the page is closed mid-recording, the next visit finds it and puts it in your books.</p>'
    +'<h3>Your account</h3><p>When you are signed in, each chapter\'s outline and words are saved to your account. Audio is uploaded only when you press <i>Keep audio online</i> on a chapter; then a private copy is kept in your own account, reachable only by you. Video is never uploaded. A copy on this device alone is not a backup: use <i>Save a second copy</i> on a chapter to put it in a folder you choose, and I will check that it can be opened.</p>'
    +'<h3>Sharing</h3><p>Every chapter starts as <i>only me</i>. You can invite a husband, wife or friend into a book so each of you tells your own side of the same story. They see nothing of yours until you set a chapter to <i>the people in this book</i>, and then they can read its words (the recording stays on your device). You can change a chapter back to <i>only me</i> at any time.</p>'
-   +'<h3>Video</h3><p>If you turn on <i>Record video too</i>, the video is kept on this device exactly like the audio. It is never uploaded. To give someone a video, download it from the chapter and send it yourself, for example by email. Keeping video online is intended as an optional paid step later; it is not built.</p><h3>Amit asking you more</h3><p>If you turn on <i>Amit asks me questions afterwards</i>, then when you finish a recording Amit reads your words and asks one gentle question aloud, as a good listener would. You can answer by speaking, say <i>not yet</i>, skip it, or stop. A skipped question is kept as <i>left unsaid, by choice</i>. Every question is saved with the chapter that answers it, so whoever listens later knows what was asked. To do this, the <b>written words</b> (never the recording) are posted into your own private Ask Amit chat. Without sign-in, or if Amit does not answer, a question from a fixed list is asked instead and is marked as such.</p><h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
+   +'<h3>Video</h3><p>If you turn on <i>Record video too</i>, the video is kept on this device exactly like the audio. It is never uploaded. To give someone a video, download it from the chapter and send it yourself, for example by email. Keeping video online is intended as an optional paid step later; it is not built.</p><h3>Amit asking you more</h3><p>When you are signed in, each time you finish a recording Amit reads your words, encourages you, notices how God was at work in your story, and asks one gentle question aloud, as a good listener would. You can turn this off in the setup switch. You can answer by speaking, say <i>not yet</i>, skip it, or stop. A skipped question is kept as <i>left unsaid, by choice</i>. Every question is saved with the chapter that answers it, so whoever listens later knows what was asked. To do this, the <b>written words</b> (never the recording) are posted into your own private Ask Amit chat. Without sign-in, or if Amit does not answer, a question from a fixed list is asked instead and is marked as such.</p><h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
    +'<h3>It is always yours to take</h3><p>Every chapter has <i>Audio</i> and <i>Words</i> buttons, so you hold plain files that need no Amit, no account and no internet.</p>'
    +'<h3>Who may keep it</h3><p>You can name people you trust to keep your books. <b>Opening a book after you are gone is not built yet.</b> Until it is, anything marked <i>After I am gone</i> stays closed to everyone, and the names here only record your wish.</p><div id="legKeepers"></div><h3>What the people who run Amit can see</h3><p>Today, the outline and written words saved to your account are stored in Amit\'s database and are <b>not</b> locked so that only you can open them. The people who run that database could technically read them. Your recordings are not there: they are only on your device and in any second copy you make. A stronger lock for your words is possible, but it would stop Amit from reading them to ask you questions, so it is your choice to make later.</p><div class="leg-acts"><button class="leg-btn primary" onclick="legDlAllText()">DOWNLOAD ALL MY WORDS</button></div><p id="legStore" style="margin-top:22px;color:var(--muted);font-size:14px"></p></div>';
   legBuildSetup();legNextPrompt(false);legRecover().then(()=>{legRefreshLibrary();legDueCheck();});
@@ -750,9 +802,9 @@ function legSitHtml(s,idx,total){
   const opt=(v,l)=>'<option value="'+v+'"'+(st===v?' selected':'')+'>'+l+'</option>';
   return '<div class="leg-sit" id="sit-'+s.id+'"><div style="display:flex;align-items:center"><div class="when">Chapter '+(total-idx)+' · '+d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div><span class="leg-star'+(s.star?' on':'')+'" title="Keep close to my heart" onclick="legStar(\''+s.id+'\')">'+(s.star?'★':'☆')+'</span></div>'
    +'<div class="meta">'+(s.video?'video · ':'')+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+(s.online?' · <span class="leg-badge ok">audio kept online</span>':'')+'</div>'
-   +(s.anchors&&s.anchors.length?'<div class="leg-ancrow">'+s.anchors.map(a=>'<span class="leg-anc"><img src="'+a.url+'"><small>'+legEsc(a.label||'')+'</small></span>').join('')+'</div>':'')
+   +(s.nugget?'<div class="leg-q" style="border-left-color:var(--gold)">What stood out: '+legEsc(s.nugget)+'</div>':'')+(s.themes&&s.themes.length?'<div class="leg-themes">'+s.themes.map(x=>'<span class="leg-theme">'+legEsc(x)+'</span>').join('')+'</div>':'')+(s.anchors&&s.anchors.length?'<div class="leg-ancrow">'+s.anchors.map(a=>'<span class="leg-anc"><img src="'+a.url+'"><small>'+legEsc(a.label||'')+'</small></span>').join('')+'</div>':'')
    +(s.answersQ?'<div class="leg-q">Amit asked: “'+legEsc(s.answersQ.text)+'”'+(s.answersQ.by==='list'?' <small>(from the list)</small>':'')+'</div>':'')+segs
-   +(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<div class="leg-q">Amit asked: “'+legEsc(q.text)+'” <small>'+(q.status==='skipped'?'left unsaid, by choice':q.status==='not_yet'?'for another day':'not answered yet')+'</small></div>').join('')
+   +legSaysHtml(s,'d')+(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<div class="leg-q">Amit asked: “'+legEsc(q.text)+'” <small>'+(q.status==='skipped'?'left unsaid, by choice':q.status==='not_yet'?'for another day':'not answered yet')+'</small></div>').join('')
    +'<div class="leg-player" id="pl-'+s.id+'"></div><div class="leg-read" id="rd-'+s.id+'" style="display:none"></div>'
    +'<div class="leg-who"><label>Who may hear this: <select onchange="legSetState(\''+s.id+'\',this.value)">'+opt('only_me','Only me')+opt('shared','The people in this book')+opt('after_gone','After I am gone (kept closed for now)')+opt('destroy','Destroy it on a date I choose')+'</select></label>'+(st==='destroy'&&s.destroyOn?' <small>on '+legEsc(s.destroyOn)+'</small>':'')+'</div>'
    +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button>'+(!s.video&&currentUser?'<button class="leg-btn" onclick="legKeepOnline(\''+s.id+'\')">'+(s.online?'☁ AUDIO IS ONLINE':'☁ KEEP AUDIO ONLINE')+'</button>':'')+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
@@ -790,7 +842,7 @@ async function legPrintBook(key){
   const chs=all.map((s,i)=>'<section><h2>Chapter '+(i+1)+'</h2><p class="when">'+D(s)+(s.listener?' · told to '+legEsc(s.listener):'')+'</p>'+(s.anchors||[]).map(a=>'<figure><img src="'+a.url+'"><figcaption>'+legEsc(a.label||'')+'</figcaption></figure>').join('')
     +(s.answersQ?'<p class="q">Amit asked: “'+legEsc(s.answersQ.text)+'”</p>':'')
     +s.segs.map((g,j)=>'<h3>'+legEsc(g.topic_label||('Part '+(j+1)))+(g.speaker==='other'?' <small>('+legEsc(g.speaker_label||'someone else')+' speaking)</small>':'')+'</h3><p'+(g.kind!=='speech'?' class="kept"':'')+'>'+(g.text?legEsc(g.text):'<i>(this part is in the recording)</i>')+'</p>'+(g.notes||[]).map(n=>'<p class="note">Added later ('+n.kind+'): '+legEsc(n.text)+'</p>').join('')).join('')
-    +(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<p class="q">Amit asked: “'+legEsc(q.text)+'” <small>('+(q.status==='skipped'?'left unsaid, by choice':'for another day')+')</small></p>').join('')+'</section>').join('');
+    +legSaysHtml(s,'p')+(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<p class="q">Amit asked: “'+legEsc(q.text)+'” <small>('+(q.status==='skipped'?'left unsaid, by choice':'for another day')+')</small></p>').join('')+'</section>').join('');
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+legEsc(t.title)+'</title><style>body{font-family:Georgia,serif;max-width:680px;margin:40px auto;color:#111;line-height:1.7;font-size:16px}h1{font-size:40px;text-align:center;margin-top:120px}h2{margin-top:0}h3{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#555;margin:22px 0 4px}.sub{text-align:center;color:#666}.when{color:#666;margin-top:-8px}.q{font-style:italic;color:#444;border-left:3px solid #bbb;padding-left:12px}.note{color:#444;background:#f3f3f3;padding:6px 10px;font-size:14px}.kept{font-style:italic}section{page-break-before:always}.cover,.index{page-break-after:always}figure{margin:10px 0}img{max-width:100%;max-height:300px}small{color:#777}.foot{margin-top:60px;color:#888;font-size:13px;text-align:center}@media print{body{margin:0}}</style></head><body><div class="cover"><h1>'+legEsc(t.title)+'</h1><p class="sub">'+(t.kind==='faith'?'A faith testimony':'A life story')+' · '+all.length+(all.length===1?' chapter':' chapters')+'</p><p class="sub">'+D(all[0])+(all.length>1?' to '+D(all[all.length-1]):'')+'</p></div><div class="index"><h2>Contents</h2><ul>'+idx+'</ul><p class="foot">These are the words as a browser wrote them down while the person spoke, and may contain mistakes. The recordings are the testimony.</p></div>'+chs+'</body></html>');
   w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);}
 async function legExportBook(key){
