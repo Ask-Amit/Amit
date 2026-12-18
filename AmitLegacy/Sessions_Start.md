@@ -34,3 +34,8 @@ None yet.
 - Known: the security rule only lets the teller save a chapter (teller_id = signed-in user). Recording a parent under the child's login and handing it to the parent is NOT built; needs a "recorded by" column and a rule (design in the session).
 - Storage costs researched 2026-12-18 (Supabase pricing page): Pro $25/month includes 100 GB storage, overage $0.0213/GB; Free file cap 50 MB, Pro up to 500 GB. Which plan the project is on: not verified.
 - Carol Nord's login (users row b10f0604) display name set to "Carol Nord" on 2026-12-18.
+
+## 2026-12-18 (later still) — v1.07
+- My Books has "＋ NEW BOOK" (creates the book, selects it and opens Tell so chapters are added there). Each book has "DELETE THIS BOOK" (type the title to confirm; removes chapters, any online audio, and the book; refuses if someone else has chapters in it or the person is signed out for a synced book).
+- Migration `Database\migration_2026-12-18_004_amitlegacy_delete_book.sql` (`leg_delete_book`, creator only) must be RUN before deleting a synced book works; local-only books delete without it.
+- Smoke test: 25 checks pass.

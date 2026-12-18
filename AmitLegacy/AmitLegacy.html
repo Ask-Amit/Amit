@@ -333,7 +333,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.06</div>
+      <div class="page-version" id="pageVersion">v1.07</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -562,7 +562,7 @@ function legNewBook(){popupOpen('<div style="font-family:var(--amit-font-title,G
   +'<div class="leg-field" style="margin-bottom:18px"><label>What kind of book is it?</label><select id="legNbKind"><option value="life">A life story</option><option value="faith">A faith testimony</option></select></div>'
   +'<button class="leg-btn primary" onclick="legCreateBook()">CREATE BOOK</button>');}
 function legCreateBook(){const title=document.getElementById('legNbTitle').value.trim();if(!title){legToast('Give the book a name first.');return;}
-  const a=legTs(),key='t'+Date.now().toString(36);a.push({key,title,kind:document.getElementById('legNbKind').value});legSaveTs(a);localStorage.setItem('leg_sel',key);popupClose();legBuildSetup();legNextPrompt(false);legRefreshLibrary();legToast('"'+title+'" is on your shelf.');}
+  const a=legTs(),key='t'+Date.now().toString(36);a.push({key,title,kind:document.getElementById('legNbKind').value});legSaveTs(a);localStorage.setItem('leg_sel',key);popupClose();legBuildSetup();legNextPrompt(false);legRefreshLibrary();openPage(1);legToast('"'+title+'" is on your shelf and selected. Tap the orb to tell its first chapter.');}
 function legPickBook(v){if(v==='__new'){legBuildSetup();legNewBook();return;}localStorage.setItem('leg_sel',v);legNextPrompt(false);}
 async function legRenameBook(key){const a=legTs(),t=a.find(x=>x.key===key);const n=prompt('Rename this book:',t.title);if(!n||!n.trim())return;t.title=n.trim();legSaveTs(a);
   if(db&&currentUser&&t.dbId){try{await db.from('leg_testimonies').update({title:t.title}).eq('id',t.dbId);}catch(e){}}legBuildSetup();legRefreshLibrary();}
@@ -826,7 +826,7 @@ async function legRefreshLibrary(){
   if(LEG.openBook){
     const t=ts.find(x=>x.key===LEG.openBook);if(!t){LEG.openBook=null;return legRefreshLibrary();}
     const mine=all.filter(s=>s.tkey===t.key&&legMatch(s));
-    h+='<div class="leg-crumb"><a onclick="legOpenBook(null)">My Books</a> › '+legEsc(t.title)+'</div><div class="leg-ghead"><h2>'+legEsc(t.title)+'</h2><span class="kind">'+(t.kind==='faith'?'faith testimony':'life story')+'</span><button class="leg-btn quiet" onclick="legRenameBook(\''+t.key+'\')">✎ RENAME</button><button class="leg-btn primary" style="margin-left:auto" onclick="localStorage.setItem(\'leg_sel\',\''+t.key+'\');legBuildSetup();openPage(1)">ADD A CHAPTER</button></div>'
+    h+='<div class="leg-crumb"><a onclick="legOpenBook(null)">My Books</a> › '+legEsc(t.title)+'</div><div class="leg-ghead"><h2>'+legEsc(t.title)+'</h2><span class="kind">'+(t.kind==='faith'?'faith testimony':'life story')+'</span><button class="leg-btn quiet" onclick="legRenameBook(\''+t.key+'\')">✎ RENAME</button><button class="leg-btn danger" onclick="legDeleteBook(\''+t.key+'\')">DELETE THIS BOOK</button><button class="leg-btn primary" style="margin-left:auto" onclick="localStorage.setItem(\'leg_sel\',\''+t.key+'\');legBuildSetup();openPage(1)">ADD A CHAPTER</button></div>'
      +'<div class="leg-acts" style="margin:0 0 14px"><button class="leg-btn'+(LEG.view==='time'?' primary':'')+'" onclick="LEG.view=\'time\';legRefreshLibrary()">BY TIME</button><button class="leg-btn'+(LEG.view==='topic'?' primary':'')+'" onclick="LEG.view=\'topic\';legRefreshLibrary()">BY TOPIC</button><button class="leg-btn" onclick="legPrintBook(\''+t.key+'\')">🖨 PRINT THIS BOOK</button><button class="leg-btn" onclick="legExportBook(\''+t.key+'\')">SAVE THE WHOLE BOOK TO A FOLDER</button></div>'
      +'<div id="legPeople" class="leg-people"></div>'
      +'<input class="leg-input leg-search" placeholder="Search this book for a word or a person…" value="'+legEsc(LEG.q)+'" oninput="legSearch(this.value)">';
@@ -838,7 +838,7 @@ async function legRefreshLibrary(){
   if(stars.length)h+='<div class="leg-ghead"><h2>Close to my heart</h2></div><div class="leg-river" style="margin-bottom:30px">'+stars.map((s,i)=>legSitHtml(s,i,stars.length)).join('')+'</div>';
   if(LEG.q){const hits=all.filter(legMatch);h+='<div class="leg-ghead"><h2>Found</h2></div>'+(hits.length?'<div class="leg-river">'+hits.map((s,i)=>legSitHtml(s,i,hits.length)).join('')+'</div>':'<div class="leg-empty">Nothing matches that.</div>');}
   else{
-    h+='<div class="leg-ghead"><h2>My Books</h2></div><div class="leg-shelf">'+ts.map(t=>{const m=all.filter(s=>s.tkey===t.key),d=m.reduce((n,s)=>n+s.dur,0),last=m[0];
+    h+='<div class="leg-ghead"><h2>My Books</h2><button class="leg-btn primary" style="margin-left:auto" onclick="legNewBook()">＋ NEW BOOK</button></div><div class="leg-shelf">'+ts.map(t=>{const m=all.filter(s=>s.tkey===t.key),d=m.reduce((n,s)=>n+s.dur,0),last=m[0];
       return '<div class="leg-book" onclick="legOpenBook(\''+t.key+'\')"><div><div class="k">'+(t.kind==='faith'?'A faith testimony':'A life story')+(t.shared?' · shared':'')+'</div><h3>'+legEsc(t.title)+'</h3></div><div class="n">'+m.length+(m.length===1?' chapter':' chapters')+(m.length?' · '+legFmt(d):'')+'<br>'+(last?'last told '+new Date(last.started).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'not begun')+'</div></div>';}).join('')
       +'<div class="leg-book new" onclick="legNewBook()"><div>＋<br>A new book</div></div></div>';
   }
@@ -902,6 +902,26 @@ async function legLoadKeepers(){const d=document.getElementById('legKeepers');if
 async function legAddKeeper(){const n=prompt('Who do you trust to keep your books and decide, with others, when they may be opened? (their name)','');if(!n||!n.trim())return;
   const note=prompt('Anything you want them to know? (optional)','')||'';
   const r=await db.from('leg_keepers').insert({teller_id:currentUser.id,keeper_name:n.trim(),waiting_days:30,note:note.trim()||null});if(r.error){legToast(r.error.message);return;}legLoadKeepers();}
+async function legDeleteBook(key){
+  const t=legTs().find(x=>x.key===key);if(!t)return;
+  const mine=(await legAllSittings()).filter(x=>x.tkey===key);
+  const n=mine.length;
+  const typed=prompt('Delete the whole book "'+t.title+'"?\n\nThis removes its '+n+' chapter'+(n===1?'':'s')+', their recordings and words, from this device and from your account, including any audio kept online. It cannot be undone. A copy you saved somewhere else is not touched.\n\nTo confirm, type the book\'s title exactly:','');
+  if(typed===null)return;if(typed.trim()!==t.title.trim()){legToast('The title did not match, so nothing was deleted.');return;}
+  if(t.dbId){
+    if(!(db&&currentUser)){legToast('Sign in first, so the book is removed from your account too.');return;}
+    if(t.owner&&t.owner!==currentUser.id){legToast('This book belongs to someone else, so you cannot delete it. Ask them, or remove your own chapters one at a time.');return;}
+    const paths=mine.filter(x=>x.online).map(x=>x.online);
+    if(paths.length){try{await db.storage.from('amitlegacy-audio').remove(paths);}catch(e){}}
+    const r=await db.rpc('leg_delete_book',{p_testimony:t.dbId});
+    if(r.error){legToast('I could not delete the book: '+r.error.message);return;}
+    if(r.data==='others_have_chapters'){legToast('Someone else has chapters in this book, and they belong to them. Ask them to remove theirs first.');return;}
+    if(r.data==='not_creator'){legToast('Only the person who started this book can delete it.');return;}
+  }
+  for(const x of mine){await legTx('chunks','readwrite',st=>st.delete(IDBKeyRange.bound([x.id,0],[x.id,Number.MAX_SAFE_INTEGER])));await legTx('sittings','readwrite',st=>st.delete(x.id));}
+  const rest=legTs().filter(x=>x.key!==key);legSaveTs(rest);
+  if(localStorage.getItem('leg_sel')===key)localStorage.removeItem('leg_sel');
+  LEG.openBook=null;legToast('The book is deleted.');try{legBuildSetup();}catch(e){}legRefreshLibrary();}
 async function legDelKeeper(id){await db.from('leg_keepers').delete().eq('id',id);legLoadKeepers();}
 
 async function legSyncOne(s){
