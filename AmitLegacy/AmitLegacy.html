@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- AmitLegacy.html — built from Templates\template.html on 2026-12-18 (see AmitLegacy\CLAUDE.md). -->
+<title>AmitLegacy</title>
+<link rel="icon" type="image/x-icon" href="../amit_icon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../Amit_Ask_Live.js?v=6.21"></script>
+<script src="../amit_master.js?v=0.01"></script>
+<script src="../amit_appearance.js?v=1.06"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:var(--amit-bg,#09141f);
+  --card-head:var(--amit-surface,#0f2338);
+  --border:var(--amit-border,rgba(var(--amit-accent-rgb,201,168,76),0.55));
+  --gold:var(--amit-accent,#c9a84c);
+  --gold2:var(--amit-accent-bright,#e8c56a);
+  --text:var(--amit-text,#ffffff);
+  --text2:var(--amit-text-soft,#f0e8d0);
+  --muted:var(--amit-muted,rgba(var(--amit-text-rgb,240,232,208),0.78));
+  --dim:var(--amit-dim,rgba(var(--amit-text-rgb,240,232,208),0.42));
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);font-family:var(--amit-font-body,'Crimson Pro',Georgia,serif);font-weight:var(--amit-font-body-weight,400);color:var(--text);display:flex;flex-direction:column}
+
+body::before{
+  content:'';
+  position:fixed;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:60vmin;height:60vmin;
+  background:url('../amit_icon.ico') center/contain no-repeat;
+  opacity:var(--amit-watermark-opacity,.035);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 28px;
+  background:var(--card-head);
+  border-bottom:2px solid var(--border);
+  flex-shrink:0;
+  position:relative;
+}
+.page-title-wrap{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;
+}
+.page-title{
+  font-family:var(--amit-font-title,Georgia,serif);font-size:26px;font-weight:700;
+  letter-spacing:.3px;text-transform:none;color:var(--gold2);
+}
+.page-version{
+  font-family:var(--amit-font-mono,monospace);font-size:11px;letter-spacing:.05em;
+  color:rgba(var(--amit-accent-rgb,201,168,76),.55);margin-top:2px;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-logo-link{display:flex;align-items:center;gap:14px;cursor:pointer;text-decoration:none}
+.brand-sub{font-style:italic;color:rgba(var(--amit-text-rgb,240,232,208),.55);font-size:12px}
+.hdr-right{text-align:right}
+.greeting{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:16px;color:var(--amit-text,#fff);font-weight:var(--amit-font-heading-weight,600)}
+.datetime{font-size:12px;color:var(--muted);margin-top:2px}
+.help-btn{width:22px;height:22px;border-radius:50%;border:1px solid rgba(var(--amit-text-rgb,240,232,208),.3);color:rgba(var(--amit-text-rgb,240,232,208),.6);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:all .15s}
+.help-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ── HUB LAYOUT ── */
+.hub{display:flex;flex:1;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:max-content;flex-shrink:0;
+  background:var(--card-head);
+  border-right:2px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;padding:12px 10px;gap:0;
+}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(var(--amit-accent-rgb,201,168,76),.3);border-radius:2px}
+.sidebar{transition:width .18s ease}
+.sidebar.collapsed{width:64px}
+.sidebar.collapsed .page-nav{justify-content:flex-start;padding:4px}
+.sidebar.collapsed .page-info{display:none}
+.page-nav{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 4px;border-radius:9px;cursor:pointer;
+  border:1px solid transparent;
+  flex-shrink:0;
+  transition:all .18s;user-select:none;
+  position:relative;overflow:hidden;
+}
+.page-nav:hover{background:rgba(var(--amit-overlay-rgb,255,255,255),.07);border-color:rgba(var(--amit-accent-rgb,201,168,76),.3)}
+.page-nav.active{background:rgba(var(--amit-accent-rgb,201,168,76),.16);border-color:var(--gold);box-shadow:0 0 0 1px rgba(var(--amit-accent-rgb,201,168,76),.25)}
+.page-icon{width:32px;height:32px;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* Round plug-status badge for the Sign In/Out rail icon — green when
+   connected, red when not. Added 2026-08-07, ported from AmitBooks/
+   NEW.html as the new standard for this template's own Sign In/Out
+   treatment (Ryan's direct instruction — same config becomes the base for
+   every future project built from this file). Disconnected state pulses:
+   red fills the circle from a point at the center out to the full edge,
+   then collapses back to nothing, looping — a genuine warning cue, not a
+   color-shift-in-place effect. */
+.page-icon.plug-badge{border-radius:50%;transition:background .15s;position:relative;overflow:hidden}
+.page-icon.plug-badge.connected{background:var(--amit-ok,#2e7d46)}
+.page-icon.plug-badge.disconnected{background:var(--bg)}
+.page-icon.plug-badge.disconnected::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--amit-danger,#c73333);animation:plugBadgeFill 1.6s ease-in-out infinite;transform-origin:center}
+.plug-icon-glyph{position:relative;z-index:1}
+@keyframes plugBadgeFill{0%,100%{transform:scale(0)}50%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.page-icon.plug-badge.disconnected::before{animation:none;transform:scale(1)}}
+.page-info{flex:1;min-width:0}
+.page-name{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;color:var(--amit-text,#fff);letter-spacing:.04em;font-weight:var(--amit-font-heading-weight,600)}
+.page-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── MAIN AREA ── */
+.main-area{flex:1;overflow:hidden;position:relative;background:var(--bg)}
+.detail{
+  position:absolute;inset:0;overflow-y:auto;
+  display:none;flex-direction:column;
+  animation:pfade .18s ease;
+}
+.detail.active{display:flex}
+@keyframes pfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.detail::-webkit-scrollbar{width:5px}
+.detail::-webkit-scrollbar-thumb{background:rgba(var(--amit-accent-rgb,201,168,76),.3);border-radius:3px}
+
+/* ── DETAIL HEADER ── */
+.detail-head{
+  display:flex;align-items:center;gap:16px;
+  padding:14px 24px;
+  background:var(--card-head);
+  border-bottom:2px solid var(--border);
+  flex-shrink:0;
+}
+.detail-heading{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:var(--amit-font-heading-weight,700)}
+.detail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:rgba(var(--amit-text-rgb,240,232,208),.25);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+
+/* ── POPUP — canonical DESTINATION, not a layout type. Generic overlay
+   that can host any layout instance copied in from TemplateViews.html —
+   content-agnostic, same separation as a Page or a Tab slot not caring
+   what's mounted inside them. Built into this starter (not TemplateViews-
+   only) since it's global infrastructure, not a layout. ── */
+.popup-overlay{display:none;position:fixed;inset:0;background:var(--amit-overlay,rgba(0,0,0,.6));z-index:9998;align-items:center;justify-content:center}
+.popup-card{background:var(--card-head);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.5);border-radius:var(--amit-radius,12px);padding:26px 28px;max-width:640px;width:92%;max-height:82vh;overflow-y:auto;box-shadow:0 10px 50px rgba(0,0,0,.55);position:relative}
+.popup-close-btn{position:absolute;top:14px;right:16px;color:rgba(var(--amit-text-rgb,240,232,208),.5);cursor:pointer;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:10px;letter-spacing:.08em}
+.popup-close-btn:hover{color:var(--gold2)}
+
+/* ── RIGHT RAIL — global, present on every page, same on every project.
+   Double-click to expand/collapse (mirror of the left sidebar, inverted
+   default: starts collapsed). Ask Amit / Sign In-Sync / Demo Mode all
+   live here permanently — see Templates\CLAUDE.md for the full history
+   of why each piece looks the way it does. ── */
+.right-rail{
+  width:64px;flex-shrink:0;
+  background:var(--card-head);
+  border-left:2px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;padding:12px 10px;gap:0;
+  transition:width .18s ease;
+}
+.right-rail::-webkit-scrollbar{width:3px}
+.right-rail::-webkit-scrollbar-thumb{background:rgba(var(--amit-accent-rgb,201,168,76),.3);border-radius:2px}
+.right-rail.expanded{width:max-content}
+.right-rail .page-nav{padding:4px;flex-direction:row-reverse}
+.right-rail.expanded .page-nav{padding:6px 4px;justify-content:flex-start}
+.right-rail .page-info{display:none}
+.right-rail.expanded .page-info{display:block}
+/* RIGHT RAIL ON/OFF STATE — added 2026-08-22, Ryan's direct instruction.
+   The gold .page-nav.active look (shared with the left sidebar's "this is
+   the open page" state) was too subtle to tell an ON toggle (Sign In,
+   Demo Mode) apart from an OFF one at a glance. Right-rail items are
+   toggles, not navigation, so they get their own distinct green
+   on-state — overrides the gold .page-nav.active rule for this rail only.
+   PERMANENT — carry this into every project copied from this template. */
+.right-rail .page-nav.active{background:rgba(var(--amit-on-rgb,46,160,67),.20);border-color:rgba(var(--amit-on-rgb,46,160,67),.65);box-shadow:0 0 0 1px rgba(var(--amit-on-rgb,46,160,67),.4)}
+.right-rail .page-nav.active .page-icon{background:rgba(var(--amit-on-rgb,46,160,67),.35);border-radius:50%;box-shadow:0 0 0 2px rgba(var(--amit-on-rgb,46,160,67),.55)}
+.right-rail .page-nav.active .page-name{color:#6fe38f}
+
+/* ── PAGE HOVER TOOLTIP — JS-positioned (fixed), not pure CSS, because
+   .sidebar/.right-rail scroll (overflow-y:auto) — per the CSS spec, that
+   silently forces the other axis's overflow to 'auto' too, which would
+   clip a CSS-positioned tooltip trying to extend past the container's
+   edge. A single fixed element sidesteps that entirely. ── */
+.page-hover-tip{
+  position:fixed;z-index:9999;
+  background:var(--amit-tooltip-bg,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.45);
+  color:var(--gold2);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:10px;letter-spacing:.05em;
+  line-height:1.5;
+  padding:6px 10px;border-radius:6px;white-space:normal;word-wrap:break-word;max-width:260px;
+  opacity:0;pointer-events:none;
+  transition:opacity .12s;box-shadow:0 4px 16px rgba(0,0,0,.4);
+}
+.page-hover-tip.show{opacity:1}
+
+/* CANONICAL LAYOUT: TABBED VIEW — copied verbatim from TemplateViews.html,
+   added 2026-08-06 so Add Page can instantiate a real Tabbed View directly,
+   not hand a copy-instruction to an outside AI session. */
+.ch-tab-nav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;row-gap:0;margin:0 24px;padding:0;background:var(--bg);flex-shrink:0}
+.ch-tab-btn{padding:9px 22px;margin-top:10px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.25);background:rgba(var(--amit-overlay-rgb,255,255,255),.03);color:var(--muted);border-radius:var(--amit-tab-radius,10px) var(--amit-tab-radius,10px) 0 0;cursor:pointer;font-size:13px;font-family:inherit}
+.ch-tab-btn.active{padding:12px 26px;margin-top:-2px;margin-bottom:-3px;border-bottom:none;background:var(--card-head);color:var(--gold2);font-weight:600;font-size:14px;position:relative;z-index:2}
+.ch-tab-main{flex:1;min-height:0;overflow-y:auto;padding:28px 32px;margin:0 24px 24px;background:var(--card-head);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.25);border-radius:0 var(--amit-radius,12px) var(--amit-radius,12px) var(--amit-radius,12px)}
+.ch-tab-content{display:none}
+.ch-tab-content.active{display:block}
+
+/* ═══ AmitLegacy ═══ */
+.leg-body{flex:1;min-height:0;overflow-y:auto;position:relative}
+.leg-begin{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:26px 20px 60px;text-align:center;
+  background:
+   radial-gradient(1.5px 1.5px at 12% 18%,rgba(var(--amit-accent-rgb,201,168,76),.55),transparent),
+   radial-gradient(1px 1px at 82% 12%,rgba(255,255,255,.5),transparent),
+   radial-gradient(1.5px 1.5px at 70% 62%,rgba(var(--amit-accent-rgb,201,168,76),.4),transparent),
+   radial-gradient(1px 1px at 25% 76%,rgba(255,255,255,.35),transparent),
+   radial-gradient(1px 1px at 92% 84%,rgba(255,255,255,.4),transparent),
+   radial-gradient(1px 1px at 6% 52%,rgba(255,255,255,.3),transparent)}
+.leg-hello{font-family:var(--amit-font-title,Georgia,serif);font-size:28px;color:var(--gold2);margin-top:4px}
+.leg-line{font-style:italic;color:var(--muted);font-size:17px;margin-top:6px;max-width:560px;line-height:1.5}
+.leg-stage{position:relative;width:min(70vmin,420px);aspect-ratio:1;margin:14px auto 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.leg-stage canvas{width:100%;height:100%;display:block}
+.leg-orb-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  font-family:var(--amit-font-heading,'Cinzel',serif);letter-spacing:.14em;text-transform:uppercase;font-size:13px;color:#1a1204;pointer-events:none;text-shadow:0 1px 8px rgba(255,244,214,.6)}
+.leg-orb-label small{font-family:inherit;letter-spacing:.06em;font-size:10px;opacity:.7;margin-top:6px;text-transform:none}
+.leg-time{font-family:var(--amit-font-mono,monospace);font-size:26px;color:var(--gold2);letter-spacing:.08em;margin-top:2px;min-height:34px}
+.leg-saved{font-size:14px;color:var(--muted);min-height:20px}
+.leg-saved b{color:#6fe38f;font-weight:600}
+.leg-setup,.leg-live{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:center;margin-top:18px;max-width:760px}
+.leg-live{display:none;flex-direction:column;gap:12px;width:100%;max-width:560px}
+.leg-live .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;width:100%}
+.leg-field{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:12px;color:var(--muted)}
+.leg-field input,.leg-field select,.leg-input{background:var(--amit-input-bg,rgba(255,255,255,.07));border:1px solid var(--amit-input-border,rgba(var(--amit-accent-rgb,201,168,76),.3));
+  border-radius:var(--amit-input-radius,8px);padding:9px 12px;color:var(--amit-input-text,#fff);font:inherit;font-size:14px;outline:none;min-width:190px}
+.leg-field select option{color:#111}
+.leg-btn{background:var(--amit-btn-bg,rgba(var(--amit-accent-rgb,201,168,76),.12));border:1px solid var(--amit-btn-border,rgba(var(--amit-accent-rgb,201,168,76),.45));
+  color:var(--amit-btn-text,var(--gold2));padding:10px 18px;border-radius:var(--amit-btn-radius,8px);cursor:pointer;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.08em}
+.leg-btn:hover{background:rgba(var(--amit-accent-rgb,201,168,76),.25)}
+.leg-btn.primary{background:var(--gold);color:#1a1204;font-weight:700}
+.leg-btn.quiet{border-color:transparent;background:transparent;color:var(--muted)}
+.leg-btn.danger:hover{background:rgba(199,51,51,.25);color:#ffb4b4}
+.leg-switch{display:flex;align-items:flex-start;gap:10px;text-align:left;max-width:330px;font-size:13px;color:var(--muted);line-height:1.4}
+.leg-switch input{margin-top:3px;accent-color:var(--gold)}
+.leg-prompt{margin-top:14px;max-width:520px;min-height:20px;font-size:19px;line-height:1.5;color:var(--text2);font-style:italic}
+.leg-words{margin:16px auto 0;max-width:620px;font-size:21px;line-height:1.6;color:var(--text2);min-height:24px;opacity:.95;display:none}
+.leg-words i{color:var(--dim);font-style:normal}
+.leg-done{margin-top:22px;display:none;max-width:560px;padding:22px 26px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.4);border-radius:14px;background:rgba(var(--amit-accent-rgb,201,168,76),.07);animation:pfade .4s ease}
+.leg-done h3{font-family:var(--amit-font-title,Georgia,serif);color:var(--gold2);font-size:22px;margin-bottom:6px}
+.leg-done p{color:var(--muted);line-height:1.6;font-size:15px;margin-bottom:14px}
+.leg-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--amit-surface-raised,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.5);color:var(--text2);padding:11px 20px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:10000;max-width:86vw;text-align:center}
+.leg-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* library */
+.leg-lib{padding:26px 28px 70px;max-width:900px;margin:0 auto}
+.leg-stats{display:flex;gap:26px;flex-wrap:wrap;margin-bottom:26px;padding:18px 22px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.3);border-radius:14px;background:rgba(var(--amit-accent-rgb,201,168,76),.05)}
+.leg-stat b{display:block;font-family:var(--amit-font-title,Georgia,serif);font-size:30px;color:var(--gold2);font-weight:600}
+.leg-stat span{font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.leg-group{margin-bottom:34px}
+.leg-ghead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.leg-ghead h2{font-family:var(--amit-font-title,Georgia,serif);font-size:24px;color:var(--gold2);font-weight:600}
+.leg-ghead .kind{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.25);padding:2px 9px;border-radius:20px}
+.leg-river{position:relative;padding-left:34px}
+.leg-river::before{content:'';position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:linear-gradient(to bottom,rgba(var(--amit-accent-rgb,201,168,76),.7),rgba(var(--amit-accent-rgb,201,168,76),.08))}
+.leg-sit{position:relative;margin-bottom:16px;padding:16px 20px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.28);border-radius:12px;background:var(--card-head);animation:pfade .3s ease}
+.leg-sit::before{content:'';position:absolute;left:-30px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px 3px rgba(var(--amit-accent-rgb,201,168,76),.6)}
+.leg-sit .when{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;color:var(--gold2);letter-spacing:.05em}
+.leg-sit .meta{font-size:13px;color:var(--muted);margin:3px 0 10px}
+.leg-sit .meta em{color:var(--dim);font-style:normal}
+.leg-seg{display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:14px;color:var(--text2)}
+.leg-seg:hover{background:rgba(var(--amit-accent-rgb,201,168,76),.1)}
+.leg-seg .t{font-family:var(--amit-font-mono,monospace);font-size:11px;color:var(--gold);min-width:44px}
+.leg-seg .l{flex:1}
+.leg-seg .l small{display:block;color:var(--dim);font-size:12px;line-height:1.4;margin-top:2px}
+.leg-seg .ed{opacity:0;color:var(--dim)}
+.leg-seg:hover .ed{opacity:1}
+.leg-player{margin:10px 0 4px}
+.leg-player audio{width:100%;height:38px}
+.leg-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg-acts .leg-btn{padding:7px 12px;font-size:10px}
+.leg-badge{font-size:11px;letter-spacing:.04em;color:var(--dim)}
+.leg-badge.ok{color:#6fe38f}
+.leg-empty{padding:60px 20px;text-align:center;color:var(--muted);font-size:17px;line-height:1.7;font-style:italic}
+
+/* promise */
+.leg-promise{max-width:700px;margin:0 auto;padding:34px 26px 80px;line-height:1.75;font-size:17px;color:var(--text2)}
+.leg-promise h2{font-family:var(--amit-font-title,Georgia,serif);color:var(--gold2);font-size:26px;margin:0 0 14px}
+.leg-promise h3{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:30px 0 8px}
+.leg-promise .big{font-size:21px;font-style:italic;color:var(--gold2);border-left:3px solid var(--gold);padding:4px 0 4px 18px;margin:14px 0 24px}
+.leg-promise ul{margin:6px 0 6px 22px}
+.leg-promise li{margin-bottom:6px}
+
+/* shelf of books */
+.leg-search{width:100%;max-width:420px;margin:0 0 22px}
+.leg-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px;margin-bottom:30px}
+.leg-book{position:relative;aspect-ratio:3/4;border-radius:4px 12px 12px 4px;padding:22px 18px 18px 26px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(135deg,rgba(var(--amit-accent-rgb,201,168,76),.30),rgba(var(--amit-accent-rgb,201,168,76),.08) 60%,var(--card-head));
+  border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.55);box-shadow:6px 8px 22px rgba(0,0,0,.45),inset 10px 0 14px -8px rgba(0,0,0,.5);transition:transform .2s,box-shadow .2s}
+.leg-book:hover{transform:translateY(-5px) rotate(-.6deg);box-shadow:8px 14px 30px rgba(0,0,0,.55),inset 10px 0 14px -8px rgba(0,0,0,.5)}
+.leg-book::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:rgba(var(--amit-accent-rgb,201,168,76),.5)}
+.leg-book h3{font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);line-height:1.2;font-weight:600}
+.leg-book .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.leg-book .n{font-size:13px;color:var(--text2);line-height:1.5}
+.leg-book.new{align-items:center;justify-content:center;text-align:center;border-style:dashed;background:transparent;box-shadow:none;color:var(--muted);font-size:15px}
+.leg-crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.leg-crumb a{color:var(--gold2);cursor:pointer;text-decoration:underline}
+.leg-star{cursor:pointer;font-size:18px;color:var(--dim);margin-left:auto;user-select:none}
+.leg-star.on{color:var(--gold2);text-shadow:0 0 10px rgba(var(--amit-accent-rgb,201,168,76),.8)}
+.leg-hit{background:rgba(var(--amit-accent-rgb,201,168,76),.25);border-radius:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand brand-logo-link" href="../Hub/amit-hub.html" title="Back to the Amit Hub">
+    <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
+    <div>
+      <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
+      <div class="page-version" id="pageVersion">v1.00</div>
+    </div>
+  </a>
+  <div class="page-title-wrap">
+    <div class="page-title" id="pageContext">—</div>
+    <div class="page-version" id="pageContextSub">CONTEXT</div>
+  </div>
+  <!-- Sign In/Out + Sync lives in the right rail, below Ask Amit — see
+       _updateSyncUI() and the RIGHT RAIL build code in <script>. -->
+  <div class="hdr-right" style="display:flex;align-items:center;gap:14px">
+    <div style="text-align:right">
+      <div class="greeting" id="greeting">Good morning</div>
+      <div class="datetime" id="datetime"></div>
+    </div>
+  </div>
+</header>
+
+<div class="hub">
+
+  <!-- ── SIDEBAR — Introduction + blank placeholders, built in <script> ── -->
+  <nav class="sidebar" id="sidebarPages" ondblclick="toggleSidebar()"></nav>
+
+  <!-- ── MAIN CONTENT AREA — built in <script> ── -->
+  <div class="main-area" id="mainArea"></div>
+
+  <!-- ── RIGHT RAIL — global, same on every page, built in <script> ── -->
+  <nav class="right-rail" id="rightRail" ondblclick="toggleRail()"></nav>
+
+</div>
+
+<!-- Single global page-hover tooltip, JS-positioned — see initPageTooltips -->
+<div class="page-hover-tip" id="pageHoverTip"></div>
+
+<!-- Generic Popup destination — content filled in by whichever layout uses it -->
+<div id="canonicalPopup" class="popup-overlay"></div>
+
+<!-- SYNC / SIGN-IN MODAL -->
+<div id="syncModal" style="display:none;position:fixed;inset:0;background:var(--amit-overlay,rgba(0,0,0,.55));z-index:9999;align-items:center;justify-content:center">
+  <div class="sync-modal-card" style="background:var(--amit-surface-raised,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.45);border-radius:14px;padding:36px 40px;max-width:340px;width:90%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.5)">
+    <div style="color:rgba(var(--amit-accent-rgb,201,168,76),.9);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:16px;letter-spacing:.06em;margin-bottom:6px">Sync Across Devices</div>
+    <div style="color:rgba(var(--amit-text-rgb,240,232,208),.5);font-size:11px;line-height:1.7;margin-bottom:22px">Enter your email. A sign-in link will be sent.<br>No password needed.</div>
+    <input id="syncEmailInput" type="email" placeholder="your@email.com"
+      style="width:100%;background:var(--amit-input-bg,rgba(var(--amit-overlay-rgb,255,255,255),.07));border:1px solid var(--amit-input-border,rgba(var(--amit-accent-rgb,201,168,76),.3));border-radius:var(--amit-input-radius,7px);padding:11px 13px;color:var(--amit-input-text,#fff);font-size:13px;outline:none;margin-bottom:12px;font-family:inherit"
+      onkeydown="if(event.key==='Enter')submitSyncEmail()"/>
+    <button id="syncSubmitBtn" onclick="submitSyncEmail()"
+      style="width:100%;background:var(--amit-btn-bg,rgba(var(--amit-accent-rgb,201,168,76),.12));border:1px solid var(--amit-btn-border,rgba(var(--amit-accent-rgb,201,168,76),.45));color:var(--amit-btn-text,rgba(var(--amit-accent-rgb,201,168,76),.9));padding:11px;border-radius:var(--amit-btn-radius,7px);cursor:pointer;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.08em">
+      SEND SIGN-IN LINK →
+    </button>
+    <div onclick="closeSyncModal()" style="margin-top:16px;font-size:9px;color:rgba(var(--amit-text-rgb,240,232,208),.25);cursor:pointer;letter-spacing:.1em">CANCEL</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// AmitLegacy — your life and faith, told in your own voice, kept as books.
+// Audio is kept on THIS device first (IndexedDB). When signed in, the book's
+// outline and words are also saved to the leg_* tables. Nothing is shared.
+// ═══════════════════════════════════════════════════════════════
+const LEG_PAGES=[
+  {id:1,icon:'🎙️',name:'Tell',sub:'Speak your story'},
+  {id:2,icon:'📚',name:'My Books',sub:'Come back to them'},
+  {id:3,icon:'🕊️',name:'The Promise',sub:'What is yours stays yours'}
+];
+const LEG_LINES=[
+  'Your voice is the one thing no one else can leave behind.',
+  'Tell it the way you would tell someone you love.',
+  'There is no wrong place to begin. Begin anywhere.',
+  'Someone you will never meet may need to hear exactly this.',
+  'You do not have to say it well. You only have to say it.',
+  'What you remember is worth keeping, even the quiet parts.',
+  'Take your time. The recording waits for you.'
+];
+const LEG_PROMPTS={
+  life:[
+    'Where did you grow up? Walk me through the house, room by room.',
+    'A smell or a sound from when you were small.',
+    'What did an ordinary Tuesday look like when you were young?',
+    'Tell about someone who changed the direction of your life.',
+    'Something you learned the hard way.',
+    'A person you wish others remembered rightly.',
+    'A place that still feels like home, and why.',
+    'What do you want your children to know about where you came from?'
+  ],
+  faith:[
+    'Is there a moment you want to tell about, in your own words?',
+    'What was happening in your life around then?',
+    'Who was with you, or who did you tell first?',
+    'What changed afterwards, small or large?',
+    'Where were you the last time you were sure you were not alone?',
+    'What do you want your children to know about this?',
+    'Tell about a time you were afraid, and what happened.'
+  ]
+};
+const LEG={prefs:JSON.parse(localStorage.getItem('leg_prefs')||'{}'),R:null,level:0,ripples:[],rgb:'201,168,76',rgbT:0,openBook:null,q:''};
+
+function legEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function legToast(m){let t=document.getElementById('legToast');if(!t){t=document.createElement('div');t.id='legToast';t.className='leg-toast';document.body.appendChild(t);}t.textContent=m;t.classList.add('show');clearTimeout(LEG._tt);LEG._tt=setTimeout(()=>t.classList.remove('show'),4500);}
+function legFmt(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0');}
+function legSavePrefs(){localStorage.setItem('leg_prefs',JSON.stringify(LEG.prefs));if(db&&currentUser){try{db.from('leg_prefs').upsert({user_id:currentUser.id,show_words:!!LEG.prefs.words}).then(()=>{},()=>{});}catch(e){}}}
+
+// ── books (testimonies) kept in this browser, mirrored to leg_testimonies when signed in ──
+function legTs(){try{const a=JSON.parse(localStorage.getItem('leg_testimonies')||'[]');if(a.length)return a;}catch(e){}const d=[{key:'t1',title:'My story',kind:'life'}];localStorage.setItem('leg_testimonies',JSON.stringify(d));return d;}
+function legSaveTs(a){localStorage.setItem('leg_testimonies',JSON.stringify(a));}
+function legSel(){const a=legTs(),k=localStorage.getItem('leg_sel');return a.find(x=>x.key===k)||a[0];}
+
+// ── device storage ──
+function legDb(){return LEG._db||(LEG._db=new Promise((res,rej)=>{const r=indexedDB.open('amitlegacy',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('sittings',{keyPath:'id'});d.createObjectStore('chunks',{keyPath:['sid','seq']});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));}
+function legTx(store,mode,fn){return legDb().then(d=>new Promise((res,rej)=>{const t=d.transaction(store,mode);const out=fn(t.objectStore(store));t.oncomplete=()=>res(out&&'result' in out?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));}
+const legAllSittings=()=>legTx('sittings','readonly',s=>s.getAll());
+const legGetSitting=id=>legTx('sittings','readonly',s=>s.get(id));
+const legPutSitting=o=>legTx('sittings','readwrite',s=>s.put(o));
+const legChunks=sid=>legTx('chunks','readonly',s=>s.getAll(IDBKeyRange.bound([sid,0],[sid,Number.MAX_SAFE_INTEGER])));
+async function legAssemble(sid,mime){const c=await legChunks(sid);const b=c.map(x=>x.blob);return new Blob(b,{type:mime||(b[0]&&b[0].type)||'audio/webm'});}
+function legExt(m){m=m||'';return m.includes('mp4')?'.m4a':m.includes('ogg')?'.ogg':'.webm';}
+function legDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+function legBase(s){return 'AmitLegacy_'+s.started.slice(0,10)+'_'+s.id;}
+function legText(s){const t=legTs().find(x=>x.key===s.tkey);let o=(t?t.title:'My story')+'\n'+new Date(s.started).toLocaleString()+(s.listener?'\nTold to: '+s.listener:'')+'\n\n';
+  s.segs.forEach((g,i)=>{o+='['+legFmt(g.start_ms)+'] '+(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' ('+g.kind+', kept as recorded)':'')+'\n'+(g.text||'(No words were written for this part. The recording has them.)')+'\n\n';});return o;}
+
+// ── recording ──
+function legEls(){const q=id=>document.getElementById(id);return{time:q('legTime'),saved:q('legSaved'),label:q('legOrbLabel'),setup:q('legSetup'),live:q('legLive'),words:q('legWords'),done:q('legDone'),prompt:q('legPrompt'),topic:q('legTopic'),kind:q('legKind'),pause:q('legPause')};}
+function legElapsed(){const R=LEG.R;if(!R)return 0;return(R.paused?R.pausedAt:performance.now())-R.t0-R.pausedTotal;}
+async function legOrbTap(){const R=LEG.R;if(!R){await legStart();return;}if(R.on)legPause();}
+async function legStart(){
+  const E=legEls();
+  if(!navigator.mediaDevices||!window.MediaRecorder){legToast('This browser cannot record here. Try Chrome, Edge, Firefox or Safari on this device.');return;}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}
+  catch(e){legToast('I could not reach the microphone. Allow it in the address bar, then tap again.');return;}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  const R={sid,stream,mr,mime:mr.mimeType||mime,seq:0,saved:0,on:true,paused:false,pausedAt:0,pausedTotal:0,t0:performance.now(),q:Promise.resolve(),
+    listener:(document.getElementById('legListener')||{}).value||'',segs:[{seq:0,topic_label:null,kind:'speech',start_ms:0,end_ms:null,text:''}]};
+  LEG.R=R;
+  mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;const seq=R.seq++;R.q=R.q.then(()=>legTx('chunks','readwrite',s=>s.put({sid,seq,blob:e.data}))).then(()=>{R.saved++;},()=>legToast('I had trouble saving a piece. Check this device has free space.'));};
+  try{const AC=window.AudioContext||window.webkitAudioContext;R.ac=new AC();R.an=R.ac.createAnalyser();R.an.fftSize=256;R.ac.createMediaStreamSource(stream).connect(R.an);R.buf=new Uint8Array(R.an.fftSize);}catch(e){}
+  try{if(navigator.wakeLock)R.wl=await navigator.wakeLock.request('screen');}catch(e){}
+  mr.start(3000);legRecog();
+  E.setup.style.display='none';E.live.style.display='flex';E.done.style.display='none';E.prompt.style.display='none';
+  E.topic.value='';E.kind.value='speech';E.pause.textContent='PAUSE';
+  E.words.style.display=LEG.prefs.words?'block':'none';E.words.innerHTML='';
+  E.label.innerHTML='Listening<small>tap to pause</small>';
+}
+function legCur(){const R=LEG.R;return R.segs[R.segs.length-1];}
+function legRecog(){
+  const R=LEG.R,SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R||!SR||!LEG.prefs.words)return;
+  const r=new SR();r.continuous=true;r.interimResults=true;r.lang=navigator.language||'en-US';
+  r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){const g=legCur();g.text+=(g.text?' ':'')+t.trim();}else interim+=t;}legShowWords(interim);};
+  r.onend=()=>{if(LEG.R===R&&R.on&&!R.paused&&R.recog===r){try{r.start();}catch(e){}}};r.onerror=()=>{};
+  R.recog=r;try{r.start();}catch(e){}
+}
+function legShowWords(interim){const R=LEG.R;if(!R)return;const w=document.getElementById('legWords');const g=legCur();w.innerHTML=legEsc(g.text.slice(-260))+(interim?' <i>'+legEsc(interim)+'</i>':'');}
+function legPause(){const R=LEG.R;if(!R||!R.on)return;const E=legEls();
+  if(!R.paused){R.mr.pause();R.paused=true;R.pausedAt=performance.now();try{R.recog&&R.recog.stop();}catch(e){}E.pause.textContent='CONTINUE';E.label.innerHTML='Resting<small>tap to continue</small>';}
+  else{R.mr.resume();R.pausedTotal+=performance.now()-R.pausedAt;R.paused=false;legRecog();E.pause.textContent='PAUSE';E.label.innerHTML='Listening<small>tap to pause</small>';}}
+function legNewTopic(){const R=LEG.R;if(!R||!R.on)return;const E=legEls();const now=legElapsed(),g=legCur();g.end_ms=now;
+  R.segs.push({seq:R.segs.length,topic_label:null,kind:'speech',start_ms:now,end_ms:null,text:''});E.topic.value='';E.kind.value='speech';E.words.innerHTML='';legToast('A new part begins.');}
+function legTopicInput(v){if(LEG.R)legCur().topic_label=v.trim()||null;}
+function legKindInput(v){if(LEG.R)legCur().kind=v;}
+async function legFinish(){
+  const R=LEG.R;if(!R||!R.on)return;R.on=false;try{R.recog&&R.recog.stop();}catch(e){}
+  if(R.paused){R.pausedTotal+=performance.now()-R.pausedAt;R.paused=false;}
+  const dur=legElapsed();legCur().end_ms=dur;
+  await new Promise(res=>{R.mr.onstop=res;try{if(R.mr.state!=='inactive')R.mr.stop();else res();}catch(e){res();}});
+  await R.q;
+  R.stream.getTracks().forEach(t=>t.stop());try{R.ac&&R.ac.close();}catch(e){}try{R.wl&&R.wl.release();}catch(e){}
+  const t=legSel();
+  const s={id:R.sid,tkey:t.key,started:new Date(Date.now()-dur).toISOString(),dur,chunks:R.saved,mime:R.mime,listener:R.listener,
+    segs:R.segs.map((g,i)=>({...g,seq:i})),star:false,dbId:null};
+  await legPutSitting(s);LEG.R=null;
+  const E=legEls();E.live.style.display='none';E.setup.style.display='flex';E.words.style.display='none';E.label.innerHTML='Tap to begin<small>or tell more</small>';
+  E.done.style.display='block';
+  E.done.innerHTML='<h3>Kept safe.</h3><p>'+legFmt(dur)+' added to <b>'+legEsc(t.title)+'</b>, saved in '+R.saved+' pieces on this device.<br><span id="legSyncNote"></span></p>'
+    +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="openPage(2);legOpenBook(\''+t.key+'\')">OPEN THIS BOOK</button><button class="leg-btn" onclick="legClearDone()">TELL MORE</button></div>';
+  legSyncAll().then(()=>{const n=document.getElementById('legSyncNote');if(n)n.textContent=currentUser?'Its outline and words are saved to your account too.':'Sign in (right rail) to keep its outline with your account. The audio always stays on your device.';});
+}
+function legClearDone(){const d=document.getElementById('legDone');if(d)d.style.display='none';legNextPrompt(true);}
+window.addEventListener('beforeunload',e=>{if(LEG.R&&LEG.R.on){e.preventDefault();e.returnValue='';}});
+
+// ── prompts (no AI needed) ──
+function legNextPrompt(show){const k=legSel().kind==='faith'?'faith':'life',a=LEG_PROMPTS[k];LEG._pi=((LEG._pi==null?-1:LEG._pi)+1)%a.length;const p=document.getElementById('legPrompt');if(p){p.textContent=a[LEG._pi];p.style.display=show?'block':'none';}}
+function legPromptBtn(){const p=document.getElementById('legPrompt');if(p.style.display==='block'&&p.dataset.shown){legNextPrompt(true);}else{legNextPrompt(true);p.dataset.shown='1';}}
+
+// ── the orb ──
+function legDraw(t){
+  requestAnimationFrame(legDraw);
+  const c=document.getElementById('legOrb');if(!c||!c.offsetParent)return;
+  if(t-LEG.rgbT>1500){const v=getComputedStyle(document.documentElement).getPropertyValue('--amit-accent-rgb').trim();if(v)LEG.rgb=v;LEG.rgbT=t;}
+  const rgb=LEG.rgb,R=LEG.R,rec=!!(R&&R.on),paused=rec&&R.paused;
+  let target=0;if(rec&&!paused&&R.an){R.an.getByteTimeDomainData(R.buf);let s=0;for(let i=0;i<R.buf.length;i++){const v=(R.buf[i]-128)/128;s+=v*v;}target=Math.min(1,Math.sqrt(s/R.buf.length)*4);}
+  LEG.level+=(target-LEG.level)*.22;
+  const W=c.width,cx=W/2,g=c.getContext('2d');g.clearRect(0,0,W,W);
+  const base=116*(1+Math.sin(t/(rec?900:2300))*(rec?.03:.05))+LEG.level*70;
+  let gr=g.createRadialGradient(cx,cx,base*.2,cx,cx,base*2.7);gr.addColorStop(0,`rgba(${rgb},${paused?.1:.3})`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.fillRect(0,0,W,W);
+  if(rec&&!paused&&LEG.level>.14&&(!LEG._re||t-LEG._re>420)){LEG.ripples.push({r:base,a:.55});LEG._re=t;}
+  LEG.ripples=LEG.ripples.filter(r=>r.a>.025);
+  for(const r of LEG.ripples){r.r+=2.3;r.a*=.968;g.strokeStyle=`rgba(${rgb},${r.a})`;g.lineWidth=2;g.beginPath();g.arc(cx,cx,r.r,0,7);g.stroke();}
+  gr=g.createRadialGradient(cx-base*.3,cx-base*.35,base*.1,cx,cx,base);
+  gr.addColorStop(0,`rgba(255,244,214,${paused?.55:.97})`);gr.addColorStop(.55,`rgba(${rgb},${paused?.45:.88})`);gr.addColorStop(1,`rgba(${rgb},.14)`);
+  g.fillStyle=gr;g.beginPath();g.arc(cx,cx,base,0,7);g.fill();
+  const n=60,lit=rec?(R.saved>0&&R.saved%n===0?n:R.saved%n):0;
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*252,y=cx+Math.sin(a)*252,on=i<lit;
+    g.beginPath();g.fillStyle=`rgba(${rgb},${on?.95:.16})`;if(on){g.shadowColor=`rgba(${rgb},.9)`;g.shadowBlur=12;}g.arc(x,y,on?4.6:2.4,0,7);g.fill();g.shadowBlur=0;}
+}
+requestAnimationFrame(legDraw);
+setInterval(()=>{const R=LEG.R;if(!R)return;const E=legEls();if(!E.time)return;E.time.textContent=legFmt(legElapsed());
+  E.saved.innerHTML=R.saved?'<b>'+R.saved+'</b> '+(R.saved===1?'piece':'pieces')+' safely kept on this device'+(R.saved>=60?' · '+Math.floor(R.saved/60)+(R.saved>=120?' full rings':' full ring'):''):'listening…';},300);
+
+// ── sync to the account (outline + words only; audio stays on the device) ──
+async function legEnsureT(t){
+  if(t.dbId&&t.owner===currentUser.id)return t.dbId;
+  const {data,error}=await db.from('leg_testimonies').insert({created_by:currentUser.id,title:t.title,kind:t.kind}).select('id').single();
+  if(error)throw error;t.dbId=data.id;t.owner=currentUser.id;const a=legTs();const i=a.findIndex(x=>x.key===t.key);if(i>-1){a[i]=t;legSaveTs(a);}return data.id;
+}
+async function legSyncOne(s){
+  const a=legTs();const t=a.find(x=>x.key===s.tkey)||a[0];const tid=await legEnsureT(t);
+  const {data,error}=await db.from('leg_sittings').insert({testimony_id:tid,teller_id:currentUser.id,mode:'speak',listener_name:s.listener||null,told_at:s.started,
+    duration_seconds:Math.round(s.dur/1000),chunks_saved:s.chunks,audio_format:s.mime||null,audio_location:'device',second_copy_verified_at:s.second||null}).select('id').single();
+  if(error)throw error;
+  const rows=s.segs.map(g=>({sitting_id:data.id,seq:g.seq,topic_label:g.topic_label,kind:g.kind,keep_as_recorded:g.kind==='prayer'||g.kind==='song',start_ms:Math.round(g.start_ms),end_ms:g.end_ms==null?null:Math.round(g.end_ms),raw_text:g.text||null}));
+  const r2=await db.from('leg_segments').insert(rows).select('id,seq');if(r2.error)throw r2.error;
+  r2.data.forEach(x=>{const g=s.segs.find(y=>y.seq===x.seq);if(g)g.dbId=x.id;});
+  s.dbId=data.id;s.owner=currentUser.id;await legPutSitting(s);
+}
+async function legSyncAll(){if(!db||!currentUser||LEG.syncing)return;LEG.syncing=true;try{for(const s of await legAllSittings()){if(!s.dbId||s.owner!==currentUser.id){if(s.dbId&&s.owner!==currentUser.id)s.dbId=null;try{await legSyncOne(s);}catch(e){console.warn('AmitLegacy sync: '+(e.message||e));}}}}finally{LEG.syncing=false;}}
+async function legRecover(){try{const keys=await legTx('chunks','readonly',s=>s.getAllKeys());const sids=[...new Set(keys.map(k=>k[0]))];const have=new Set((await legAllSittings()).map(s=>s.id));
+  for(const sid of sids){if(have.has(sid)||(LEG.R&&LEG.R.sid===sid))continue;const c=await legChunks(sid);if(!c.length)continue;const ms=parseInt(sid.slice(1,9),36),dur=c.length*3000;
+    await legPutSitting({id:sid,tkey:legTs()[0].key,started:new Date(isNaN(ms)?Date.now():ms).toISOString(),dur,chunks:c.length,mime:c[0].blob.type||'',listener:'',segs:[{seq:0,topic_label:'Recovered recording',kind:'speech',start_ms:0,end_ms:dur,text:''}],star:false,dbId:null});legToast('I found a recording that was not finished when the page closed. It is in your books.');}}catch(e){}}
+
+// ── books ──
+function legNewBook(){popupOpen('<div style="font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);margin-bottom:14px">A new book</div>'
+  +'<div class="leg-field" style="margin-bottom:12px"><label>What shall it be called?</label><input id="legNbTitle" placeholder="For example: How I came to faith, or Our marriage, or The farm"></div>'
+  +'<div class="leg-field" style="margin-bottom:18px"><label>What kind of book is it?</label><select id="legNbKind"><option value="life">A life story</option><option value="faith">A faith testimony</option></select></div>'
+  +'<button class="leg-btn primary" onclick="legCreateBook()">CREATE BOOK</button>');}
+function legCreateBook(){const title=document.getElementById('legNbTitle').value.trim();if(!title){legToast('Give the book a name first.');return;}
+  const a=legTs(),key='t'+Date.now().toString(36);a.push({key,title,kind:document.getElementById('legNbKind').value});legSaveTs(a);localStorage.setItem('leg_sel',key);popupClose();legBuildSetup();legNextPrompt(false);legRefreshLibrary();legToast('"'+title+'" is on your shelf.');}
+function legPickBook(v){if(v==='__new'){legBuildSetup();legNewBook();return;}localStorage.setItem('leg_sel',v);legNextPrompt(false);}
+async function legRenameBook(key){const a=legTs(),t=a.find(x=>x.key===key);const n=prompt('Rename this book:',t.title);if(!n||!n.trim())return;t.title=n.trim();legSaveTs(a);
+  if(db&&currentUser&&t.dbId){try{await db.from('leg_testimonies').update({title:t.title}).eq('id',t.dbId);}catch(e){}}legBuildSetup();legRefreshLibrary();}
+function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)return;const cur=legSel();
+  s.innerHTML='<div class="leg-field"><label>Which book is this for?</label><select id="legBookSel" onchange="legPickBook(this.value)">'+legTs().map(t=>'<option value="'+t.key+'"'+(t.key===cur.key?' selected':'')+'>'+legEsc(t.title)+'</option>').join('')+'<option value="__new">+ A new book…</option></select></div>'
+  +'<div class="leg-field"><label>Who are you telling? (optional)</label><input id="legListener" placeholder="a name, or leave empty"></div>'
+  +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak. Off keeps everything on this device. On uses your browser\'s speech service, which may send your voice to its maker.</span></label>'
+  +'<button class="leg-btn" onclick="legPromptBtn()">NEED A WAY IN?</button>';}
+
+async function legOpenBook(key){LEG.openBook=key||null;await legRefreshLibrary();const b=document.getElementById('leg-body-2');if(b)b.scrollTop=0;}
+function legSearch(v){LEG.q=v.toLowerCase();clearTimeout(LEG._st);LEG._st=setTimeout(legRefreshLibrary,250);}
+function legHit(t){const q=LEG.q;if(!q||!t)return legEsc(t||'');const i=t.toLowerCase().indexOf(q);if(i<0)return legEsc(t);return legEsc(t.slice(0,i))+'<span class="leg-hit">'+legEsc(t.slice(i,i+q.length))+'</span>'+legEsc(t.slice(i+q.length));}
+function legMatch(s){if(!LEG.q)return true;const q=LEG.q;return s.segs.some(g=>((g.topic_label||'')+' '+(g.text||'')).toLowerCase().includes(q))||(s.listener||'').toLowerCase().includes(q);}
+function legSitHtml(s,idx,total){
+  const segs=s.segs.map((g,i)=>'<div class="leg-seg" onclick="legSeek(\''+s.id+'\','+Math.round(g.start_ms)+')"><span class="t">'+legFmt(g.start_ms)+'</span><span class="l">'+legHit(g.topic_label||('Part '+(i+1)))+(g.kind!=='speech'?' <small style="display:inline">· '+g.kind+', kept as recorded</small>':'')
+    +(g.text?'<small>'+legHit(g.text.length>220?g.text.slice(0,220)+'…':g.text)+'</small>':'')+'</span><span class="ed" title="Rename this part" onclick="event.stopPropagation();legRenameSeg(\''+s.id+'\','+i+')">✎</span></div>').join('');
+  const d=new Date(s.started);
+  return '<div class="leg-sit"><div style="display:flex;align-items:center"><div class="when">Chapter '+(total-idx)+' · '+d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div><span class="leg-star'+(s.star?' on':'')+'" title="Keep close to my heart" onclick="legStar(\''+s.id+'\')">'+(s.star?'★':'☆')+'</span></div>'
+   +'<div class="meta">'+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+'</div>'
+   +segs+'<div class="leg-player" id="pl-'+s.id+'"></div>'
+   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">▶ LISTEN</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">AUDIO ⇩</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button><button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
+}
+async function legRefreshLibrary(){
+  const el=document.getElementById('leg-body-2');if(!el)return;
+  const all=(await legAllSittings()).sort((a,b)=>b.started.localeCompare(a.started));const ts=legTs();
+  if(!all.length&&ts.length<=1&&!LEG.openBook){el.innerHTML='<div class="leg-empty">Your shelf is waiting.<br>When you tell your first story, it becomes the first chapter of your first book,<br>and it will be here whenever you want to come back.<br><br><button class="leg-btn primary" onclick="openPage(1)">TELL THE FIRST STORY</button></div>';return;}
+  const dur=all.reduce((n,s)=>n+s.dur,0);
+  let h='<div class="leg-lib"><div class="leg-stats"><div class="leg-stat"><b>'+ts.length+'</b><span>'+(ts.length===1?'book':'books')+'</span></div><div class="leg-stat"><b>'+all.length+'</b><span>'+(all.length===1?'chapter':'chapters')+'</span></div><div class="leg-stat"><b>'+legFmt(dur)+'</b><span>of your voice, kept</span></div></div>';
+  if(LEG.openBook){
+    const t=ts.find(x=>x.key===LEG.openBook);if(!t){LEG.openBook=null;return legRefreshLibrary();}
+    const mine=all.filter(s=>s.tkey===t.key&&legMatch(s));
+    h+='<div class="leg-crumb"><a onclick="legOpenBook(null)">My Books</a> › '+legEsc(t.title)+'</div><div class="leg-ghead"><h2>'+legEsc(t.title)+'</h2><span class="kind">'+(t.kind==='faith'?'faith testimony':'life story')+'</span><button class="leg-btn quiet" onclick="legRenameBook(\''+t.key+'\')">✎ RENAME</button><button class="leg-btn primary" style="margin-left:auto" onclick="localStorage.setItem(\'leg_sel\',\''+t.key+'\');legBuildSetup();openPage(1)">ADD A CHAPTER</button></div>'
+     +'<input class="leg-input leg-search" placeholder="Search this book for a word or a person…" value="'+legEsc(LEG.q)+'" oninput="legSearch(this.value)">';
+    h+=mine.length?'<div class="leg-river">'+mine.map((s,i)=>legSitHtml(s,i,mine.length)).join('')+'</div>':'<div class="leg-empty">'+(LEG.q?'Nothing in this book matches that.':'This book has no chapters yet.')+'</div>';
+  }else{
+    const stars=all.filter(s=>s.star&&legMatch(s));
+    h+='<input class="leg-input leg-search" placeholder="Search all your books for a word or a person…" value="'+legEsc(LEG.q)+'" oninput="legSearch(this.value)">';
+    if(stars.length)h+='<div class="leg-ghead"><h2>Close to my heart</h2></div><div class="leg-river" style="margin-bottom:30px">'+stars.map((s,i)=>legSitHtml(s,i,stars.length)).join('')+'</div>';
+    if(LEG.q){const hits=all.filter(legMatch);h+='<div class="leg-ghead"><h2>Found</h2></div>'+(hits.length?'<div class="leg-river">'+hits.map((s,i)=>legSitHtml(s,i,hits.length)).join('')+'</div>':'<div class="leg-empty">Nothing matches that.</div>');}
+    else{
+      h+='<div class="leg-ghead"><h2>My Books</h2></div><div class="leg-shelf">'+ts.map(t=>{const m=all.filter(s=>s.tkey===t.key),d=m.reduce((n,s)=>n+s.dur,0),last=m[0];
+        return '<div class="leg-book" onclick="legOpenBook(\''+t.key+'\')"><div><div class="k">'+(t.kind==='faith'?'A faith testimony':'A life story')+'</div><h3>'+legEsc(t.title)+'</h3></div><div class="n">'+m.length+(m.length===1?' chapter':' chapters')+(m.length?' · '+legFmt(d):'')+'<br>'+(last?'last told '+new Date(last.started).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'not begun')+'</div></div>';}).join('')
+        +'<div class="leg-book new" onclick="legNewBook()"><div>＋<br>A new book</div></div></div>';
+    }
+  }
+  el.innerHTML=h+'</div>';
+}
+async function legStar(id){const s=await legGetSitting(id);s.star=!s.star;await legPutSitting(s);legRefreshLibrary();}
+async function legRenameSeg(id,i){const s=await legGetSitting(id),g=s.segs[i];const n=prompt('Name this part:',g.topic_label||'');if(n==null)return;g.topic_label=n.trim()||null;await legPutSitting(s);
+  if(db&&currentUser&&g.dbId){try{await db.from('leg_segments').update({topic_label:g.topic_label}).eq('id',g.dbId);}catch(e){}}legRefreshLibrary();}
+async function legEnsureAudio(id){const host=document.getElementById('pl-'+id);if(!host)return null;let a=host.querySelector('audio');if(a)return a;const s=await legGetSitting(id);const blob=await legAssemble(id,s.mime);
+  if(!blob.size){host.textContent='The audio for this one is not on this device.';return null;}
+  a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=URL.createObjectURL(blob);
+  a.onloadedmetadata=()=>{if(a.duration===Infinity){a.currentTime=1e101;a.ontimeupdate=()=>{a.ontimeupdate=null;a.currentTime=0;};}};host.appendChild(a);return a;}
+async function legSeek(id,ms){document.querySelectorAll('.leg-player audio').forEach(x=>{if(x.parentNode.id!=='pl-'+id)x.pause();});const a=await legEnsureAudio(id);if(!a)return;try{a.currentTime=ms/1000;}catch(e){}try{await a.play();}catch(e){}}
+async function legDlAudio(id){const s=await legGetSitting(id);legDownload(await legAssemble(id,s.mime),legBase(s)+legExt(s.mime));}
+async function legDlText(id){const s=await legGetSitting(id);legDownload(new Blob([legText(s)],{type:'text/plain'}),legBase(s)+'.txt');}
+async function legDlAllText(){const all=(await legAllSittings()).sort((a,b)=>a.started.localeCompare(b.started));if(!all.length){legToast('There is nothing to download yet.');return;}legDownload(new Blob([all.map(legText).join('\n────────────────────\n\n')],{type:'text/plain'}),'AmitLegacy_all_my_words.txt');}
+async function legSecond(id){const s=await legGetSitting(id),blob=await legAssemble(id,s.mime),base=legBase(s),ext=legExt(s.mime);
+  if(!window.showDirectoryPicker){legDownload(blob,base+ext);legDownload(new Blob([legText(s)],{type:'text/plain'}),base+'.txt');legToast('Saved to your downloads. This browser cannot check a copy, so it is not marked verified.');return;}
+  try{const dir=await showDirectoryPicker({mode:'readwrite'});const fh=await dir.getFileHandle(base+ext,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();
+    const back=await(await dir.getFileHandle(base+ext)).getFile();if(back.size!==blob.size)throw new Error('size');
+    const th=await dir.getFileHandle(base+'.txt',{create:true});const tw=await th.createWritable();await tw.write(legText(s));await tw.close();
+    s.second=new Date().toISOString();await legPutSitting(s);if(db&&currentUser&&s.dbId){try{await db.from('leg_sittings').update({second_copy_verified_at:s.second}).eq('id',s.dbId);}catch(e){}}
+    legToast('A second copy is saved and checked.');legRefreshLibrary();}
+  catch(e){if(e&&e.name==='AbortError')return;legToast('I could not confirm that copy. Try another folder.');}}
+async function legDelete(id){if(!confirm('Delete this chapter for good?\n\nThe recording and its words are removed from this device and from your account. A copy you saved somewhere else is not touched.'))return;
+  const s=await legGetSitting(id);await legTx('chunks','readwrite',st=>st.delete(IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER])));await legTx('sittings','readwrite',st=>st.delete(id));
+  if(db&&currentUser&&s&&s.dbId){try{await db.from('leg_sittings').delete().eq('id',s.dbId);}catch(e){}}legToast('It is gone.');legRefreshLibrary();}
+
+// ── building the pages ──
+function legHello(){const h=new Date().getHours(),n=(typeof getUserName==='function'&&getUserName())||'';const sal=h<12?'Good morning':h<17?'Good afternoon':'Good evening';const d=Math.floor(Date.now()/864e5);return{h:sal+(n?', '+n:''),l:LEG_LINES[d%LEG_LINES.length]};}
+function legMount(){
+  if(window.legBuilt)return;window.legBuilt=true;
+  const hi=legHello();
+  document.getElementById('leg-body-1').innerHTML='<div class="leg-begin"><div class="leg-hello">'+legEsc(hi.h)+'</div><div class="leg-line">'+legEsc(hi.l)+'</div>'
+   +'<div class="leg-stage" onclick="legOrbTap()"><canvas id="legOrb" width="640" height="640"></canvas><div class="leg-orb-label" id="legOrbLabel">Tap to begin<small>just you and the recording</small></div></div>'
+   +'<div class="leg-time" id="legTime"></div><div class="leg-saved" id="legSaved"></div>'
+   +'<div class="leg-prompt" id="legPrompt" style="display:none"></div>'
+   +'<div class="leg-words" id="legWords"></div>'
+   +'<div class="leg-live" id="legLive"><div class="row"><div class="leg-field"><label>Name this part (optional)</label><input id="legTopic" oninput="legTopicInput(this.value)" placeholder="what this part is about"></div>'
+   +'<div class="leg-field"><label>This part is</label><select id="legKind" onchange="legKindInput(this.value)"><option value="speech">my words</option><option value="prayer">a prayer (kept as recorded)</option><option value="song">a song (kept as recorded)</option><option value="reading">a reading</option></select></div></div>'
+   +'<div class="row"><button class="leg-btn" onclick="legNewTopic()">NEW PART</button><button class="leg-btn" id="legPause" onclick="legPause()">PAUSE</button><button class="leg-btn" onclick="legPromptBtn();document.getElementById(\'legPrompt\').style.display=\'block\'">A WAY IN</button><button class="leg-btn primary" onclick="legFinish()">FINISH</button></div></div>'
+   +'<div class="leg-setup" id="legSetup"></div><div class="leg-done" id="legDone"></div></div>';
+  document.getElementById('leg-body-3').innerHTML='<div class="leg-promise"><h2>The promise</h2><div class="big">What you choose to keep stays yours. What you choose not to share stays private. What you actually said can always be told apart from anything a machine wrote about it.</div>'
+   +'<h3>Where your voice lives</h3><p>Your recording is saved on this device first, in small pieces as you speak, so a closed page or a lost connection does not lose it. If the page is closed mid-recording, the next visit finds it and puts it in your books.</p>'
+   +'<h3>Your account</h3><p>When you are signed in, each chapter\'s outline and words are saved to your account. The audio is not uploaded. A copy on this device alone is not a backup: use <i>Save a second copy</i> on a chapter to put it in a folder you choose, and I will check that it can be opened.</p>'
+   +'<h3>Nothing is shared</h3><p>Today nothing leaves your control. Sharing a book with the people you choose, and telling a story together with a husband, wife or friend, is the next thing to be built. Every chapter already starts as <i>only me</i>.</p>'
+   +'<h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
+   +'<h3>It is always yours to take</h3><p>Every chapter has <i>Audio</i> and <i>Words</i> buttons, so you hold plain files that need no Amit, no account and no internet.</p>'
+   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legDlAllText()">DOWNLOAD ALL MY WORDS</button></div><p id="legStore" style="margin-top:22px;color:var(--muted);font-size:14px"></p></div>';
+  legBuildSetup();legNextPrompt(false);legRecover().then(()=>legRefreshLibrary());
+  if(navigator.storage&&navigator.storage.persisted){navigator.storage.persisted().then(p=>{const e=document.getElementById('legStore');if(e)e.textContent='Protected from automatic clearing by the browser: '+(p?'yes.':'not yet (it is requested when you first record).');});}
+  if(db)db.auth.onAuthStateChange(()=>setTimeout(legSyncAll,900));
+  setTimeout(legSyncAll,1500);
+}
+</script>
+<script>
+// ══════════════════════════════════════════════
+// NOMENCLATURE — read this before touching any page/detail/layout code.
+//   PAGE   — one item in the left sidebar (button + fixed number).
+//   DETAIL — the content area a page opens into (id `detail-N`).
+//   LAYOUT — what kind of content lives inside a detail. This starter
+//            ships with none built in — every canonical layout (Tabbed/
+//            Row/Detail/Calendar/Day/Board/Gallery/Dashboard/Split/Form/
+//            Chart/Inbox/Drawer/Tree/Breadcrumb View) lives in
+//            Templates\TemplateViews.html, copied in verbatim when a
+//            real project needs one — see the header comment at the top
+//            of this file.
+//   DESTINATION — WHERE a layout mounts: a page, a tab slot, or a Popup.
+//            Popup is built into this starter (see below) since it's
+//            generic infrastructure, not a layout itself.
+// ══════════════════════════════════════════════
+
+let currentUser=null;
+// SB_URL/SB_KEY/db/demoMode declared here, early — a real, confirmed bug
+// from earlier work on this file: demoMode defaults to true (unlike
+// currentUser, which defaults falsy), so anything gating on it can run
+// during the page's very first synchronous script pass, before a
+// later-declared `const` has initialized — a temporal dead zone crash.
+// Declaring all of this up front avoids that class of bug entirely.
+const SB_URL='https://hleqtjqojksurvkyqixt.supabase.co';
+const SB_KEY='sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF';
+const db=(typeof supabase!=='undefined')?supabase.createClient(SB_URL,SB_KEY):null;
+const AMIT_DEMO_UID='8b95d057-fd6b-44ec-abe7-658e08872d1a';
+let demoMode=localStorage.getItem('amit_demo_mode')!=='off';
+
+// ══════════════════════════════════════════════
+// CANONICAL DATA BINDING: DEMO MODE — a general, reusable connection to
+// Amit's own account data, available to ANY current or future view/form
+// built from this template — not wired one-off per view. Ported from the
+// Hub's real, live mechanism (amit-hub.html's demoModeHub/AMIT_DEMO_UID).
+//
+// fetchDemoRows(table, queryString) — the one call any view makes to
+// pull Amit's own rows for demo mode. Returns [] immediately if demo mode
+// is off. Every returned row is tagged _isDemo:true.
+//
+// REVIEW ONLY: any row this returns must never be editable or writable —
+// it's the caller's responsibility to check _isDemo and refuse edits.
+// Row View (in TemplateViews.html) already enforces this at its own
+// rvEditCell/rvCommitCell chokepoint; a non-Row-View layout must
+// implement its own _isDemo check the same way.
+// ══════════════════════════════════════════════
+async function fetchDemoRows(table,queryString){
+  if(!demoMode)return[];
+  try{
+    const res=await fetch(`${SB_URL}/rest/v1/${table}?user_id=eq.${AMIT_DEMO_UID}&${queryString}`,{
+      headers:{apikey:SB_KEY,Accept:'application/json'}
+    });
+    const rows=res.ok?await res.json():[];
+    return rows.map(r=>({...r,_isDemo:true}));
+  }catch(e){
+    return[];
+  }
+}
+
+// ══════════════════════════════════════════════
+// ADD PAGE — the mechanism that lets a real project grow its own pages at
+// runtime, added 2026-08-06, Ryan's direct instruction. Introduction (id 1)
+// is the only fixed built-in page. Every page after it is a CUSTOM PAGE —
+// created via the "Add Page" row, which always renders last, pushed down
+// one row every time a new page is created above it. Custom pages get IDs
+// starting at CUSTOM_PAGE_BASE so they never collide with page 1.
+//
+// PERSISTENCE — matches how Demo Mode already works (Supabase, not
+// localStorage-only, so a project's page list looks the same on any
+// computer): signed-in users' pages are read/written to the
+// `template_pages` Supabase table, scoped by user_id + PROJECT_KEY. A
+// localStorage cache mirrors every write and is the fallback source when
+// signed out (Supabase requires a real owner row) — see
+// Templates\CLAUDE.md for the table schema and the migration SQL.
+//
+// BUILDER MODE — the Add Page row (and this whole flow) is meant to be
+// hidden before a project ships to real users. finalizeBuilderMode()
+// flips a one-way localStorage flag; to re-enable it during further
+// development, run localStorage.removeItem('amit_builder_mode') in the
+// console (or set it to 'on') and reload — this is a developer action,
+// not a runtime user-facing toggle.
+// ══════════════════════════════════════════════
+const PROJECT_KEY=(document.getElementById('pageTitle')?.textContent||'template').trim();
+const CUSTOM_PAGE_BASE=1000;
+const BUILDER_MODE_KEY='amit_builder_mode';
+let builderMode=false;
+let customPages=[]; // [{page_name, detail_layout_type, page_order}], loaded before first render
+
+// TemplateViews.html's canonical layouts, offered in the Add Page view-picker.
+// Names/order match that file's own "CANONICAL LAYOUT:" comment headers —
+// keep this list in sync if a layout is ever added there.
+const TEMPLATE_LAYOUTS=[
+  {key:'Tabbed View',desc:'Tab strip inside one page — multiple content panes, one active at a time'},
+  {key:'Multi-Row Tab View',desc:'Many tabs in stacked 3-D rows like Word\'s Options dialog — the row you click comes to the front'},
+  {key:'Row View',desc:'Excel-style sortable rows, click a column header to sort, inline editable cells'},
+  {key:'Detail View',desc:'Single-record drill-down endpoint — fields laid out for one item'},
+  {key:'Calendar View',desc:'Month grid, real data per day, click a day to open Day View'},
+  {key:'Day View',desc:'Single-day agenda card — exact Hub day-view port'},
+  {key:'Board View',desc:'Kanban columns by status, drag between them'},
+  {key:'Gallery View',desc:'Visual card grid — image-first browsing'},
+  {key:'Dashboard View',desc:'Stat tiles plus a simple bar chart'},
+  {key:'Split View',desc:'Master list + detail pane side by side, no page navigation needed'},
+  {key:'Form View',desc:'Dedicated create/edit layout, separate from the row/list it feeds'},
+  {key:'Chart View',desc:'Chart-first data visualization'},
+  {key:'Inbox View',desc:'Stream/queue with checkbox multi-select and bulk actions'},
+  {key:'Drawer View',desc:'Lightweight overlay detail sliding in from an edge'},
+  {key:'Tree View',desc:'Hierarchical parent/child navigation'},
+  {key:'Breadcrumb View',desc:'Chained drill-down navigation with a breadcrumb trail'}
+];
+
+// Which page number each layout lives on inside TemplateViews.html's own
+// demo — used only to deep-link the 👓 preview link in the layout picker
+// straight to that layout (TemplateViews.html#page=N) instead of always
+// opening to its Introduction page. Keep in sync if TemplateViews.html's
+// own page order ever changes (see its buildPlaceholders()). Page 5 was
+// retired there (Grid View merged into Row View) so it's skipped here too.
+const TEMPLATE_VIEWS_PAGE_MAP={
+  'Tabbed View':2,'Row View':3,'Detail View':4,'Calendar View':6,'Board View':7,
+  'Gallery View':8,'Dashboard View':9,'Split View':10,'Form View':11,'Chart View':12,
+  'Inbox View':13,'Drawer View':14,'Tree View':15,'Breadcrumb View':16,'Day View':17
+};
+
+// Same icon each layout is already shown with inside TemplateViews.html
+// itself (its own hardcoded page icon / NEW_VIEW_ICONS map) — reused here
+// verbatim so the picker card matches what someone actually sees when they
+// click through to preview it, instead of a generic stand-in glyph.
+const TEMPLATE_VIEWS_ICON_MAP={
+  'Tabbed View':'🗂️','Row View':'📋','Detail View':'🔍','Calendar View':'📅','Board View':'🗃️',
+  'Gallery View':'🖼️','Dashboard View':'📈','Split View':'◨','Form View':'📝','Chart View':'📊',
+  'Inbox View':'📥','Drawer View':'🗄️','Tree View':'🌳','Breadcrumb View':'🍞','Day View':'☀️'
+};
+
+// Reads and writes go through the page's own signed-in client (db), so the
+// database knows whose pages they are. A page remembered in this browser but
+// not found in the database is kept, never wiped.
+async function loadCustomPages(){
+  const cacheKey='amit_pages_'+PROJECT_KEY;
+  const owner=currentUser?currentUser.id:null;
+  let cached=[];
+  try{ cached=JSON.parse(localStorage.getItem(cacheKey)||'[]'); }catch(e){}
+  if(owner&&db){
+    try{
+      const {data,error}=await db.from('template_pages').select('*')
+        .eq('user_id',owner).eq('project_key',PROJECT_KEY).order('page_order',{ascending:true});
+      if(!error&&data){
+        const same=(a,b)=>a.page_order===b.page_order&&a.detail_layout_type===b.detail_layout_type;
+        const rows=data.concat(cached.filter(c=>!data.some(r=>same(r,c))))
+          .sort((a,b)=>a.page_order-b.page_order);
+        localStorage.setItem(cacheKey,JSON.stringify(rows));
+        return rows;
+      }
+    }catch(e){}
+  }
+  return cached;
+}
+
+async function saveCustomPage(pageName,layoutKey,order){
+  const owner=currentUser?currentUser.id:null;
+  const row={project_key:PROJECT_KEY,page_name:pageName,detail_layout_type:layoutKey,page_order:order};
+  if(owner&&db){
+    try{
+      const {error}=await db.from('template_pages').insert({...row,user_id:owner});
+      if(error)console.warn('Page kept in this browser only: '+error.message);
+    }catch(e){}
+  }
+  const cacheKey='amit_pages_'+PROJECT_KEY;
+  const cached=JSON.parse(localStorage.getItem(cacheKey)||'[]');
+  cached.push(row);
+  localStorage.setItem(cacheKey,JSON.stringify(cached));
+}
+
+function renderAllPages(){
+  if(window.legBuilt)return;
+  const nav=document.getElementById('sidebarPages');
+  const main=document.getElementById('mainArea');
+  const activeId=document.querySelector('.page-nav.active')?.id?.replace('page-','')||'1';
+
+  let navHtml=LEG_PAGES.map((p,i)=>`<div class="page-nav${i?"":" active"}" id="page-${p.id}" onclick="openPage(${p.id})" data-tip="${p.name}"><div class="page-icon">${p.icon}</div><div class="page-info"><div class="page-name">${p.name}</div><div class="page-sub">${p.sub}</div></div></div>`).join("");
+  let detailHtml=LEG_PAGES.map((p,i)=>`<div class="detail${i?"":" active"}" id="detail-${p.id}"><div class="detail-head"><span class="detail-heading">${p.name}</span></div><div class="leg-body" id="leg-body-${p.id}"></div></div>`).join("");
+
+  const toHydrate=[]; // [{id,layoutKey}] — layouts fetched+run from TemplateViews.html after this render lands in the DOM
+  customPages.forEach((p,i)=>{
+    const id=CUSTOM_PAGE_BASE+i;
+    const displayName=p.page_name||p.detail_layout_type; // blank name stored — fall back to layout type for the label/tooltip only
+    navHtml+=`<div class="page-nav" id="page-${id}" onclick="openPage(${id})" data-tip="${displayName}">
+      <div class="page-icon">${TEMPLATE_VIEWS_ICON_MAP[p.detail_layout_type]||'📄'}</div>
+      <div class="page-info"><div class="page-name">${displayName}</div><div class="page-sub">${p.detail_layout_type}</div></div>
+    </div>`;
+    if(p.detail_layout_type==='Tabbed View'){
+      detailHtml+=`<div class="detail" id="detail-${id}" style="flex-direction:column">
+        <div class="detail-head"><span class="detail-heading">${displayName}</span></div>
+        ${buildTabbedViewHtml(id)}
+      </div>`;
+    } else if(LAYOUT_IMPORT_MANIFEST[p.detail_layout_type]){
+      detailHtml+=`<div class="detail" id="detail-${id}" style="flex-direction:column">
+        <div class="detail-head"><span class="detail-heading">${displayName}</span></div>
+        <div class="${LAYOUT_IMPORT_MANIFEST[p.detail_layout_type].wrap}" id="tv-mount-${id}"></div>
+      </div>`;
+      toHydrate.push({id,layoutKey:p.detail_layout_type});
+    } else {
+      detailHtml+=`<div class="detail" id="detail-${id}">
+        <div class="detail-head"><span class="detail-heading">${displayName}</span></div>
+        <div class="detail-empty">"${p.detail_layout_type}" has no import entry yet in LAYOUT_IMPORT_MANIFEST.</div>
+      </div>`;
+    }
+  });
+
+  if(builderMode){
+    navHtml+=`<div class="page-nav" id="page-add" onclick="openLayoutPicker()" data-tip="Add Page" style="border-style:dashed;opacity:.8">
+      <div class="page-icon">➕</div>
+      <div class="page-info"><div class="page-name">Add Page</div><div class="page-sub">Create a new page</div></div>
+    </div>
+    <div onclick="finalizeBuilderMode()" style="font-size:9px;color:rgba(var(--amit-text-rgb,240,232,208),.25);cursor:pointer;letter-spacing:.06em;text-align:center;padding:6px 4px;margin-top:4px" title="Hides Add Page permanently for shipping — re-enable via localStorage in dev tools">FINALIZE — HIDE ADD PAGE</div>`;
+  }
+
+  nav.innerHTML=navHtml;
+  main.innerHTML=detailHtml;
+  initPageTooltips('sidebarPages','right');
+
+  // restore whichever page was open before the re-render, if it still exists
+  if(document.getElementById('page-'+activeId)) openPage(isNaN(activeId)?activeId:Number(activeId));
+
+  // pull in and run the real layout code for every TemplateViews-backed
+  // page rebuilt above — the mount divs already exist synchronously; each
+  // one's real content pops in once its fetch/import resolves.
+  toHydrate.forEach(({id,layoutKey})=>hydrateImportedLayout(id,layoutKey));
+  legMount();
+}
+
+function finalizeBuilderMode(){
+  if(!confirm('Hide "Add Page" for shipping? This is meant to be a one-way step before a project goes live — to bring it back during further development, run localStorage.removeItem(\'amit_builder_mode\') in the browser console and reload.'))return;
+  builderMode=false;
+  localStorage.setItem(BUILDER_MODE_KEY,'off');
+  renderAllPages();
+}
+
+// ══════════════════════════════════════════════
+// ADD PAGE FLOW — clicking "Add Page" goes straight to the layout picker
+// (from TemplateViews.html's canonical list) → create. No name-entry step
+// (removed 2026-08-06, Ryan's direct instruction) — the chosen layout's
+// own name becomes the page name; rename later is a future improvement,
+// not part of this flow.
+// ══════════════════════════════════════════════
+// 👓 preview link on each card — opens TemplateViews.html (the never-
+// edited reference catalog) in a new tab, deep-linked via #page=N to that
+// exact layout instead of always landing on Introduction. Read-only by
+// nature: it's a plain link to a file, nothing here can write back into
+// it. Deliberately NOT wired to select-from-that-tab-and-return — a real
+// cross-tab handoff (postMessage, tracking whether that tab is still
+// open) is a lot of moving parts for what a click back in this popup
+// already does in one step once someone's seen what they wanted to see.
+function previewLayoutInNewTab(e,layoutKey){
+  e.stopPropagation();
+  const pageNum=TEMPLATE_VIEWS_PAGE_MAP[layoutKey];
+  window.open('../Templates/TemplateViews.html'+(pageNum?'#page='+pageNum:''),'_blank');
+}
+
+function openLayoutPicker(){
+  const cards=TEMPLATE_LAYOUTS.map(l=>`
+    <div onclick="confirmAddPage('${l.key}')"
+      style="background:var(--amit-card-bg,transparent);border:1px solid var(--amit-card-border,rgba(var(--amit-accent-rgb,201,168,76),.3));border-radius:8px;cursor:pointer;transition:all .15s;display:flex;align-items:stretch;overflow:hidden"
+      onmouseover="this.style.borderColor='var(--gold)'"
+      onmouseout="this.style.borderColor='var(--amit-card-border,rgba(var(--amit-accent-rgb,201,168,76),.3))'">
+      <div onclick="previewLayoutInNewTab(event,'${l.key}')" title="See what ${l.key} looks like before choosing it"
+        style="flex-shrink:0;width:58px;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;background:rgba(var(--amit-accent-rgb,201,168,76),.06);border-right:1px solid rgba(var(--amit-accent-rgb,201,168,76),.25)"
+        onmouseover="event.stopPropagation();this.style.background='rgba(var(--amit-accent-rgb,201,168,76),.22)'"
+        onmouseout="event.stopPropagation();this.style.background='rgba(var(--amit-accent-rgb,201,168,76),.06)'">${TEMPLATE_VIEWS_ICON_MAP[l.key]||'▢'}</div>
+      <div onclick="confirmAddPage('${l.key}')" style="flex:1;min-width:0;padding:12px 14px;transition:background .15s"
+        onmouseover="this.style.background='rgba(var(--amit-accent-rgb,201,168,76),.08)'"
+        onmouseout="this.style.background='transparent'">
+        <div style="font-family:var(--amit-font-heading,'Cinzel',serif);font-size:12px;color:var(--gold2);margin-bottom:4px">${l.key}</div>
+        <div style="font-size:11px;color:var(--muted)">${l.desc}</div>
+      </div>
+    </div>`).join('');
+  popupOpen(`
+    <div style="font-family:var(--amit-font-heading,'Cinzel',serif);font-size:14px;letter-spacing:.06em;color:var(--gold2);margin-bottom:6px">Choose a Starting View</div>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:16px">Click the icon on any card to open a live preview of that layout in a new tab — come back and click the name/description side to add it here.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${cards}</div>
+  `);
+}
+
+async function confirmAddPage(layoutKey){
+  const order=customPages.length;
+  const pageName=''; // blank for now — naming/renaming is separate future work
+  customPages.push({project_key:PROJECT_KEY,page_name:pageName,detail_layout_type:layoutKey,page_order:order});
+  await saveCustomPage(pageName,layoutKey,order);
+  popupClose();
+  renderAllPages();
+  openPage(CUSTOM_PAGE_BASE+order);
+}
+
+(async function buildPlaceholders(){
+  customPages=await loadCustomPages();
+  renderAllPages();
+
+  // RIGHT RAIL — Ask Amit / Sign In-Sync / Demo Mode, permanent, global.
+  const rail=document.getElementById('rightRail');
+  if(rail){
+    rail.innerHTML=`<div class="page-nav" id="rail-ask-amit" onclick="railAskAmit()" data-tip="Ask Amit">
+      <div class="page-icon"><img src="../amit_icon.ico" alt="Amit" style="width:100%;height:100%;object-fit:contain"></div>
+      <div class="page-info">
+        <div class="page-name">Ask Amit</div>
+        <div class="page-sub">Walk alongside</div>
+      </div>
+    </div>
+    <!-- Chats: the AmitChat box, shown only when signed in. Wired by ../Amit_Ask_Live.js (it loads the chat on demand); nothing else to do on a new page. -->
+    <div class="page-nav" id="rail-chat" data-shared-chat="1" data-tip="AmitChat" style="display:none">
+      <div class="page-icon" style="position:relative">&#128172;<span class="acx-badge" id="rail-chat-badge" style="display:none">0</span></div>
+      <div class="page-info">
+        <div class="page-name">Chats</div>
+        <div class="page-sub">AmitChat</div>
+      </div>
+    </div>
+    <div class="page-nav" id="rail-sync" onclick="openSyncModal()" data-tip="Sign In">
+      <div class="page-icon" id="rail-sync-icon">🔒</div>
+      <div class="page-info">
+        <div class="page-name" id="rail-sync-name">Sign In</div>
+        <div class="page-sub" id="rail-sync-sub">Not Synced</div>
+      </div>
+    </div>
+    <div class="page-nav" id="rail-demo" onclick="toggleDemoMode()" data-tip="Demo On">
+      <div class="page-icon" id="rail-demo-icon">🎬</div>
+      <div class="page-info">
+        <div class="page-name" id="rail-demo-name">Demo On</div>
+        <div class="page-sub" id="rail-demo-sub">Amit's Data Shown</div>
+      </div>
+    </div>
+    <div class="page-nav" id="rail-home" onclick="goToHub()" data-tip="Back to the Hub">
+      <div class="page-icon">🏠</div>
+      <div class="page-info">
+        <div class="page-name">Home</div>
+        <div class="page-sub">Back to the Hub</div>
+      </div>
+    </div>`;
+    _updateDemoUI();
+    _updateSyncUI();
+  }
+
+  initPageTooltips('rightRail','left');
+})();
+
+// PAGE HOVER TOOLTIP — delegated on the given container, works no matter
+// how many items exist or whether that container is collapsed/expanded.
+// side: 'right' opens rightward (left sidebar); 'left' opens leftward
+// (right rail — opening rightward there would render off-screen).
+function initPageTooltips(containerId,side){
+  const tip=document.getElementById('pageHoverTip');
+  const nav=document.getElementById(containerId);
+  if(!tip||!nav)return;
+  nav.addEventListener('mouseover',(e)=>{
+    const item=e.target.closest('.page-nav');
+    if(!item)return;
+    tip.textContent=item.dataset.tip||'';
+    const r=item.getBoundingClientRect();
+    if(side==='left'){
+      tip.style.right=(window.innerWidth-r.left+8)+'px';
+      tip.style.left='auto';
+    } else {
+      tip.style.left=(r.right+8)+'px';
+      tip.style.right='auto';
+    }
+    tip.style.top=(r.top+r.height/2)+'px';
+    tip.style.transform='translateY(-50%)';
+    tip.classList.add('show');
+  });
+  nav.addEventListener('mouseout',(e)=>{
+    const item=e.target.closest('.page-nav');
+    if(!item)return;
+    if(e.relatedTarget&&item.contains(e.relatedTarget))return;
+    tip.classList.remove('show');
+  });
+}
+
+// CANONICAL LAYOUT: TABBED VIEW — copied verbatim from TemplateViews.html,
+// added 2026-08-06. Multi-row overflow: the tab row grows as many rows
+// behind itself as it needs (plain CSS flex-wrap, see .ch-tab-nav) rather
+// than scrolling or truncating. Selecting a tab that isn't in the front
+// row brings its whole row forward — same behavior as classic multi-row
+// property-sheet tabs.
+function showChTab(detailNum,n){
+  const detail=document.getElementById('detail-'+detailNum);
+  const clickedBtn=event.target;
+  const tabNav=document.getElementById('ch-tab-nav-'+detailNum);
+  if(tabNav){
+    // Only reorder when tabs have genuinely wrapped into multiple rows, and
+    // use a tolerance (not exact offsetTop equality) when grouping a row —
+    // .ch-tab-btn.active has a different margin-top than inactive tabs,
+    // which would otherwise misclassify the active tab as its own row.
+    const wrapped=tabNav.scrollHeight>clickedBtn.offsetHeight*1.5;
+    if(wrapped){
+      const rowTop=clickedBtn.offsetTop;
+      Array.from(tabNav.children)
+        .filter(b=>Math.abs(b.offsetTop-rowTop)<15)
+        .forEach(b=>tabNav.appendChild(b));
+    }
+  }
+  detail.querySelectorAll('.ch-tab-content').forEach(c=>c.classList.remove('active'));
+  detail.querySelectorAll('.ch-tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('ch-tab-'+detailNum+'-'+n).classList.add('active');
+  clickedBtn.classList.add('active');
+  if(window.AmitMaster)AmitMaster.navigated();
+}
+
+// Builds a real, working Tabbed View's inner markup for a given detail id —
+// used by renderAllPages() so a custom page whose detail_layout_type is
+// 'Tabbed View' gets the actual live layout, not placeholder text.
+function buildTabbedViewHtml(detailNum){
+  let tabNavHtml='',tabContentHtml='';
+  for(let t=1;t<=5;t++){
+    tabNavHtml+=`<button class="ch-tab-btn${t===1?' active':''}" onclick="showChTab(${detailNum},${t})">Tab ${t}</button>`;
+    tabContentHtml+=`<div class="ch-tab-content${t===1?' active':''}" id="ch-tab-${detailNum}-${t}">Tab ${t} content goes here</div>`;
+  }
+  return `<div class="ch-tab-nav" id="ch-tab-nav-${detailNum}">${tabNavHtml}</div>
+    <div class="ch-tab-main">${tabContentHtml}</div>`;
+}
+
+// ══════════════════════════════════════════════
+// LAYOUT IMPORTER — fetches TemplateViews.html at the moment a page needs
+// it, cuts out the exact CANONICAL LAYOUT block the person picked (code +
+// its own sample data, contiguous by design — see TemplateViews.html's own
+// "IMPORTING A SINGLE LAYOUT PIECE" note), runs it live, and calls that
+// layout's own create function. Nothing about any of the 14 layouts below
+// is hand-copied into this file ahead of time — this file only knows each
+// one's marker text, its container wrap class, and the one line that
+// creates it, exactly what a person would type by hand if copying it in
+// themselves. Tabbed View (above) is the one exception, kept as a fully
+// local, hand-wired implementation since it was built before this importer
+// existed and already works — no need to route it through a network fetch.
+//
+// REQUIRES being served over http(s) — a file:// page cannot fetch a
+// sibling file's contents (browsers block that at the protocol level, not
+// this code's choice). Run a local server (the Starter Kit's zero-dep dev
+// server, or `npx serve`, or similar) rather than double-clicking this
+// file, or the import will fail with an honest error in the page itself.
+// ══════════════════════════════════════════════
+const LAYOUT_IMPORT_MANIFEST={
+  'Multi-Row Tab View':{marker:'MULTI-ROW TAB VIEW',deps:[],wrap:'mrt-wrap',
+    call:id=>`mrtCreate('${id}',MRT_SAMPLE_TABS);`},
+  'Row View':{marker:'ROW VIEW',deps:[],wrap:'rv-wrap',
+    call:id=>`rvCreate('${id}',RV_SAMPLE_COLUMNS,RV_SAMPLE_ROWS);`},
+  'Detail View':{marker:'DETAIL VIEW',deps:['Row View'],wrap:'dv-wrap',
+    call:id=>`dvCreate('${id}',RV_SAMPLE_COLUMNS,RV_SAMPLE_ROWS);dvOpenForInstance('${id}',RV_SAMPLE_ROWS[0].id);`},
+  'Calendar View':{marker:'CALENDAR VIEW',deps:['Day View'],wrap:'cv-wrap',
+    call:id=>`cvCreate('${id}');`},
+  'Day View':{marker:'DAY VIEW',deps:[],wrap:'dvw-wrap',
+    call:id=>`dayViewCreate('${id}');`},
+  'Board View':{marker:'BOARD VIEW',deps:['Detail View'],wrap:'bv-wrap',
+    call:id=>`bvCreate('${id}',BV_SAMPLE_STATUSES,BV_SAMPLE_ROWS);`},
+  'Gallery View':{marker:'GALLERY VIEW',deps:[],wrap:'glv-wrap',
+    call:id=>`glvCreate('${id}',GLV_SAMPLE_ROWS);`},
+  'Dashboard View':{marker:'DASHBOARD VIEW',deps:[],wrap:'dbv-wrap',
+    call:id=>`dbvCreate('${id}',DBV_SAMPLE_TILES,DBV_SAMPLE_BARS);`},
+  'Split View':{marker:'SPLIT VIEW',deps:['Row View'],wrap:'spv-wrap',
+    call:id=>`spvCreate('${id}',RV_SAMPLE_COLUMNS,RV_SAMPLE_ROWS);`},
+  'Form View':{marker:'FORM VIEW',deps:[],wrap:'fv-wrap',
+    call:id=>`fvCreate('${id}',FV_SAMPLE_FIELDS);`},
+  'Chart View':{marker:'CHART VIEW',deps:[],wrap:'chv-wrap',
+    call:id=>`chvCreate('${id}',CHV_SAMPLE_BARS,CHV_SAMPLE_LINES);`},
+  'Inbox View':{marker:'INBOX VIEW',deps:[],wrap:'ibv-wrap',
+    call:id=>`ibvCreate('${id}',IBV_SAMPLE_ROWS);`},
+  'Drawer View':{marker:'DRAWER VIEW',deps:[],wrap:'drv-wrap',
+    call:id=>`drvCreate('${id}',DRV_SAMPLE_ROWS);`},
+  'Tree View':{marker:'TREE VIEW',deps:[],wrap:'tv-wrap',
+    call:id=>`tvCreate('${id}',TV_SAMPLE_ROWS);`},
+  'Breadcrumb View':{marker:'BREADCRUMB VIEW',deps:[],wrap:'bcv-wrap',
+    call:id=>`bcvCreate('${id}','Pursuits',BCV_SAMPLE_ROOT);`}
+};
+
+let _tvSource=null;
+async function _fetchTemplateViewsSource(){
+  if(_tvSource) return _tvSource;
+  const res=await fetch('../Templates/TemplateViews.html'); // from any app folder under Amit
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  _tvSource=await res.text();
+  return _tvSource;
+}
+
+let _tvCssInjected=false;
+function _injectTemplateViewsCss(src){
+  if(_tvCssInjected) return;
+  const m=src.match(/<style>([\s\S]*?)<\/style>/);
+  if(!m) return;
+  const tag=document.createElement('style');
+  tag.id='tv-imported-css';
+  // The catalog's CSS also carries its own fixed :root colors and frame rules.
+  // It goes BEFORE this page's own <style> so the page's themed rules always
+  // win, and amit_master.js rewrites its fixed colors to the theme tokens.
+  tag.textContent=window.AmitMaster?AmitMaster.themeCss(m[1]):m[1];
+  const own=document.querySelector('head style:not([id]):not([data-amit-appearance-font])');
+  if(own)own.parentNode.insertBefore(tag,own);
+  else document.head.appendChild(tag);
+  _tvCssInjected=true;
+}
+
+// Cuts the one block whose header comment reads "CANONICAL LAYOUT: <marker>"
+// — from that comment line down to wherever the NEXT block's own header
+// starts ("// CANONICAL LAYOUT: " or "// CANONICAL DESTINATION: "), or the
+// "// ── DEMO" wiring at the file's bottom for the last block. Anchored to
+// a real line start (must follow a newline) so a prose MENTION of another
+// block's name elsewhere in a comment can't be mistaken for that block's
+// actual header. Does not stop at every "// ══" divider — each block's own
+// header comment is closed by one of those BEFORE its code even starts, so
+// stopping there would cut every block down to nothing but its comment.
+function _extractCanonicalBlock(src,markerText){
+  const marker='// CANONICAL LAYOUT: '+markerText;
+  const mi=src.indexOf('\n'+marker);
+  if(mi===-1) return null;
+  const lineStart=mi+1;
+  let end=src.length;
+  for(const stop of ['\n// CANONICAL LAYOUT: ','\n// CANONICAL DESTINATION: ','\n// ── DEMO']){
+    const idx=src.indexOf(stop,lineStart+marker.length);
+    if(idx!==-1 && idx<end) end=idx;
+  }
+  return src.slice(lineStart,end);
+}
+
+// Loads a layout's block (and any dependency blocks — e.g. Detail View's
+// sample data lives inside Row View's own block) exactly once each, ever,
+// per page load. A second page using the same layout just calls its
+// already-loaded create function again with a new container id — the
+// block itself (its `const`s) can only be executed once without a
+// "already declared" error, same reason each script tag only runs once.
+const _tvLoadedLayouts=new Set();
+async function importLayoutFromTemplateViews(layoutKey){
+  const manifest=LAYOUT_IMPORT_MANIFEST[layoutKey];
+  if(!manifest) return {ok:false,reason:'"'+layoutKey+'" has no import entry yet'};
+  let src;
+  try{ src=await _fetchTemplateViewsSource(); }
+  catch(e){ return {ok:false,reason:'could not fetch TemplateViews.html ('+e.message+') — this page must be served over http(s), not opened as a file:// path'}; }
+  _injectTemplateViewsCss(src);
+  for(const key of [...manifest.deps,layoutKey]){
+    if(_tvLoadedLayouts.has(key)) continue;
+    const block=_extractCanonicalBlock(src,LAYOUT_IMPORT_MANIFEST[key].marker);
+    if(!block) return {ok:false,reason:'could not find the "'+key+'" block in TemplateViews.html'};
+    const tag=document.createElement('script');
+    tag.textContent=block;
+    document.body.appendChild(tag);
+    _tvLoadedLayouts.add(key);
+  }
+  return {ok:true};
+}
+
+// Fetches + runs the layout, then calls its create function against the
+// already-rendered mount div. Fire-and-forget from renderAllPages() (the
+// mount div itself renders synchronously and instantly; the real content
+// pops in a moment later once the fetch resolves).
+async function hydrateImportedLayout(detailNum,layoutKey){
+  const mountId='tv-mount-'+detailNum;
+  const status=await importLayoutFromTemplateViews(layoutKey);
+  const mount=document.getElementById(mountId);
+  if(!mount) return; // page was re-rendered away (e.g. a newer page replaced it) before the fetch finished
+  if(!status.ok){
+    mount.outerHTML=`<div class="detail-empty">Could not import "${layoutKey}" from TemplateViews.html — ${status.reason}.</div>`;
+    return;
+  }
+  try{ new Function(LAYOUT_IMPORT_MANIFEST[layoutKey].call(mountId))(); }
+  catch(e){ mount.innerHTML=`<div class="detail-empty">"${layoutKey}" loaded but hit an error running it: ${e.message}</div>`; }
+}
+
+// Ask Amit: handled by ../amit_master.js. If that file could not load, the
+// shared Amit_Ask_Live.js is still asked directly.
+function railAskAmit(){
+  if(window.AmitMaster){ AmitMaster.ask(); return; }
+  askAmitLive((PROJECT_KEY||'page').toLowerCase().replace(/[^a-z0-9]/g,''));
+}
+
+function toggleRail(){
+  document.getElementById('rightRail').classList.toggle('expanded');
+}
+
+// HOME (right rail) — added 2026-08-06, Ryan's direct instruction, same
+// implementation as TemplateViews.html's own goToHub — kept identical
+// between both files on purpose, copy verbatim if either one changes.
+// Broadcasts on the shared 'amit_hub_tabs' channel first (the Hub itself
+// carries the matching listener — see amit-hub.html's own "AMIT HUB FOCUS
+// CHANNEL" comment); if a genuinely open Hub tab answers within the brief
+// window below, it focuses itself and nothing else happens here. Only
+// falls back to opening a new tab if nothing answered.
+//
+// RELATIVE PATH, NOT the hardcoded live URL (fixed 2026-08-06, real bug
+// Ryan caught testing this live) — BroadcastChannel can only ever be heard
+// by a tab on the exact same origin; that's a hard browser security
+// boundary, not something any code here can work around. A hardcoded
+// absolute https://ask-amit.github.io URL meant this could NEVER work
+// while testing this page locally (file:// or localhost) against an
+// already-open Hub tab on the real live site — always a different origin,
+// always silently falling through to opening a duplicate tab. A relative
+// path fixes both cases at once: locally it resolves to the local Hub
+// file (same origin as this page, channel actually works); once a real
+// project ships to ask-amit.github.io/Amit/ProjectName/ (one level under
+// Amit/, same as Hub/), this same relative path resolves to the exact
+// same live Hub URL as before — same origin there too, since every
+// shipped Amit project and the Hub itself sit as siblings under Amit/.
+const AMIT_HUB_URL='../Hub/amit-hub.html';
+function goToHub(){
+  if(typeof BroadcastChannel==='undefined'){ window.open(AMIT_HUB_URL,'amitHubTab'); return; }
+  const ch=new BroadcastChannel('amit_hub_tabs');
+  let acked=false;
+  ch.onmessage=(e)=>{ if(e.data&&e.data.type==='focus-ack'){ acked=true; ch.close(); } };
+  ch.postMessage({type:'focus-requested'});
+  setTimeout(()=>{
+    if(!acked) window.open(AMIT_HUB_URL,'amitHubTab');
+    ch.close();
+  },250);
+}
+
+function openPage(n){
+  document.querySelectorAll('#sidebarPages .page-nav').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.detail').forEach(p=>p.classList.remove('active'));
+  const page=document.getElementById('page-'+n);
+  const detail=document.getElementById('detail-'+n);
+  if(page)page.classList.add('active');
+  if(detail)detail.classList.add('active');
+  if(window.AmitMaster)AmitMaster.navigated();
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebarPages').classList.toggle('collapsed');
+}
+
+// ══════════════════════════════════════════════
+// CANONICAL DESTINATION: POPUP — NOT a layout type. Generic overlay that
+// hosts whatever layout instance (copied in from TemplateViews.html) is
+// mounted inside it — content-agnostic, same as a Page or Tab slot.
+// ══════════════════════════════════════════════
+function popupOpen(innerHtml){
+  let modal=document.getElementById('canonicalPopup');
+  modal.innerHTML=`<div class="popup-card" id="canonicalPopupCard">
+    <div class="popup-close-btn" onclick="popupClose()">CLOSE ✕</div>
+    ${innerHtml}
+  </div>`;
+  modal.addEventListener('click',(e)=>{ if(e.target===modal) popupClose(); });
+  modal.style.display='flex';
+}
+function popupClose(){
+  const modal=document.getElementById('canonicalPopup');
+  if(modal) modal.style.display='none';
+}
+
+// ══════════════════════════════════════════════
+// LOGIN CONNECTION — the one live piece of this template. Supabase auth
+// only: knows who is signed in. No data reads/writes beyond that.
+// ══════════════════════════════════════════════
+if(db){
+  db.auth.onAuthStateChange((event,session)=>{
+    currentUser=session?session.user:null;
+    _updateSyncUI();
+    // Appearance (2026-10-01): pull this login's saved theme (or clear it on
+    // sign-out). Deferred with setTimeout so no supabase call is awaited
+    // inside this callback (supabase-js v2 can deadlock if you do).
+    if(typeof amitAppearanceSync==='function') setTimeout(()=>{amitAppearanceSync(db);},0);
+    // re-pull this project's pages under the now-current owner, so a
+    // signed-in user's real Supabase page list replaces whatever the
+    // signed-out localStorage cache was showing
+    // deferred for the same reason as above: this reads through db
+    setTimeout(async()=>{ customPages=await loadCustomPages(); renderAllPages(); },0);
+  });
+}
+
+// Drives the Sign In/Out + Sync rail item.
+function _updateSyncUI(){
+  const item=document.getElementById('rail-sync');if(!item)return;
+  const icon=document.getElementById('rail-sync-icon');
+  const name=document.getElementById('rail-sync-name');
+  const sub=document.getElementById('rail-sync-sub');
+  icon.classList.add('plug-badge');
+  if(currentUser){
+    icon.innerHTML='<span class="plug-icon-glyph">🔓</span>';name.textContent='Sign Out';sub.textContent='Synced';
+    item.dataset.tip='Sign Out — Synced';item.title='Signed in · '+currentUser.email;
+    item.classList.add('active');
+    icon.classList.add('connected');icon.classList.remove('disconnected');
+  } else {
+    icon.innerHTML='<span class="plug-icon-glyph">🔒</span>';name.textContent='Sign In';sub.textContent='Not Synced';
+    item.dataset.tip='Sign In — Not Synced';item.title='';
+    item.classList.remove('active');
+    icon.classList.add('disconnected');icon.classList.remove('connected');
+  }
+}
+
+async function signOutAmit(){
+  if(!db)return;
+  await db.auth.signOut();
+  currentUser=null;
+  _updateSyncUI();
+}
+
+// Drives the Demo rail item and flips the toggle.
+function toggleDemoMode(){
+  demoMode=!demoMode;
+  localStorage.setItem('amit_demo_mode',demoMode?'on':'off');
+  _updateDemoUI();
+  // A real project's own views should re-fetch their demo-scoped data
+  // here too, the same way Calendar View/Day View do in TemplateViews.html
+  // (cvActiveContainers.forEach(...), dayViewInstances.forEach(...)) —
+  // add that wiring once real layouts using fetchDemoRows exist on this
+  // page.
+}
+
+function _updateDemoUI(){
+  const icon=document.getElementById('rail-demo-icon');
+  const item=document.getElementById('rail-demo');
+  const name=document.getElementById('rail-demo-name');
+  const sub=document.getElementById('rail-demo-sub');
+  if(!item)return;
+  if(demoMode){
+    icon.style.opacity='1';name.textContent='Demo On';sub.textContent="Amit's Data Shown";
+    item.dataset.tip='Demo On';item.title="Showing Amit's demo data — click to use your own";
+    item.classList.add('active');
+  } else {
+    icon.style.opacity='.4';name.textContent='Demo Off';sub.textContent='Your Data Only';
+    item.dataset.tip='Demo Off';item.title='Demo mode off — showing your own data';
+    item.classList.remove('active');
+  }
+}
+
+async function sendMagicLink(email){
+  if(!db)return'Database not available';
+  const{error}=await db.auth.signInWithOtp({email});
+  return error?error.message:null;
+}
+
+function openSyncModal(){
+  if(currentUser){if(confirm('Signed in as '+currentUser.email+'\n\nSign out?'))signOutAmit();return;}
+  const m=document.getElementById('syncModal');if(!m)return;
+  m.style.display='flex';
+}
+function closeSyncModal(){const m=document.getElementById('syncModal');if(m)m.style.display='none';}
+async function submitSyncEmail(){
+  const email=document.getElementById('syncEmailInput').value.trim();if(!email)return;
+  const btn=document.getElementById('syncSubmitBtn');btn.textContent='Sending…';btn.disabled=true;
+  const err=await sendMagicLink(email);
+  if(err){btn.textContent='Try again';btn.disabled=false;}
+  else{
+    document.querySelector('#syncModal .sync-modal-card').innerHTML=`
+      <div style="color:rgba(var(--amit-accent-rgb,201,168,76),.9);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:17px;margin-bottom:14px">Link sent</div>
+      <div style="color:rgba(var(--amit-text-rgb,240,232,208),.7);font-size:13px;line-height:1.7">Check your email.<br>Click the link to sign in.</div>
+      <div onclick="closeSyncModal()" style="margin-top:20px;font-size:10px;color:rgba(var(--amit-text-rgb,240,232,208),.35);cursor:pointer;letter-spacing:.08em">CLOSE</div>`;
+  }
+}
+
+// ══════════════════════════════════════════════
+// CLOCK / GREETING — visual only, no data behind it
+// ══════════════════════════════════════════════
+const AMIT_NAME_KEY='amit_user_name';
+function getUserName(){return localStorage.getItem(AMIT_NAME_KEY)||'';}
+
+function updateClock(){
+  const d=new Date();
+  const h=d.getHours();
+  const sal=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const name=getUserName();
+  const g=document.getElementById('greeting');if(g)g.textContent=name?sal+', '+name:sal;
+  const dt=document.getElementById('datetime');
+  if(dt)dt.textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
+updateClock();
+setInterval(updateClock,30000);
+</script>
+
+<script>
+const _legOpenPage=openPage;
+openPage=function(n){_legOpenPage(n);if(n===2&&window.legBuilt)legRefreshLibrary();};
+</script>
+
+<script src="../amit_usage_widget.js?v=1.00"></script>
+</body>
+</html>
