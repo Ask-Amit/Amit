@@ -333,7 +333,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.05</div>
+      <div class="page-version" id="pageVersion">v1.06</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -511,7 +511,7 @@ async function legFinish(){
   E.done.innerHTML='<h3>Kept safe.</h3><p>'+legFmt(dur)+' added to <b>'+legEsc(t.title)+'</b>, saved in '+R.saved+' pieces on this device.<br><span id="legSyncNote"></span></p>'
     +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="openPage(2);legOpenBook(\''+t.key+'\')">OPEN THIS BOOK</button>'+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn" onclick="legClearDone()">TELL MORE</button></div>';
   if(pq)legQSet(pq.parent,pq.qid,'answered',s.id);if(pq||LEG.prefs.interview)setTimeout(()=>legInterviewAsk(s.id),700);
-  legSyncAll().then(()=>{const n=document.getElementById('legSyncNote');if(n)n.textContent=currentUser?'Its outline and words are saved to your account too.':'Sign in (right rail) to keep its outline with your account. The audio always stays on your device.';});
+  legSyncAll().then(()=>{const n=document.getElementById('legSyncNote');if(n)n.textContent=currentUser?'Its outline and words are saved to your account too.':'Sign in (right rail) to keep its outline with your account. The audio stays on your device unless you press Keep audio online on a chapter.';});
 }
 function legClearDone(){const d=document.getElementById('legDone');if(d)d.style.display='none';legNextPrompt(true);}
 window.addEventListener('beforeunload',e=>{if(LEG.R&&LEG.R.on){e.preventDefault();e.returnValue='';}});
@@ -649,7 +649,26 @@ async function legAskAmit(id){
   if(!confirm('Ask Amit to read this chapter and ask you more?\n\nThe written words (not the recording) are posted into your own private Ask Amit chat so Amit can read them. Nothing else leaves your device.'))return;
   openPage(1);legInterviewAsk(id);
 }
-async function legDlAudio(id){const s=await legGetSitting(id);legDownload(await legAssemble(id,s.mime),legBase(s)+legExt(s.mime,s.video));}
+async function legDlAudio(id){const s=await legGetSitting(id);const blob=await legAssemble(id,s.mime);
+  if(!blob.size&&s.online&&db&&currentUser){const r=await db.storage.from('amitlegacy-audio').download(s.online);if(r.error){legToast('I could not fetch the online copy: '+r.error.message);return;}legDownload(r.data,legBase(s)+legExt(s.mime,s.video));return;}
+  legDownload(blob,legBase(s)+legExt(s.mime,s.video));}
+const LEG_ONLINE_MAX=52428800; // 50 MB: the Free plan's single-file ceiling
+async function legKeepOnline(id){
+  if(!(db&&currentUser)){legToast('Sign in first (the lock in the right rail).');return;}
+  const s=await legGetSitting(id);if(!s)return;
+  if(s.video){legToast('Video stays on this device. Download it from this chapter and send it yourself.');return;}
+  if(!s.dbId||s.owner&&s.owner!==currentUser.id){legToast('Let this chapter save to your account first, then try again.');return;}
+  if(s.online){legToast('The audio is already kept online.');return;}
+  const blob=await legAssemble(id,s.mime);if(!blob.size){legToast('I cannot find the audio on this device.');return;}
+  if(blob.size>LEG_ONLINE_MAX){legToast('This audio is too large to keep online here ('+Math.round(blob.size/1048576)+' MB; the limit is 50 MB). Save a second copy to a folder instead.');return;}
+  if(!confirm('Keep this chapter\'s audio online?\n\nA private copy is stored in your own account, so it survives losing this device. Only you can reach it. The video, if any, is never uploaded.'))return;
+  legToast('Uploading the audio...');
+  const path=currentUser.id+'/'+s.dbId+legExt(s.mime,false);
+  const up=await db.storage.from('amitlegacy-audio').upload(path,blob,{contentType:(s.mime||blob.type||'audio/webm').split(';')[0],upsert:true});
+  if(up.error){legToast('The upload did not work: '+up.error.message);return;}
+  const u=await db.from('leg_sittings').update({audio_location:'online',audio_path:path}).eq('id',s.dbId);
+  if(u.error){legToast('Uploaded, but I could not record it: '+u.error.message);return;}
+  s.online=path;await legPutSitting(s);legToast('The audio is kept online, privately.');legRefreshLibrary();}
 async function legDlText(id){const s=await legGetSitting(id);legDownload(new Blob([legText(s)],{type:'text/plain'}),legBase(s)+'.txt');}
 async function legDlAllText(){const all=(await legAllSittings()).sort((a,b)=>a.started.localeCompare(b.started));if(!all.length){legToast('There is nothing to download yet.');return;}legDownload(new Blob([all.map(legText).join('\n────────────────────\n\n')],{type:'text/plain'}),'AmitLegacy_all_my_words.txt');}
 async function legSecond(id){const s=await legGetSitting(id),blob=await legAssemble(id,s.mime),base=legBase(s),ext=legExt(s.mime,s.video);
@@ -660,8 +679,9 @@ async function legSecond(id){const s=await legGetSitting(id),blob=await legAssem
     s.second=new Date().toISOString();await legPutSitting(s);if(db&&currentUser&&s.dbId){try{await db.from('leg_sittings').update({second_copy_verified_at:s.second}).eq('id',s.dbId);}catch(e){}}
     legToast('A second copy is saved and checked.');legRefreshLibrary();}
   catch(e){if(e&&e.name==='AbortError')return;legToast('I could not confirm that copy. Try another folder.');}}
-async function legDelete(id){if(!confirm('Delete this chapter for good?\n\nThe recording and its words are removed from this device and from your account. A copy you saved somewhere else is not touched.'))return;
+async function legDelete(id){if(!confirm('Delete this chapter for good?\n\nThe recording and its words are removed from this device and from your account, including any audio kept online. A copy you saved somewhere else is not touched.'))return;
   const s=await legGetSitting(id);await legTx('chunks','readwrite',st=>st.delete(IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER])));await legTx('sittings','readwrite',st=>st.delete(id));
+  if(db&&currentUser&&s&&s.online){try{await db.storage.from('amitlegacy-audio').remove([s.online]);}catch(e){}}
   if(db&&currentUser&&s&&s.dbId){try{await db.from('leg_sittings').delete().eq('id',s.dbId);}catch(e){}}legToast('It is gone.');legRefreshLibrary();}
 
 // ── building the pages ──
@@ -680,9 +700,9 @@ function legMount(){
    +'<div class="leg-setup" id="legSetup"></div><div class="leg-done" id="legDone"></div><div class="leg-qcard" id="legQ" style="display:none"></div></div>';
   document.getElementById('leg-body-3').innerHTML='<div class="leg-promise"><h2>The promise</h2><div class="big">What you choose to keep stays yours. What you choose not to share stays private. What you actually said can always be told apart from anything a machine wrote about it.</div>'
    +'<h3>Where your voice lives</h3><p>Your recording is saved on this device first, in small pieces as you speak, so a closed page or a lost connection does not lose it. If the page is closed mid-recording, the next visit finds it and puts it in your books.</p>'
-   +'<h3>Your account</h3><p>When you are signed in, each chapter\'s outline and words are saved to your account. The audio is not uploaded. A copy on this device alone is not a backup: use <i>Save a second copy</i> on a chapter to put it in a folder you choose, and I will check that it can be opened.</p>'
+   +'<h3>Your account</h3><p>When you are signed in, each chapter\'s outline and words are saved to your account. Audio is uploaded only when you press <i>Keep audio online</i> on a chapter; then a private copy is kept in your own account, reachable only by you. Video is never uploaded. A copy on this device alone is not a backup: use <i>Save a second copy</i> on a chapter to put it in a folder you choose, and I will check that it can be opened.</p>'
    +'<h3>Sharing</h3><p>Every chapter starts as <i>only me</i>. You can invite a husband, wife or friend into a book so each of you tells your own side of the same story. They see nothing of yours until you set a chapter to <i>the people in this book</i>, and then they can read its words (the recording stays on your device). You can change a chapter back to <i>only me</i> at any time.</p>'
-   +'<h3>Video</h3><p>If you turn on <i>Record video too</i>, the video is kept on this device exactly like the audio. It is never uploaded. Keeping video online, so it survives losing the device, is intended as an optional paid step later; it is not built.</p><h3>Amit asking you more</h3><p>If you turn on <i>Amit asks me questions afterwards</i>, then when you finish a recording Amit reads your words and asks one gentle question aloud, as a good listener would. You can answer by speaking, say <i>not yet</i>, skip it, or stop. A skipped question is kept as <i>left unsaid, by choice</i>. Every question is saved with the chapter that answers it, so whoever listens later knows what was asked. To do this, the <b>written words</b> (never the recording) are posted into your own private Ask Amit chat. Without sign-in, or if Amit does not answer, a question from a fixed list is asked instead and is marked as such.</p><h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
+   +'<h3>Video</h3><p>If you turn on <i>Record video too</i>, the video is kept on this device exactly like the audio. It is never uploaded. To give someone a video, download it from the chapter and send it yourself, for example by email. Keeping video online is intended as an optional paid step later; it is not built.</p><h3>Amit asking you more</h3><p>If you turn on <i>Amit asks me questions afterwards</i>, then when you finish a recording Amit reads your words and asks one gentle question aloud, as a good listener would. You can answer by speaking, say <i>not yet</i>, skip it, or stop. A skipped question is kept as <i>left unsaid, by choice</i>. Every question is saved with the chapter that answers it, so whoever listens later knows what was asked. To do this, the <b>written words</b> (never the recording) are posted into your own private Ask Amit chat. Without sign-in, or if Amit does not answer, a question from a fixed list is asked instead and is marked as such.</p><h3>Your words</h3><p>The words on a chapter are what your browser heard, and may be wrong. They are never allowed to replace the recording. You can always listen to what you really said.</p>'
    +'<h3>It is always yours to take</h3><p>Every chapter has <i>Audio</i> and <i>Words</i> buttons, so you hold plain files that need no Amit, no account and no internet.</p>'
    +'<h3>Who may keep it</h3><p>You can name people you trust to keep your books. <b>Opening a book after you are gone is not built yet.</b> Until it is, anything marked <i>After I am gone</i> stays closed to everyone, and the names here only record your wish.</p><div id="legKeepers"></div><h3>What the people who run Amit can see</h3><p>Today, the outline and written words saved to your account are stored in Amit\'s database and are <b>not</b> locked so that only you can open them. The people who run that database could technically read them. Your recordings are not there: they are only on your device and in any second copy you make. A stronger lock for your words is possible, but it would stop Amit from reading them to ask you questions, so it is your choice to make later.</p><div class="leg-acts"><button class="leg-btn primary" onclick="legDlAllText()">DOWNLOAD ALL MY WORDS</button></div><p id="legStore" style="margin-top:22px;color:var(--muted);font-size:14px"></p></div>';
   legBuildSetup();legNextPrompt(false);legRecover().then(()=>{legRefreshLibrary();legDueCheck();});
@@ -729,13 +749,13 @@ function legSitHtml(s,idx,total){
   const d=new Date(s.started),st=s.state||'only_me';
   const opt=(v,l)=>'<option value="'+v+'"'+(st===v?' selected':'')+'>'+l+'</option>';
   return '<div class="leg-sit" id="sit-'+s.id+'"><div style="display:flex;align-items:center"><div class="when">Chapter '+(total-idx)+' · '+d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div><span class="leg-star'+(s.star?' on':'')+'" title="Keep close to my heart" onclick="legStar(\''+s.id+'\')">'+(s.star?'★':'☆')+'</span></div>'
-   +'<div class="meta">'+(s.video?'video · ':'')+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+'</div>'
+   +'<div class="meta">'+(s.video?'video · ':'')+legFmt(s.dur)+(s.listener?' · told to '+legEsc(s.listener):'')+' · <span class="leg-badge '+(s.dbId?'ok':'')+'">'+(s.dbId?'outline saved to your account':'on this device only')+'</span>'+(s.second?' · <span class="leg-badge ok">second copy checked</span>':'')+(s.online?' · <span class="leg-badge ok">audio kept online</span>':'')+'</div>'
    +(s.anchors&&s.anchors.length?'<div class="leg-ancrow">'+s.anchors.map(a=>'<span class="leg-anc"><img src="'+a.url+'"><small>'+legEsc(a.label||'')+'</small></span>').join('')+'</div>':'')
    +(s.answersQ?'<div class="leg-q">Amit asked: “'+legEsc(s.answersQ.text)+'”'+(s.answersQ.by==='list'?' <small>(from the list)</small>':'')+'</div>':'')+segs
    +(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<div class="leg-q">Amit asked: “'+legEsc(q.text)+'” <small>'+(q.status==='skipped'?'left unsaid, by choice':q.status==='not_yet'?'for another day':'not answered yet')+'</small></div>').join('')
    +'<div class="leg-player" id="pl-'+s.id+'"></div><div class="leg-read" id="rd-'+s.id+'" style="display:none"></div>'
    +'<div class="leg-who"><label>Who may hear this: <select onchange="legSetState(\''+s.id+'\',this.value)">'+opt('only_me','Only me')+opt('shared','The people in this book')+opt('after_gone','After I am gone (kept closed for now)')+opt('destroy','Destroy it on a date I choose')+'</select></label>'+(st==='destroy'&&s.destroyOn?' <small>on '+legEsc(s.destroyOn)+'</small>':'')+'</div>'
-   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button>'+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
+   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button>'+(!s.video&&currentUser?'<button class="leg-btn" onclick="legKeepOnline(\''+s.id+'\')">'+(s.online?'☁ AUDIO IS ONLINE':'☁ KEEP AUDIO ONLINE')+'</button>':'')+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
 }
 async function legAddNote(id,i){const s=await legGetSitting(id),g=s.segs[i];const text=prompt('Add a note beside this part. What you said stays exactly as it was; this is added later, and marked as added later.','');if(!text||!text.trim())return;
   const kind=confirm('Is this a CORRECTION of something that was wrong?\n\nOK = a correction.  Cancel = a footnote (something you understand now, or want to add).')?'correction':'footnote';

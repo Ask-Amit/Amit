@@ -27,3 +27,10 @@ None yet.
 - Smoke test (jsdom + fake IndexedDB): 22 checks pass, no page errors. Real-device behaviour (iPhone recording, speech, chat reply flow, video) still untested.
 - Not built: keeper release after death, online audio/video upload (storage costs not researched), AI topic grouping.
 - Waiting: Ryan runs migration 002; says "push"; approves root CLAUDE.md path-table line; Helper "Press Enter when I let go" setting is still off.
+
+## 2026-12-18 (later) — v1.05 and v1.06
+- v1.05: the words are written automatically (the switch stays, on by default). Pushed.
+- v1.06: a chapter's AUDIO can be kept online with "Keep audio online" (private bucket `amitlegacy-audio`, folder = the person's user id, 50 MB a file; delete also removes the online file; the download falls back to the online copy if the device lost it). VIDEO stays on the device, never uploaded; sent by the person (email). Migration `Database\migration_2026-12-18_003_amitlegacy_audio_bucket.sql` must be RUN before the button works.
+- Known: the security rule only lets the teller save a chapter (teller_id = signed-in user). Recording a parent under the child's login and handing it to the parent is NOT built; needs a "recorded by" column and a rule (design in the session).
+- Storage costs researched 2026-12-18 (Supabase pricing page): Pro $25/month includes 100 GB storage, overage $0.0213/GB; Free file cap 50 MB, Pro up to 500 GB. Which plan the project is on: not verified.
+- Carol Nord's login (users row b10f0604) display name set to "Carol Nord" on 2026-12-18.
