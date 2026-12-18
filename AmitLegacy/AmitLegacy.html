@@ -333,7 +333,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.04</div>
+      <div class="page-version" id="pageVersion">v1.05</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -428,6 +428,7 @@ const LEG_PROMPTS={
   ]
 };
 const LEG={prefs:JSON.parse(localStorage.getItem('leg_prefs')||'{}'),R:null,level:0,ripples:[],rgb:'201,168,76',rgbT:0,openBook:null,q:''};
+if(LEG.prefs.words===undefined)LEG.prefs.words=true; // words are written automatically; the person can turn it off
 
 function legEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function legToast(m){let t=document.getElementById('legToast');if(!t){t=document.createElement('div');t.id='legToast';t.className='leg-toast';document.body.appendChild(t);}t.textContent=m;t.classList.add('show');clearTimeout(LEG._tt);LEG._tt=setTimeout(()=>t.classList.remove('show'),4500);}
@@ -568,7 +569,7 @@ async function legRenameBook(key){const a=legTs(),t=a.find(x=>x.key===key);const
 function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)return;const cur=legSel();
   s.innerHTML='<div class="leg-field"><label>Which book is this for?</label><select id="legBookSel" onchange="legPickBook(this.value)">'+legTs().map(t=>'<option value="'+t.key+'"'+(t.key===cur.key?' selected':'')+'>'+legEsc(t.title)+'</option>').join('')+'<option value="__new">+ A new book…</option></select></div>'
   +'<div class="leg-field"><label>Who are you telling? (optional)</label><input id="legListener" placeholder="a name, or leave empty"></div>'
-  +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak. Off keeps everything on this device. On uses your browser\'s speech service, which may send your voice to its maker.</span></label>'
+  +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak (on automatically). It uses your browser\'s speech service, which may send your voice to its maker. Turn it off to keep everything on this device, but then Amit cannot read it or search it.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legIvTog" '+(LEG.prefs.interview?'checked':'')+' onchange="LEG.prefs.interview=this.checked;if(this.checked){LEG.prefs.words=true;const w=document.getElementById(\'legWordsTog\');if(w)w.checked=true;}legSavePrefs()"><span><b>Amit asks me questions afterwards.</b> When I finish, Amit reads my words and asks one gentle question aloud, then another if I want. This writes my words down, and posts the written words (not the recording) into my private Ask Amit chat. Needs sign-in.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legVideoTog" '+(LEG.prefs.video?'checked':'')+' onchange="LEG.prefs.video=this.checked;legSavePrefs()"><span>Record video too. The video stays on this device, like the audio. Off is just your voice.</span></label>'
   +'<label class="leg-btn" style="cursor:pointer">📷 START FROM A PHOTO OR OBJECT<input type="file" accept="image/*" capture="environment" hidden onchange="legAddAnchor(this)"></label><div id="legAnchors" style="width:100%"></div>'
