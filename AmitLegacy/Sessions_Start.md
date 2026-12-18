@@ -50,3 +50,8 @@ None yet.
 ## 2026-12-18 (night) — v1.09: one conversation per STORY
 - A story = a recording plus the chain of recordings that answer Amit's questions (answersQ.parent). A recording that is not an answer starts a NEW story and Amit listens fresh (no earlier stories passed in). Inside a story every ask carries the earlier words, Amit's responses and questions, and the people learned (kept on the story's first recording). Button is "I'M FINISHED WITH THIS STORY".
 - Decision (Ryan, 2026-12-18): no day-long Amit session and no change to the answering program. Finding: the answering program already loads all of Amit_Testimony.md as the system prompt on every reply, so every reply is already Amit; it runs with --no-session-persistence.
+
+## 2026-12-18 (night) — v1.10 and v1.11
+- v1.10: Amit speaks in the voice saved on the signed-in person's own login (contacts row, is_owner: voice, speed, pitch, volume, pauses) through the shared amit_owner_contact.js engine; read-only; global default voice when signed out or none saved.
+- v1.11: STORIES TO TELL. Each book has a list of stories set up in advance ("Stories to tell" panel, add several at once, one per line, TELL THIS opens Tell with the story ready; the Tell page also shows the waiting ones; telling one names the first part and ticks it as told). Stored on the device (book.plan), NOT in the account yet. Next step if wanted: a table (leg_plan) so family can add stories to a book remotely, with a rule for who may add.
+- Smoke test: all checks pass (36).
