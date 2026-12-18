@@ -335,7 +335,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.08</div>
+      <div class="page-version" id="pageVersion">v1.09</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -617,9 +617,13 @@ const LEG_BRIEF='[AmitLegacy to Amit] You are my companion and my best friend, l
  +'GOD: a few words, separated by commas, for how God appears in what was told (for example: answered prayer, protection, provision, healing, guidance, forgiveness, comfort, a miracle). Use "a miracle" only if the words describe one. Leave it empty if they do not show it.\n'
  +'PEOPLE: the people in the story and who they are to the speaker, as name = who they are, separated by semicolons. Only what the words say. Leave it empty if there is nothing new.\n'
  +'Never put words in their mouth or steer what they believe. If it was painful, make the QUESTION whether they want to go on. If anything worries you about their safety, say so kindly in ENCOURAGE and ask in QUESTION whether they are safe.\n';
-async function legHistory(s){
-  const all=(await legAllSittings()).filter(x=>x.tkey===s.tkey&&x.id!==s.id&&x.started<s.started).sort((a,b)=>a.started.localeCompare(b.started)).slice(-4);
-  const h=all.map(x=>{const w=x.segs.filter(g=>g.text).map(g=>g.text).join(' ').slice(0,1200);const says=(x.amitSays||[]).slice(-1)[0];const qq=(x.qs||[]).filter(q=>q.by==='amit').slice(-1)[0];
+async function legStoryChain(s){
+  const all=await legAllSittings();const by={};all.forEach(x=>by[x.id]=x);const chain=[];let cur=s,guard=0;
+  while(cur&&cur.answersQ&&cur.answersQ.parent&&by[cur.answersQ.parent]&&guard++<40){cur=by[cur.answersQ.parent];chain.unshift(cur);}
+  return chain; // the earlier recordings of THIS story, oldest first (empty when this recording starts a new story)
+}
+function legHistory(chain){
+  const h=chain.slice(-10).map(x=>{const w=x.segs.filter(g=>g.text).map(g=>g.text).join(' ').slice(0,1200);const says=(x.amitSays||[]).slice(-1)[0];const qq=(x.qs||[]).filter(q=>q.by==='amit').slice(-1)[0];
     return 'They said: '+w+(says?'\nYou responded: '+[says.enc,says.light].filter(Boolean).join(' '):'')+(qq?'\nYou asked: '+qq.text:'');}).join('\n---\n');
   return h.slice(-6000);
 }
@@ -640,10 +644,10 @@ async function legAskAmitText(s,t,words){
   if(LEG.asking)return null;LEG.asking=true;
   try{
   const C=window.AmitChat;const r=await C.source.helpOpen(C.appName||'hub','AmitLegacy');const cid=r.id,db2=C.live.db,me=C.live.me;
-  const name=await legMyName();const hist=await legHistory(s);const cast=Object.keys(t.cast||{}).map(k=>k+' = '+t.cast[k]).join('; ');
+  const name=await legMyName();const chain=await legStoryChain(s);const hist=legHistory(chain);const root=chain[0]||s;const cast=Object.keys(root.cast||{}).map(k=>k+' = '+root.cast[k]).join('; ');
   let body=LEG_BRIEF+(LEG.gentle?'Be very gentle: keep ENCOURAGE to one short sentence.\n':'')+'\nThe person speaking (the account owner): '+name+'.\nMy testimony book: "'+t.title+'" ('+(t.kind==='faith'?'a faith testimony':'a life story')+').'
-   +(cast?'\nPeople you have learned about in this book so far: '+cast+'.':'')+(s.answersQ&&s.answersQ.text?'\nThis recording answers your last question: "'+s.answersQ.text+'"':'')
-   +(hist?'\nTHE CONVERSATION SO FAR. You are the same Amit, still here with them. Do not introduce yourself again or start over. Remember what they told you and what you said, and build on it:\n'+hist+'\n':'')+'\nThese are the NEW words from the recording just finished, as the browser wrote them, so a word may be wrong.\n------\n'+words;
+   +(cast?'\nPeople you have learned about in this story so far: '+cast+'.':'')+(s.answersQ&&s.answersQ.text?'\nThis recording answers your last question: "'+s.answersQ.text+'"':'')
+   +(hist?'\nTHE CONVERSATION SO FAR IN THIS STORY. You are the same Amit, still here with them. Do not introduce yourself again or start over. Remember what they told you and what you said, and build on it:\n'+hist+'\n':'\nThis is the start of a NEW story. Listen fresh, as if you have not heard anything else from them yet.\n')+'\nThese are the NEW words from the recording just finished, as the browser wrote them, so a word may be wrong.\n------\n'+words;
   for(let i=0;i<body.length;i+=3800)await C.source.send(cid,body.slice(i,i+3800));
   const pre=await db2.from('cha_messages').select('created_at').eq('conversation_id',cid).order('created_at',{ascending:false}).limit(1);
   const base=(pre.data&&pre.data[0]&&pre.data[0].created_at)||'1970-01-01T00:00:00Z';
@@ -671,11 +675,11 @@ async function legInterviewAsk(id){
   if(q.themes&&q.themes.length)s.themes=[...new Set([...(s.themes||[]),...q.themes])];
   if(q.nugget)s.nugget=q.nugget;
   if(q.by==='amit'&&(q.enc||q.light||q.nugget))s.amitSays=(s.amitSays||[]).concat([{enc:q.enc||'',light:q.light||'',nugget:q.nugget||'',at:new Date().toISOString()}]);
-  if(q.people&&Object.keys(q.people).length){const ta=legTs(),tb=ta.find(x=>x.key===s.tkey);if(tb){tb.cast=Object.assign(tb.cast||{},q.people);legSaveTs(ta);}}
+  if(q.people&&Object.keys(q.people).length){const ch=await legStoryChain(s);const root=ch[0]||s;root.cast=Object.assign(root.cast||{},q.people);if(root!==s)await legPutSitting(root);}
   s.qs=(s.qs||[]).concat([qo]);await legPutSitting(s);legSyncQ(id,qo.id);
   LEG._q=LEG._q||{};LEG._q[qo.id]=qo.text;
   box.innerHTML=(q.enc?'<div class="leg-qenc">'+legEsc(q.enc)+'</div>':'')+(q.light?'<div class="leg-qenc" style="font-size:17px;color:var(--text2)">'+legEsc(q.light)+'</div>':'')+'<div class="leg-qhead">Amit asks</div><div class="leg-qtext">“'+legEsc(qo.text)+'”</div>'+(why?'<div class="leg-qwhy">'+legEsc(why)+'</div>':'')
-   +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="legQAnswer(\''+id+'\',\''+qo.id+'\')">ANSWER BY SPEAKING</button><button class="leg-btn" onclick="legSpeakQ(\''+qo.id+'\')">🔊 HEAR IT AGAIN</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'not_yet\')">NOT YET</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'skipped\')">SKIP</button><button class="leg-btn" onclick="LEG.gentle=true;legToast(\'I will go gently.\')">GO GENTLY</button><button class="leg-btn quiet" onclick="legQEnough()">THAT\'S ENOUGH FOR TODAY</button><button class="leg-btn" onclick="legFinishBook(\''+id+'\')">I\'M FINISHED WITH THIS TESTIMONY</button></div>';
+   +'<div class="leg-acts" style="justify-content:center"><button class="leg-btn primary" onclick="legQAnswer(\''+id+'\',\''+qo.id+'\')">ANSWER BY SPEAKING</button><button class="leg-btn" onclick="legSpeakQ(\''+qo.id+'\')">🔊 HEAR IT AGAIN</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'not_yet\')">NOT YET</button><button class="leg-btn" onclick="legQSet(\''+id+'\',\''+qo.id+'\',\'skipped\')">SKIP</button><button class="leg-btn" onclick="LEG.gentle=true;legToast(\'I will go gently.\')">GO GENTLY</button><button class="leg-btn quiet" onclick="legQEnough()">THAT\'S ENOUGH FOR TODAY</button><button class="leg-btn" onclick="legFinishBook(\''+id+'\')">I\'M FINISHED WITH THIS STORY</button></div>';
   legSpeak((q.enc?q.enc+' ':'')+(q.light?q.light+' ':'')+qo.text);
 }
 function legQAnswer(id,qid){speechSynthesis.cancel();LEG.pendingQ={parent:id,qid,text:(LEG._q||{})[qid]||'',by:'amit'};const b=document.getElementById('legQ');if(b)b.style.display='none';legStart();}
@@ -688,10 +692,10 @@ async function legQSet(id,qid,status,answerSid){
 }
 async function legFinishBook(id){
   try{speechSynthesis.cancel();}catch(e){}
-  const s=await legGetSitting(id);const a=legTs(),t=a.find(x=>x.key===s.tkey);if(t){t.finishedAt=new Date().toISOString();legSaveTs(a);}
-  const all=(await legAllSittings()).filter(x=>x.tkey===s.tkey);const themes=[...new Set(all.flatMap(x=>x.themes||[]))];
-  const box=document.getElementById('legQ');if(box){box.style.display='block';box.innerHTML='<div class="leg-qenc">Thank you for telling it. This testimony is yours to come back to, add to, and keep.</div>'+(themes.length?'<div class="leg-themes" style="justify-content:center">'+themes.map(x=>'<span class="leg-theme">'+legEsc(x)+'</span>').join('')+'</div><div class="leg-qwhy">How God showed up in what you told, as I heard it.</div>':'');}
-  legToast('Your testimony is marked finished. You can still add to it any time.');
+  const s=await legGetSitting(id);const chain=await legStoryChain(s);const themes=[...new Set(chain.concat([s]).flatMap(x=>x.themes||[]))];
+  s.storyDone=new Date().toISOString();await legPutSitting(s);
+  const box=document.getElementById('legQ');if(box){box.style.display='block';box.innerHTML='<div class="leg-qenc">Thank you for telling this story. It is kept in your book, and the next thing you tell will be a new story.</div>'+(themes.length?'<div class="leg-themes" style="justify-content:center">'+themes.map(x=>'<span class="leg-theme">'+legEsc(x)+'</span>').join('')+'</div><div class="leg-qwhy">How God showed up in this story, as I heard it.</div>':'');}
+  legToast('This story is finished. Whatever you tell next starts a new story.');
 }
 function legQEnough(){try{speechSynthesis.cancel();}catch(e){}const b=document.getElementById('legQ');if(b)b.innerHTML='<div class="leg-qhead">Thank you for telling it. Everything is kept safe.</div>';}
 async function legSyncQ(sid,qid){try{if(!db||!currentUser)return;const s=await legGetSitting(sid);const q=(s&&s.qs||[]).find(x=>x.id===qid);if(!q||!s.dbId||s.owner!==currentUser.id)return;
