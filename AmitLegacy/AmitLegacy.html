@@ -11,6 +11,7 @@
 <script src="../Amit_Ask_Live.js?v=6.21"></script>
 <script src="../amit_master.js?v=0.01"></script>
 <script src="../amit_owner_contact.js?v=1.01"></script>
+<script src="../amit_direct_send.js?v=1.01"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -251,6 +252,7 @@ header{
 .leg-done{margin-top:22px;display:none;max-width:560px;padding:22px 26px;border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.4);border-radius:14px;background:rgba(var(--amit-accent-rgb,201,168,76),.07);animation:pfade .4s ease}
 .leg-done h3{font-family:var(--amit-font-title,Georgia,serif);color:var(--gold2);font-size:22px;margin-bottom:6px}
 .leg-done p{color:var(--muted);line-height:1.6;font-size:15px;margin-bottom:14px}
+.leg-bar{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;margin:10px 0}.leg-bar i{display:block;height:100%;background:var(--gold2,#f3c969)}
 .leg-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--amit-surface-raised,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.5);color:var(--text2);padding:11px 20px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:10000;max-width:86vw;text-align:center}
 .leg-toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -364,7 +366,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.15</div>
+      <div class="page-version" id="pageVersion">v1.16</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -901,7 +903,7 @@ function legSitHtml(s,idx,total){
    +legSaysHtml(s,'d')+(s.qs||[]).filter(q=>q.status!=='answered').map(q=>'<div class="leg-q">Amit asked: “'+legEsc(q.text)+'” <small>'+(q.status==='skipped'?'left unsaid, by choice':q.status==='not_yet'?'for another day':'not answered yet')+'</small>'+(q.status==='skipped'?'':' <button class="leg-btn primary" style="padding:6px 12px;font-size:10px" onclick="legAnswerFromBook(\''+s.id+'\',\''+q.id+'\')">ANSWER THIS NOW</button>')+'</div>').join('')
    +'<div class="leg-player" id="pl-'+s.id+'"></div><div class="leg-read" id="rd-'+s.id+'" style="display:none"></div>'
    +'<div class="leg-who"><label>Who may hear this: <select onchange="legSetState(\''+s.id+'\',this.value)">'+opt('only_me','Only me')+opt('shared','The people in this book')+opt('after_gone','After I am gone (kept closed for now)')+opt('destroy','Destroy it on a date I choose')+'</select></label>'+(st==='destroy'&&s.destroyOn?' <small>on '+legEsc(s.destroyOn)+'</small>':'')+'</div>'
-   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button>'+(!s.video&&currentUser?'<button class="leg-btn" onclick="legKeepOnline(\''+s.id+'\')">'+(s.online?'☁ AUDIO IS ONLINE':'☁ KEEP AUDIO ONLINE')+'</button>':'')+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
+   +'<div class="leg-acts"><button class="leg-btn primary" onclick="legSeek(\''+s.id+'\',0)">'+(s.video?'▶ WATCH':'▶ LISTEN')+'</button><button class="leg-btn" onclick="legRead(\''+s.id+'\')">📖 READ</button><button class="leg-btn" onclick="legDlAudio(\''+s.id+'\')">'+(s.video?'VIDEO ⇩':'AUDIO ⇩')+'</button><button class="leg-btn" onclick="legDlText(\''+s.id+'\')">WORDS ⇩</button><button class="leg-btn" onclick="legSecond(\''+s.id+'\')">SAVE A SECOND COPY</button>'+(currentUser?'<button class="leg-btn" onclick="legSendPopup(\''+s.id+'\')">➤ SEND TO A FRIEND</button>':'')+(!s.video&&currentUser?'<button class="leg-btn" onclick="legKeepOnline(\''+s.id+'\')">'+(s.online?'☁ AUDIO IS ONLINE':'☁ KEEP AUDIO ONLINE')+'</button>':'')+(s.segs.some(g=>g.text)?'<button class="leg-btn" onclick="legAskAmit(\''+s.id+'\')">💬 AMIT, ASK ME MORE</button>':'')+'<button class="leg-btn danger" onclick="legDelete(\''+s.id+'\')">DELETE</button></div></div>';
 }
 async function legAddNote(id,i){const s=await legGetSitting(id),g=s.segs[i];const text=prompt('Add a note beside this part. What you said stays exactly as it was; this is added later, and marked as added later.','');if(!text||!text.trim())return;
   const kind=confirm('Is this a CORRECTION of something that was wrong?\n\nOK = a correction.  Cancel = a footnote (something you understand now, or want to add).')?'correction':'footnote';
@@ -1063,6 +1065,67 @@ async function legPeople(t){
     d.innerHTML='<b>People in this book.</b> '+rows+' <button class="leg-btn" onclick="legInvitePopup(\''+t.key+'\')">＋ INVITE A FRIEND</button><div style="font-size:13px;color:var(--dim);margin-top:6px">Each person tells their own side. Nobody can hear or read another person\'s chapters unless that person chooses to share them.</div>';}
   catch(e){d.textContent='';}
 }
+
+// ---- SEND A CHAPTER DIRECTLY TO A FRIEND (v1.16, Ryan 2026-12-19) ----
+// Amit only introduces the two browsers (signed in, friends in Chats). The file goes straight from this device to theirs, encrypted by the browsers, and is never stored on Amit's servers. Both people must have Amit open at the same time.
+LEG.send=null;
+async function legSendPopup(id){
+  if(!currentUser){legToast('Sign in first, so Amit knows who is sending.');return;}
+  const C=window.AmitChat;let list=[];try{if(C&&C.source&&C.source.friends){const f=await C.source.friends();list=(f&&f.friends)||[];}}catch(e){}
+  const head='<div style="font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);margin-bottom:6px">Send this chapter to a friend</div>';
+  if(!list.length){popupOpen(head+'<p style="font-size:15px;color:var(--muted);line-height:1.6">You have no friends in your Amit chat yet. Add the person in <b>Chats</b> first; when they accept, come back here.</p>');return;}
+  popupOpen(head+'<p style="font-size:13px;color:var(--muted);margin-bottom:14px">It goes straight from your device to theirs, scrambled so only they can open it. Nothing is kept on Amit\'s servers. You both need Amit open at the same time, and you keep this page open until it is done.</p>'
+   +'<div class="leg-field" style="margin-bottom:16px"><label>Who</label><select id="legSdWho">'+list.map(f=>'<option value="'+f.userId+'" data-n="'+legEsc(f.name)+'">'+legEsc(f.name)+'</option>').join('')+'</select></div><button class="leg-btn primary" onclick="legSendStart(\''+id+'\')">SEND</button>');}
+// find the one-to-one chat with this friend, or start one
+async function legChatWith(friendId){
+  try{const mine=(await db.from('cha_participants').select('conversation_id').eq('user_id',currentUser.id).eq('status','accepted')).data||[];
+    const ids=mine.map(x=>x.conversation_id);
+    if(ids.length){const theirs=(await db.from('cha_participants').select('conversation_id').eq('user_id',friendId).in('conversation_id',ids)).data||[];
+      for(const x of theirs){const all=(await db.from('cha_participants').select('user_id').eq('conversation_id',x.conversation_id).in('status',['accepted','invited'])).data||[];
+        if(all.length===2)return x.conversation_id;}}
+  }catch(e){}
+  return await window.AmitChat.source.createConversation('', 'personal',[friendId]);}
+async function legSendStart(id){
+  const sel=document.getElementById('legSdWho');if(!sel)return;const friend=sel.value,fname=sel.options[sel.selectedIndex].dataset.n||'your friend';
+  popupClose();
+  try{
+    const s=await legGetSitting(id);if(!s){legToast('I could not find that chapter.');return;}
+    const all=(await legAllSittings()).filter(x=>x.tkey===s.tkey).sort((a,b)=>a.started.localeCompare(b.started));
+    const nm=legChapterNames(all)[s.id],blob=await legAssemble(id,s.mime);
+    if(!blob.size){legToast('That chapter has no recording to send.');return;}
+    legSendPanel('Getting ready to send “'+legEsc(nm.topic)+'” to '+legEsc(fname)+'…',null);
+    const h=await AmitSend.send(db,blob,{name:nm.media,type:blob.type,
+      onState:x=>legSendPanel(legEsc(x),h0()),
+      onRequest:(code,who)=>new Promise(res=>{LEG.sendAllow=res;legSendPanel('<b>'+legEsc(who||fname)+'</b> has opened it and sees the code <b style="font-size:26px;letter-spacing:4px;color:var(--gold2)">'+code+'</b>.<br>Does your friend say the same code?<div style="margin-top:10px"><button class="leg-btn primary" onclick="legSendAllow(true)">YES, SAME CODE: ALLOW</button> <button class="leg-btn danger" onclick="legSendAllow(false)">NO</button></div>',h0());}),
+      onProgress:(a,b)=>legSendPanel('Sending… '+Math.round(100*a/b)+'% ('+Math.round(a/1e6)+' of '+Math.round(b/1e6)+' MB)<div class="leg-bar"><i style="width:'+(100*a/b)+'%"></i></div>',h0())});
+    LEG.send=h;
+    const link=location.origin+location.pathname+'#recv='+h.token;
+    const conv=await legChatWith(friend);
+    await window.AmitChat.source.send(conv,'📖 I am sending you a chapter of my story: “'+nm.topic+'”. Open Amit now and press this link, then choose where to save it. Keep Amit open until it finishes. '+link);
+    legSendPanel('Sent the link to '+legEsc(fname)+' in your chat. Keep this page open until they have it.',h);
+    await h.done;legSendPanel('✓ '+legEsc(fname)+' has it.',null);legToast(fname+' has your chapter.');LEG.send=null;
+  }catch(e){legSendPanel('The chapter was not sent: '+legEsc((e&&e.message)||'try again.'),null);LEG.send=null;}
+  function h0(){return LEG.send;}
+}
+function legSendAllow(v){if(LEG.sendAllow){const f=LEG.sendAllow;LEG.sendAllow=null;f(v);}}
+function legSendPanel(html,h){let p=document.getElementById('legSendPanel');if(!p){p=document.createElement('div');p.id='legSendPanel';p.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9998;max-width:520px;width:calc(100% - 24px);background:var(--card,#1a2030);border:1px solid var(--gold2,#f3c969);border-radius:14px;padding:16px 18px;font-size:15px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,.5)';document.body.appendChild(p);}
+  p.innerHTML=html+(h?'<div style="margin-top:10px"><button class="leg-btn quiet" onclick="LEG.send&&LEG.send.cancel();document.getElementById(\'legSendPanel\').remove()">CANCEL</button></div>':'<div style="margin-top:8px"><button class="leg-btn quiet" onclick="document.getElementById(\'legSendPanel\').remove()">CLOSE</button></div>');}
+// ---- RECEIVING: the link in a chat message opens this page with #recv=<secret> ----
+function legRecvWatch(){const m=/^#recv=([\w-]{16,})$/.exec(location.hash);if(!m)return;const token=m[1];history.replaceState(null,'',location.pathname);let n=0;
+  const iv=setInterval(()=>{if(currentUser){clearInterval(iv);legRecvOffer(token);}else if(++n>40){clearInterval(iv);legToast('Sign in to Amit, then press the link again to receive what was sent.');}},500);}
+function legRecvOffer(token){
+  legSendPanel('<b>Something is being sent to you.</b><div style="margin:8px 0">Tell your friend this code, so they know it is you:</div><div id="legRvCode" style="font-size:34px;letter-spacing:6px;color:var(--gold2)">…</div>',null);
+  const fs=!!window.showSaveFilePicker;
+  let who='';try{who=(window.AmitChat&&AmitChat.source&&AmitChat.source.nameOf)?AmitChat.source.nameOf(currentUser.id):'';}catch(e){}
+  AmitSend.receive(db,token,{who:who,
+    onCode:c=>{const e=document.getElementById('legRvCode');if(e)e.textContent=c;},
+    onMeta:meta=>new Promise((res,rej)=>{legSendPanel('<b>'+legEsc(meta.name)+'</b> ('+Math.round(meta.size/1e6)+' MB) is ready.<div style="margin-top:10px"><button class="leg-btn primary" id="legRvSave">'+(fs?'CHOOSE WHERE TO SAVE IT':'START RECEIVING')+'</button></div>',null);
+      document.getElementById('legRvSave').onclick=async()=>{try{
+        if(fs){const fh=await showSaveFilePicker({suggestedName:meta.name});const w=await fh.createWritable();res({write:d=>w.write(d),close:()=>w.close()});}else res(null);
+        legSendPanel('Receiving…<div class="leg-bar"><i id="legRvBar" style="width:0"></i></div>',null);}catch(e){rej(e);}};}),
+    onProgress:(g,tot)=>{const b=document.getElementById('legRvBar');if(b&&tot)b.style.width=(100*g/tot)+'%';}
+  }).then(r=>{if(r.blob)legDownload(r.blob,r.meta.name);legSendPanel('✓ <b>'+legEsc(r.meta.name)+'</b> is saved. It came straight from your friend.',null);})
+   .catch(e=>legSendPanel('It did not arrive: '+legEsc((e&&e.message)||'try again.')+'<br><small>Ask your friend to send it again and keep their page open.</small>',null));}
 async function legInvitePopup(key){
   const C=window.AmitChat;let list=[];try{if(C&&C.source&&C.source.friends){const f=await C.source.friends();list=(f&&f.friends)||[];}}catch(e){}
   const head='<div style="font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);margin-bottom:6px">Invite a friend to this book</div>';
@@ -1786,6 +1849,7 @@ function popupClose(){
 // LOGIN CONNECTION — the one live piece of this template. Supabase auth
 // only: knows who is signed in. No data reads/writes beyond that.
 // ══════════════════════════════════════════════
+legRecvWatch();
 if(db){
   db.auth.onAuthStateChange((event,session)=>{
     currentUser=session?session.user:null;
