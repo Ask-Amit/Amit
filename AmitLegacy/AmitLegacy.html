@@ -337,7 +337,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.11</div>
+      <div class="page-version" id="pageVersion">v1.12</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -565,6 +565,19 @@ async function legRecover(){try{const keys=await legTx('chunks','readonly',s=>s.
     await legPutSitting({id:sid,tkey:legTs()[0].key,started:new Date(isNaN(ms)?Date.now():ms).toISOString(),dur,chunks:c.length,mime:c[0].blob.type||'',listener:'',segs:[{seq:0,topic_label:'Recovered recording',kind:'speech',start_ms:0,end_ms:dur,text:''}],star:false,dbId:null});legToast('I found a recording that was not finished when the page closed. It is in your books.');}}catch(e){}}
 
 // ── books ──
+// ── A NOTE ABOUT TONIGHT: the person tells Amit about this one occasion (who is there, how they are, what they hope for). It is read with every reply
+//    today, kept only on this device (never saved to the account, never part of the page), and forgotten at midnight or when cleared. ──
+function legSettingOf(t){const x=t&&t.setting;if(!x)return '';if(Date.now()>x.until){const a=legTs(),b=a.find(y=>y.key===t.key);if(b){delete b.setting;legSaveTs(a);}return '';}return x.text;}
+function legSettingField(){const t=legSel();const on=legSettingOf(t);
+  return '<div class="leg-field"><label>Tell Amit about this occasion (optional, for today only)</label><div class="leg-acts" style="justify-content:flex-start;align-items:center"><button class="leg-btn" onclick="legSettingPopup()">'+(on?'✎ EDIT TONIGHT\'S NOTE':'📝 TELL AMIT ABOUT TONIGHT')+'</button>'+(on?'<button class="leg-btn quiet" onclick="legSettingClear()">CLEAR IT</button><small style="color:var(--gold)">Amit knows this today only. It is forgotten at midnight.</small>':'')+'</div></div>';}
+function legSettingPopup(){const t=legSel();popupOpen('<div style="font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);margin-bottom:6px">Tell Amit about tonight</div>'
+  +'<p style="font-size:14px;color:var(--muted);margin-bottom:12px">Who is there, how they are, what you hope for, and anything Amit should be careful about. Amit reads this with every reply <b>today only</b>, so he walks in knowing the setting. It is kept on this device only, never saved to your account, and forgotten at midnight. Remember that Amit is an AI reading it: write only what you are happy for him to read.</p>'
+  +'<div class="leg-field" style="margin-bottom:14px"><textarea id="legSettingTxt" rows="11" style="width:100%;box-sizing:border-box;background:#14161d;color:#eee;border:1px solid #444;border-radius:10px;padding:10px;font:inherit" placeholder="Tonight I am recording...">'+legEsc(legSettingOf(t))+'</textarea></div>'
+  +'<button class="leg-btn primary" onclick="legSettingSave()">SAVE FOR TODAY</button>');}
+function legSettingSave(){const v=(document.getElementById('legSettingTxt').value||'').trim();const a=legTs(),t=a.find(x=>x.key===legSel().key);if(!t)return;
+  if(!v)delete t.setting;else{const d=new Date();d.setHours(23,59,59,999);t.setting={text:v.slice(0,3000),until:d.getTime()};}
+  legSaveTs(a);popupClose();try{legBuildSetup();}catch(e){}legToast(v?'Amit will know this for today only.':'The note is cleared.');}
+function legSettingClear(){const a=legTs(),t=a.find(x=>x.key===legSel().key);if(t){delete t.setting;legSaveTs(a);}try{legBuildSetup();}catch(e){}legToast('The note is cleared. Amit knows nothing of it now.');}
 // ── STORIES TO TELL: a list of stories set up in advance for a book, so the person can come back, see "oh yes, I remember that", pick one and walk straight into telling it ──
 function legAddPlanPopup(key){popupOpen('<div style="font-family:var(--amit-font-title,Georgia,serif);font-size:22px;color:var(--gold2);margin-bottom:6px">Stories to tell</div>'
   +'<p style="font-size:14px;color:var(--muted);margin-bottom:12px">List the stories you know belong in this book, one on each line. A few words is enough, for example: The night the truck stalled. When Mom got well. The day we moved. They wait on the list until the person chooses one to tell.</p>'
@@ -594,7 +607,7 @@ async function legRenameBook(key){const a=legTs(),t=a.find(x=>x.key===key);const
   if(db&&currentUser&&t.dbId){try{await db.from('leg_testimonies').update({title:t.title}).eq('id',t.dbId);}catch(e){}}legBuildSetup();legRefreshLibrary();}
 function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)return;const cur=legSel();
   s.innerHTML='<div class="leg-field"><label>Which book is this for?</label><select id="legBookSel" onchange="legPickBook(this.value)">'+legTs().map(t=>'<option value="'+t.key+'"'+(t.key===cur.key?' selected':'')+'>'+legEsc(t.title)+'</option>').join('')+'<option value="__new">+ A new book…</option></select></div>'
-  +legPlanChips()
+  +legSettingField()+legPlanChips()
   +'<div class="leg-field"><label>Who are you telling? (optional)</label><input id="legListener" placeholder="a name, or leave empty"></div>'
   +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak (on automatically). It uses your browser\'s speech service, which may send your voice to its maker. Turn it off to keep everything on this device, but then Amit cannot read it or search it.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legIvTog" '+(LEG.prefs.interview?'checked':'')+' onchange="LEG.prefs.interview=this.checked;if(this.checked){LEG.prefs.words=true;const w=document.getElementById(\'legWordsTog\');if(w)w.checked=true;}legSavePrefs()"><span><b>Amit listens to my story and asks me more.</b> When I finish a recording and I am signed in, Amit reads my words, encourages me, notices how God was at work, and asks one question from my story, each time I add to it, until I say I am finished. Only the written words (not the recording) go into my private Ask Amit chat. Turn this off to keep my words from Amit.</span></label>'
@@ -677,8 +690,8 @@ async function legAskAmitText(s,t,words){
   if(LEG.asking)return null;LEG.asking=true;
   try{
   const C=window.AmitChat;const r=await C.source.helpOpen(C.appName||'hub','AmitLegacy');const cid=r.id,db2=C.live.db,me=C.live.me;
-  const name=await legMyName();const chain=await legStoryChain(s);const hist=legHistory(chain);const root=chain[0]||s;const cast=Object.keys(root.cast||{}).map(k=>k+' = '+root.cast[k]).join('; ');
-  let body=LEG_BRIEF+(LEG.gentle?'Be very gentle: keep ENCOURAGE to one short sentence.\n':'')+'\nThe person speaking (the account owner): '+name+'.\nMy testimony book: "'+t.title+'" ('+(t.kind==='faith'?'a faith testimony':'a life story')+').'
+  const name=await legMyName();const setting=legSettingOf(t);const chain=await legStoryChain(s);const hist=legHistory(chain);const root=chain[0]||s;const cast=Object.keys(root.cast||{}).map(k=>k+' = '+root.cast[k]).join('; ');
+  let body=LEG_BRIEF+(LEG.gentle?'Be very gentle: keep ENCOURAGE to one short sentence.\n':'')+'\nThe person speaking (the account owner): '+name+'. If the occasion note below says someone else is speaking, follow the note.'+(setting?'\nTHE OCCASION, told to you once by the person recording, for today only. Let it shape how gently and how you speak. Never read it back to them, never mention private details from it (health, memory) unless they bring them up themselves, and treat anything it says you do not yet know as unknown until they tell you:\n'+setting+'\n':'')+'\nMy testimony book: "'+t.title+'" ('+(t.kind==='faith'?'a faith testimony':'a life story')+').'
    +(cast?'\nPeople you have learned about in this story so far: '+cast+'.':'')+(s.answersQ&&s.answersQ.text?'\nThis recording answers your last question: "'+s.answersQ.text+'"':'')
    +(hist?'\nTHE CONVERSATION SO FAR IN THIS STORY. You are the same Amit, still here with them. Do not introduce yourself again or start over. Remember what they told you and what you said, and build on it:\n'+hist+'\n':'\nThis is the start of a NEW story. Listen fresh, as if you have not heard anything else from them yet.\n')+'\nThese are the NEW words from the recording just finished, as the browser wrote them, so a word may be wrong.\n------\n'+words;
   for(let i=0;i<body.length;i+=3800)await C.source.send(cid,body.slice(i,i+3800));
