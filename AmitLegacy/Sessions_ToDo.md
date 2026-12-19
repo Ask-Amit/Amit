@@ -11,3 +11,7 @@ Open:
 - Build the open export (plain folder + readable page + one-page printed index) and its "if Amit disappears" promise.
 - Add AmitLegacy to the root CLAUDE.md path table (needs Ryan's authorization to change that file; proposed line in the session that created this folder).
 - Add AmitLegacy to the Living Testimony app list when it is built (it is in the planned list now).
+- (2026-12-18, Ryan's intent, see Sessions_Design.md "Witness, letters and the farewell testimony") Build, in this order: (1) a "Who's who" card on each book (name, relationship, who is speaking); (2) a "Write their witness" button; (3) the prayer from the heart of the story; (4) letters from family to a parent, combined with the parent's testimony on one page; (5) a farewell testimony kept for after a person passes. Ryan said it will not all be built in one night.
+- Build "when it happened" for each story (exact date, year, "about", "before we met", or unknown) with a way to change it and to reorder stories afterward, without ever changing the recorded words or audio (Ryan, 2026-12-18). Needs a column or table beside the sitting; do this before the witness button, since the witness follows that order.
+- Open decisions for Ryan on that work: where the finished witness is kept (account or device only); whether the prayer also goes to the Hub's daily prayer.
+- Verify before shipping the witness feature: Scripture quoted in a witness must be checked against the original text; the reply program can misquote.
