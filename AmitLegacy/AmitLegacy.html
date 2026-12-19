@@ -364,7 +364,7 @@ header{
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitLegacy</div>
-      <div class="page-version" id="pageVersion">v1.14</div>
+      <div class="page-version" id="pageVersion">v1.15</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -458,6 +458,7 @@ const LEG_PROMPTS={
     'Tell about a time you were afraid, and what happened.'
   ]
 };
+const LEG_VQ={small:{bps:700000,abps:64000,size:{width:{ideal:640},height:{ideal:480}}},better:{bps:1200000,abps:96000,size:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}}},best:{bps:2500000,abps:128000,size:{}}};
 const LEG={prefs:JSON.parse(localStorage.getItem('leg_prefs')||'{}'),R:null,level:0,ripples:[],rgb:'201,168,76',rgbT:0,openBook:null,q:''};
 if(LEG.prefs.words===undefined)LEG.prefs.words=true;
 if(LEG.prefs.interview===undefined)LEG.prefs.interview=true; // Amit listens automatically when signed in; the person can turn it off // words are written automatically; the person can turn it off
@@ -495,12 +496,12 @@ async function legOrbTap(){const R=LEG.R;if(!R){await legStart();return;}if(R.on
 async function legStart(){
   const E=legEls();
   if(!navigator.mediaDevices||!window.MediaRecorder){legToast('This browser cannot record here. Try Chrome, Edge, Firefox or Safari on this device.');return;}
-  const wantV=!!LEG.prefs.video;let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:wantV?{facingMode:'user'}:false});}
+  const wantV=!!LEG.prefs.video;const Q=LEG_VQ[LEG.prefs.vq||'better']||LEG_VQ.better;let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:wantV?Object.assign({facingMode:'user'},Q.size):false});}
   catch(e){legToast(wantV?'I could not reach the camera or microphone. Allow them in the address bar, then tap again, or turn video off.':'I could not reach the microphone. Allow it in the address bar, then tap again.');return;}
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
-  const mime=(wantV?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']).find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const mime=(wantV?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']).find(m=>MediaRecorder.isTypeSupported(m))||'';
   const sid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  let mr;{const base=mime?{mimeType:mime}:{};try{mr=new MediaRecorder(stream,Object.assign({},base,{audioBitsPerSecond:Q.abps},wantV?{videoBitsPerSecond:Q.bps}:{}));}catch(e){mr=new MediaRecorder(stream,base);}}
   const R={video:wantV,sid,stream,mr,mime:mr.mimeType||mime,seq:0,saved:0,on:true,paused:false,pausedAt:0,pausedTotal:0,t0:performance.now(),q:Promise.resolve(),
     answering:!!LEG.pendingQ,listener:(document.getElementById('legListener')||{}).value||'',segs:[{seq:0,topic_label:null,kind:'speech',start_ms:0,end_ms:null,text:''}]};
   LEG.R=R;
@@ -640,6 +641,7 @@ function legBuildSetup(){const s=document.getElementById('legSetup');if(!s)retur
   +'<label class="leg-switch"><input type="checkbox" id="legWordsTog" '+(LEG.prefs.words?'checked':'')+' onchange="LEG.prefs.words=this.checked;legSavePrefs()"><span>Write the words as I speak (on automatically). It uses your browser\'s speech service, which may send your voice to its maker. Turn it off to keep everything on this device, but then Amit cannot read it or search it.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legIvTog" '+(LEG.prefs.interview?'checked':'')+' onchange="LEG.prefs.interview=this.checked;if(this.checked){LEG.prefs.words=true;const w=document.getElementById(\'legWordsTog\');if(w)w.checked=true;}legSavePrefs()"><span><b>Amit listens to my story and asks me more.</b> When I finish a recording and I am signed in, Amit reads my words, encourages me, notices how God was at work, and asks one question from my story, each time I add to it, until I say I am finished. Only the written words (not the recording) go into my private Ask Amit chat. Turn this off to keep my words from Amit.</span></label>'
   +'<label class="leg-switch"><input type="checkbox" id="legVideoTog" '+(LEG.prefs.video?'checked':'')+' onchange="LEG.prefs.video=this.checked;legSavePrefs()"><span>Record video too. The video stays on this device, like the audio. Off is just your voice.</span></label>'
+  +'<div class="leg-field"><label>Video size (smaller is easier to keep and to send)</label><select id="legVq" onchange="LEG.prefs.vq=this.value;legSavePrefs()">'+[['small','Smallest: about 300 MB an hour, a little soft'],['better','Clear and small: about 540 MB an hour, sharp 720p (recommended)'],['best','Largest: about 1.1 GB an hour']].map(o=>'<option value="'+o[0]+'"'+((LEG.prefs.vq||'better')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'
   +'<label class="leg-btn" style="cursor:pointer">📷 START FROM A PHOTO OR OBJECT<input type="file" accept="image/*" capture="environment" hidden onchange="legAddAnchor(this)"></label><div id="legAnchors" style="width:100%"></div>'
   +'<button class="leg-btn" onclick="legPromptBtn()">NEED A WAY IN?</button>';legRenderAnchors();}
 

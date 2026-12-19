@@ -1,6 +1,7 @@
 # AmitLegacy - To-Do
 
 Open:
+- UNIVERSAL ONLINE VIDEO (Ryan 2026-12-19, top priority): store each finished video chapter in the person's private account so it plays on any device and can be shared by a link. Needs Ryan's decisions (who pays for storage), the Supabase plan verified, bucket limit raised, resumable upload, playback page, share-link rules. Cost figures in Sessions_Start v1.14 notes are estimates, not verified.
 - Run the migration `Database\migration_2026-12-18_001_amitlegacy_tables.sql` in the Supabase SQL editor.
 - Build the first screen: one big Record and Stop, words hidden by default (a "Show words" switch), audio saved in small chunks with a saved-count, live text restarts if the engine drops; the last-five-minutes case first, with no account needed to start the recording locally.
 - Decide the privacy statement for stored data (the developer's admin key could technically read rows; end-to-end encryption would stop that but also stop Amit's grouping and family access). Ryan's choice.
