@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.23",
+    "helperVersion":  "3.24",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-13T19:29:21Z",
-    "notes":  "3.23: My Computers - a picture or text crossing between the computers can no longer hold up the mouse. Every clipboard job now runs on its own short-lived thread with a time limit, so the keep-alive and the mouse hand-back are never delayed by a slow clipboard.",
+    "generated":  "2026-12-21T05:51:00Z",
+    "notes":  "3.24: the Coder engine no longer refuses the Amit Question window, so questions open there again instead of falling back to plain text. Also carries the Computer Health dashboard v5.15 (a setup check at the top of the Overview: what is installed on this computer, and one button that installs what is missing).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -12,8 +12,8 @@
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
-                      "sha256":  "938397b16bca981b0c5abe40d4f3362790940b27ff599ebb44c179c55b5a3d37",
-                      "bytes":  637291
+                      "sha256":  "ccca970ff0bcee524bb96b01e51cfb75ab31c8d595ec78a26130fdb66b7c01e0",
+                      "bytes":  644458
                   },
                   {
                       "name":  "activity_watcher2.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "5ce0415c02d6cd428f960b54d57ad5586f08830cca27ea881cf69b526ec33896",
-                      "bytes":  962991
+                      "sha256":  "df991b44d6c15bf0c922f7c5c506d8641176f1f8942c3c91e1e0db158114787d",
+                      "bytes":  963303
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -162,8 +162,8 @@
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "0900f159db8ec3789eff4d876603d7d27856764e9df3135cd0a6f3243ee5c058",
-                      "bytes":  69788
+                      "sha256":  "f93cf78409c1f12e879d053f039ae29533ceb5476ab1d1eda5e2622a8d159698",
+                      "bytes":  69653
                   },
                   {
                       "name":  "amit_coder_sessions.js",

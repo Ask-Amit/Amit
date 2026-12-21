@@ -365,6 +365,19 @@ header{
 .chd-kv span:nth-child(even){font-family:var(--amit-font-mono,monospace);text-align:right;color:var(--text)}
 .chd-src{font-size:13.5px;color:var(--text2);word-break:break-word}
 .chd-msg{padding:28px;text-align:center;color:var(--muted);font-size:16px}
+/* v5.15 (2026-12-14): the setup check at the top of the Overview */
+.chd-setup{border:2px solid #e0a72e;border-radius:var(--amit-radius,12px);background:rgba(224,167,46,.08);padding:16px 18px;margin:0 0 16px}
+.chd-setup h3{margin:0 0 4px;font-size:18px;color:var(--text)}
+.chd-setup p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.chd-setup ul{list-style:none;margin:0 0 12px;padding:0}
+.chd-setup li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;color:var(--text)}
+.chd-setup li i{font-style:normal;font-weight:700;width:18px;flex:none}
+.chd-setup li i.y{color:rgb(var(--amit-on-rgb,46,160,67))}.chd-setup li i.n{color:var(--amit-danger,#c73333)}.chd-setup li i.w{color:var(--muted)}
+.chd-setup li span{color:var(--muted);display:block;font-size:13px}
+.chd-setup .go{font-size:13px;padding:9px 18px}
+.chd-setup .msg{margin-left:10px;color:var(--text);font-size:13.5px}
+.chd-setup .steps{margin:10px 0 0;padding-left:20px;color:var(--text);font-size:13.5px}
+.chd-setup-ok{color:rgb(var(--amit-on-rgb,46,160,67));font-size:13.5px;margin:0 0 12px}
 /* WATCH MODE + HARD CRASHES (v5.13, 2026-11-14, Ryan) */
 .chw-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card-head);border:1px solid var(--amit-card-border,rgba(201,168,76,.22));border-radius:var(--amit-radius,12px);padding:14px 18px;margin-bottom:6px}
 .chw-dot{width:12px;height:12px;border-radius:50%;background:#555;display:inline-block;margin-right:8px;vertical-align:middle}
@@ -596,7 +609,7 @@ table.chd-x tbody tr:hover td{background:var(--amit-row-hover,rgba(255,255,255,.
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Computer Health</div>
-      <div class="page-version" id="pageVersion">v5.14</div>
+      <div class="page-version" id="pageVersion">v5.15</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -8642,6 +8655,7 @@ async function chLoadInner(){
   const dv=await chFetch(CH_BRIDGE+'/api/device');
   CH.bridge=!!(dv&&dv.deviceId);CH.devId=CH.bridge?dv.deviceId.toLowerCase():null;CH.devName=CH.bridge?dv.deviceName:null;
   if(CH.bridge){const st=await chFetch(CH_BRIDGE+'/api/tracker-status');CH.running=!!(st&&st.running)}else CH.running=false;
+  await chSetupCheck();
   // 2) whose data: the signed-in person, or Amit's own account in Demo Mode
   const owner=currentUser?currentUser.id:(demoMode?AMIT_DEMO_UID:null);
   if(!owner){CH.msg=db?'Sign in (right rail) to see your own computer, or turn Demo On to explore Amit’s.':'Can’t reach the database right now.';CH.loaded=true;chdRenderAll();return}
@@ -8937,19 +8951,88 @@ function chModeText(){if(chMode==='live'&&CH.trace.length)return `<b>Recording</
 function chBindMode(root){root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.disabled)return;chMode=b.dataset.mode;chdRenderAll()})}
 const chHint=`<div class="chd-hint"><span><kbd>Click</kbd> anything to learn what it means</span><span><kbd>Double-click</kbd> for every technical reading</span><span>Ask Amit is on the right rail</span></div>`;
 
+// ---------- setup check (v5.15, 2026-12-14, Ryan: "a normal person would never know
+// whether it is running or not") ----------
+// The first thing the Overview does is check what is installed on THIS computer.
+// What can be checked from the page today: the Amit Helper (does the bridge answer?)
+// and the hardware sensors (the bridge says notInstalled). Anything missing shows one
+// box with a checklist and one button that installs it right here. The crash catcher
+// and each separate watcher cannot be checked from the page yet (needs a Helper route).
+const CH_INSTALLER_URL='https://raw.githubusercontent.com/Ask-Amit/Amit/main/ComputerHealth/install-Amit.exe';
+async function chSetupCheck(){
+  const S={win:/Windows/i.test(navigator.userAgent),helper:CH.bridge,sensors:'unknown'};
+  if(CH.bridge){
+    try{const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);
+      const r=await fetch(CH_BRIDGE+'/api/sensors',{cache:'no-store',signal:c.signal});clearTimeout(t);
+      if(r.ok)S.sensors='ok';else{let j=null;try{j=await r.json()}catch(e){}S.sensors=j&&j.notInstalled?'missing':'added'}
+    }catch(e){S.sensors='unknown'}
+  }
+  CH.setup=S;
+}
+// sensors: 'ok' = reading, 'added' = installed but not reading (not started, or permission not given), 'missing' = not added, 'unknown' = could not tell
+function chSetupMissing(){const S=CH.setup;return !!(S&&S.win&&(!S.helper||S.sensors==='missing'||S.sensors==='added'))}
+function chSetupBox(){
+  const S=CH.setup;if(!S||!S.win)return '';
+  if(S.helper&&S.sensors==='ok')return `<div class="chd-setup-ok">✓ All set up on this computer: the Amit Helper is running and the hardware sensors are reading.</div>`;
+  if(!chSetupMissing())return '';
+  const row=(st,name,what)=>`<li><i class="${st}">${st==='y'?'✓':st==='n'?'✗':'…'}</i><div><b>${name}</b><span>${what}</span></div></li>`;
+  const sens=!S.helper?'w':(S.sensors==='ok'?'y':'n');
+  const startOnly=S.helper&&S.sensors==='added';
+  return `<div class="chd-setup" id="chdSetup"><h3>${startOnly?'Hardware sensors are installed but not reading yet':'Computer Health is not fully set up on this computer'}</h3>
+    <p>${startOnly?'Temperatures, fans and voltages are not being checked until the sensors are started.':'For this program to work, these need to be installed on this computer:'}</p>
+    <ul>${row(S.helper?'y':'n','Amit Helper','The small program that lets this page see this computer: its watchers record how it is running and catch crashes.'+(S.helper?' Installed and running.':' Not found: it is not installed, or it is not running.'))}
+    ${row(sens,'Hardware sensors (about 72 MB)','Reads temperatures, fans and voltages.'+(sens==='w'?' Can be added once the Amit Helper is installed.':S.sensors==='missing'?' Not added yet.':' Added, but not reading yet.'))}</ul>
+    <button class="chd-btn go" id="chdSetupGo" onclick="chSetupInstall()">${!S.helper?'Download the Amit installer':startOnly?'Start the sensors':'Install what’s missing'}</button><span class="msg" id="chdSetupMsg"></span>
+    ${S.helper?'':`<div class="msg" style="margin:10px 0 0">Already installed? <a href="amit-tracker://start" style="color:var(--gold)">Start the Amit Helper</a>, then <a href="#" onclick="chLoad(true);return false" style="color:var(--gold)">check again</a>.</div>`}
+    <div id="chdSetupSteps"></div></div>`;
+}
+async function chSetupInstall(){
+  const S=CH.setup||{};const b=document.getElementById('chdSetupGo'),m=document.getElementById('chdSetupMsg'),st=document.getElementById('chdSetupSteps');
+  const say=t=>{if(m)m.textContent=t};
+  if(!S.helper){
+    window.location.href=CH_INSTALLER_URL;
+    say('The installer is downloading.');
+    if(st)st.innerHTML=`<ol class="steps"><li>Your browser will warn that the file is not recognized. In the download list, click the three dots (…) next to it and choose <b>Keep</b>, then <b>Keep anyway</b>.</li><li>Open the file. A black window appears briefly while it installs.</li><li>If Windows asks for permission, click <b>Yes</b>.</li><li>When it says it is done, come back here and <a href="#" onclick="chLoad(true);return false" style="color:var(--gold)">check again</a>. Then add the hardware sensors with the same button.</li></ol>`;
+    return;
+  }
+  if(S.sensors==='missing'){
+    if(b)b.disabled=true;say('Adding hardware sensors… downloading, this can take a minute or two.');
+    try{
+      const r=await fetch(CH_BRIDGE+'/api/sensors/install',{method:'POST',headers:{'Content-Type':'text/plain'},body:'go'});const j=await r.json();
+      if(!j.ok){say((j.reason||'It did not install.')+' Press the button to try again.');if(b)b.disabled=false;return}
+      say('Added. Starting it now: Windows will ask for permission once, click Yes.');
+      try{await fetch(CH_BRIDGE+'/api/start-tracking',{method:'POST',body:''})}catch(e){}
+      setTimeout(()=>{try{chLoad(true)}catch(e){}},8000);
+    }catch(e){say('Could not reach the Amit Helper on this computer. Press the button to try again.');if(b)b.disabled=false}
+    return;
+  }
+  if(S.sensors==='added'){
+    if(b)b.disabled=true;say('Starting the sensors…');
+    try{
+      const r=await fetch(CH_BRIDGE+'/api/start-tracking',{method:'POST',body:''});let j=null;try{j=await r.json()}catch(e){}
+      const w=j&&j.warnings&&j.warnings.find(x=>/sensor/i.test(x));
+      say(w?w:'Started. Checking again in a few seconds…');
+      setTimeout(()=>{try{chLoad(true)}catch(e){}},8000);
+    }catch(e){say('Could not reach the Amit Helper on this computer. Press the button to try again.');if(b)b.disabled=false}
+  }
+}
+
 // ---------- page renders ----------
 function chdRenderAll(){
   if(!document.getElementById('chd-page-1'))return;
   CH_PAGES.forEach(pg=>{const el=document.getElementById('chd-page-'+pg.id);if(!el)return;chCurPage=pg.id;
-    if(!CH.loaded||!CH.dev){el.innerHTML=`<div class="chd-msg">${chEsc(CH.msg)}</div>`;return}
+    if(!CH.loaded||!CH.dev){el.innerHTML=(pg.id===1&&CH.loaded?chSetupBox():'')+`<div class="chd-msg">${chEsc(CH.msg)}</div>`;return}
     const fn={1:chRenderOverview,2:chRenderParts,3:chRenderTimeline,4:chRenderProblems}[pg.id];if(fn)fn(el,pg)});
   chSetContext();
 }
 function chRenderOverview(el){
   const need=CH.parts.filter(p=>p.status==='watch'||p.status==='crit');const good=CH.parts.filter(p=>p.status==='good').length;
-  const head=need.length===0?'Everything looks healthy.':need.length===1?'One thing needs you. Everything else is healthy.':(need.length===2?'Two':need.length)+' things need you. Everything else is healthy.';
+  // v5.15: never say "everything" when this computer's temperatures and fans are not being checked
+  const isThis=!!(CH.bridge&&CH.devId&&CH.dev&&CH.devId===String(CH.dev.id).toLowerCase());
+  const noSens=isThis&&CH.setup&&(CH.setup.sensors==='missing'||CH.setup.sensors==='added');
+  const head=need.length===0?(noSens?'What Amit can see looks healthy. Temperatures and fans are not being checked yet.':'Everything looks healthy.'):need.length===1?'One thing needs you. Everything else'+(noSens?' Amit can see':'')+' is healthy.':(need.length===2?'Two':need.length)+' things need you. Everything else'+(noSens?' Amit can see':'')+' is healthy.';
   const opt=`<div class="chd-seg" role="tablist" aria-label="Overview layout"><button class="${chOpt==='A'?'on':''}" data-opt="A">Check-up</button><button class="${chOpt==='B'?'on':''}" data-opt="B">Mission Control</button></div>`;
-  let h=chHint+`<div class="chd-bar">${opt}</div>`+chModeBar();
+  let h=chSetupBox()+chHint+`<div class="chd-bar">${opt}</div>`+chModeBar();
   if(chOpt==='A'){
     h+=`<section class="chd-hero"><div>${chSt(need.some(p=>p.status==='crit')?'crit':need.length?'watch':'good')}<h2>${head}</h2><p>Amit checked ${CH.rows.length} readings from ${chEsc(CH.dev.device_name||'this computer')}’s last run, compared them with ${Math.max(0,(CH.hist[CH.parts[0]?.id]||[]).length-1)} earlier runs, and read Windows’ own log.</p></div>
       <div class="chd-score"><div><b style="color:#e0a72e">${need.length}</b><span>need you</span></div><div><b style="color:rgb(var(--amit-on-rgb,46,160,67))">${good}</b><span>healthy</span></div><div><b>${CH.events.filter(e=>/tracking_session/.test(e.event_type)).length}</b><span>runs tracked</span></div></div></section>`;
