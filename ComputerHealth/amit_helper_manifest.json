@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.24",
+    "helperVersion":  "3.25",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-21T05:51:00Z",
-    "notes":  "3.24: the Coder engine no longer refuses the Amit Question window, so questions open there again instead of falling back to plain text. Also carries the Computer Health dashboard v5.15 (a setup check at the top of the Overview: what is installed on this computer, and one button that installs what is missing).",
+    "generated":  "2026-12-21T05:58:24Z",
+    "notes":  "3.25: Read - pressing the speaker now reads a selection that already exists, so you no longer have to click the words first (which cleared the selection and read only one paragraph). With nothing selected it waits for your next click or selection as before.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "df991b44d6c15bf0c922f7c5c506d8641176f1f8942c3c91e1e0db158114787d",
-                      "bytes":  963303
+                      "sha256":  "0fa5e9bf027ba03777bdf22cb1aa0cd7a614aac2d23b4f73bb83355a928eb422",
+                      "bytes":  965831
                   },
                   {
                       "name":  "amit_whisper.html",
