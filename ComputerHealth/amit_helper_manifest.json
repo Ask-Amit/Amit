@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.26",
+    "helperVersion":  "3.27",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-25T09:04:12Z",
-    "notes":  "3.26: Amit Coder - a question Amit asks now appears inside the Coder page's own split (the right half), not in a separate window, and the question tool works again; pressing Enter with the microphone on now sends at once. The keyboard trace used to find the crossing key problem is removed.",
+    "generated":  "2026-12-25T22:49:29Z",
+    "notes":  "3.27: Amit Coder - benches run at the same time. Each bench is its own copy of the same engine, started the first time it is used, so one keeps working while you are in another tab; closing a bench ends only its engine.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "cddfe78757a148d53bcc791238647e66e91b2cd63f0e20ab27f26386689a2883",
-                      "bytes":  965989
+                      "sha256":  "8350988435ba1820a5477037642e208bc2d3dd4f95f6bc2444a466bc7b0d5bbd",
+                      "bytes":  966319
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -157,13 +157,13 @@
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
-                      "sha256":  "4e8c44e48e87fb8a60535acaaaa390c1879067aa3a449479b50b4d5b04ea878c",
-                      "bytes":  14485
+                      "sha256":  "60594331a11d56285d140a77d11de2266aab2d6437575b614bb66ea2ab0eb7bd",
+                      "bytes":  16891
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "a2892ff0cc43b9abe74f5267cf9e63b55d32e99aae9284e0e62ce1f30aefc477",
-                      "bytes":  71261
+                      "sha256":  "f73b46b5e72a6ea143160737020597a4b3e734d3463f63a567b992e7eff1504f",
+                      "bytes":  71763
                   },
                   {
                       "name":  "amit_coder_sessions.js",

@@ -1,4 +1,4 @@
-// amit_coder_engine.js v0.22 (2026-12-25, Ryan): the question tool is connected again (nothing called askQuestion, so every question was refused at once). When the Coder page is open the question is asked inside the page's own split (event 'popup' state 'ask', answered with the 'answer' command); only when the page is not open does the Amit Question window open. Was v0.21 (2026-12-20, Ryan): removed the line that denied AskUserQuestion (it contradicted the instructions and the stop hook, so every question was refused and asked in plain text); questions open in the Amit Question window again. Was v0.20 (2026-12-07, Ryan): also saves the session's model and permission mode with the readings (the big usage ring shows them). Was v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
+// amit_coder_engine.js v0.23 (2026-12-25, Ryan): BENCHES. A bench runs its own copy of THIS file with its own state folder (...\AmitCoder\bench-<name>); BASE is the main folder, where the settings every bench shares live (permission level, how much to explain) and the question-result file is found relative to it. The main engine behaves exactly as before. Was v0.22 (2026-12-25, Ryan): the question tool is connected again (nothing called askQuestion, so every question was refused at once). When the Coder page is open the question is asked inside the page's own split (event 'popup' state 'ask', answered with the 'answer' command); only when the page is not open does the Amit Question window open. Was v0.21 (2026-12-20, Ryan): removed the line that denied AskUserQuestion (it contradicted the instructions and the stop hook, so every question was refused and asked in plain text); questions open in the Amit Question window again. Was v0.20 (2026-12-07, Ryan): also saves the session's model and permission mode with the readings (the big usage ring shows them). Was v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
 // Was v0.17 (2026-12-07): a session with no finished message is no longer recorded as the last conversation, and "No conversation found" makes the engine forget it, so a restart before the first message cannot make the next message fail.
 // Was v0.16 (2026-12-07): the system prompt (ACTION_TEXT) tells Claude to end a reply with one fenced amit-action block when the person must act in another program; the page turns it into the Action Needed panel.
 // Was v0.15 (2026-12-06): the 'press' command also passes 'sessions' (open the earlier-sessions list) and 'resume' (resume the last session) to the page.
@@ -64,6 +64,7 @@ const [STATE, ROOT, CLAUDE] = process.argv.slice(2);
 if (!STATE || !ROOT || !CLAUDE) process.exit(2);
 process.env.AMIT_CODER_ROOT = ROOT;
 const S = require('./amit_coder_sessions.js');
+const BASE = /^bench-[a-z0-9]+$/.test(path.basename(STATE)) ? path.dirname(STATE) : STATE;   // the main state folder; a bench's own folder is bench-<name> inside it
 const INBOX = path.join(STATE, 'inbox'), REPLY = path.join(STATE, 'reply'), EVENTS = path.join(STATE, 'events.jsonl');
 for (const d of [STATE, INBOX, REPLY]) fs.mkdirSync(d, { recursive: true });
 for (const d of [INBOX, REPLY]) for (const f of fs.readdirSync(d)) fs.unlinkSync(path.join(d, f));
@@ -108,12 +109,12 @@ const BUTTONS = {
 
 // PERMISSION LEVELS. Kept on this computer. Loosening needs the person's own yes (the page sends confirm after its card).
 const LEVELS = ['every', 'some', 'little'];
-const LEVELFILE = path.join(STATE, 'permission_level.json');
+const LEVELFILE = path.join(BASE, 'permission_level.json');
 function getLevel() { try { const v = JSON.parse(fs.readFileSync(LEVELFILE, 'utf8')).level; return LEVELS.includes(v) ? v : 'some'; } catch (e) { return 'some'; } }
 
 // HOW MUCH DETAIL TO EXPLAIN WITH. Separate from the permission level above — this changes how Claude writes, not what it may do.
 const UNDERSTANDS = ['plain', 'some', 'technical'];
-const UNDERSTANDFILE = path.join(STATE, 'understand_level.json');
+const UNDERSTANDFILE = path.join(BASE, 'understand_level.json');
 function getUnderstand() { try { const v = JSON.parse(fs.readFileSync(UNDERSTANDFILE, 'utf8')).level; return UNDERSTANDS.includes(v) ? v : 'some'; } catch (e) { return 'some'; } }
 /* ACTION NEEDED IN ANOTHER PROGRAM (2026-12-07). When the only way forward is something the person must do themselves OUTSIDE Amit Coder
    (paste SQL into a database editor, change a setting in another program, sign in somewhere), Claude ends its reply with one fenced block.
@@ -388,7 +389,7 @@ try { const s = JSON.parse(fs.readFileSync(SETFILE, 'utf8')), c = cleanChoices(s
 function stopHook() { return { hooks: [{ type: 'command', command: 'node "' + __filename.replace(/\\/g, '/') + '" --stop', timeout: 20 }] }; }
 /* THE AMIT QUESTION WINDOW. One window at a time; others wait their turn. The Helper opens it; its answer comes back in question_result.json,
    matched by a random number only that window was given, so an answer for another question is never used. */
-const RESULTFILE = path.join(STATE, '..', 'question_result.json');
+const RESULTFILE = path.join(BASE, '..', 'question_result.json');
 let popQueue = [], popNow = null;
 const cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '\u2026' : s; };
 function popOpen(job, cb) {
