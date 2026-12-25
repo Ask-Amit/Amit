@@ -1,4 +1,4 @@
-/* amit_coder_screen.js v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+/* amit_coder_screen.js v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
    Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
@@ -967,6 +967,9 @@
       go.type = 'button'; go.disabled = true;
       go.onclick = function () { go.disabled = true; link().answer(id, got.map(function (x) { return String(x || '').trim(); })).then(function (ok) { if (!ok) { go.disabled = false; micNote = 'That answer could not be delivered. Press Send again.'; voiceLine(); } }); };
       box.appendChild(go);
+      /* v0.31: Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Nothing is sent until every question has an answer. */
+      box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) go.click(); } });
+      box.addEventListener('contextmenu', function (e) { e.preventDefault(); if (!go.disabled) go.click(); });
       a.textContent = ''; a.appendChild(box); a.hidden = false; a.scrollTop = 0; paneId = id; q('log').classList.add('split');
     }
     function popupNews(d, t) {
@@ -1628,7 +1631,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.51',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.52',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

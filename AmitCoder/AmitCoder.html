@@ -101,7 +101,7 @@
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
 <script src="amit_coder_gauge.js?v=0.06" defer></script>
-<script src="amit_coder_screen.js?v=0.51" defer></script>
+<script src="amit_coder_screen.js?v=0.52" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -442,7 +442,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.65</div>
+      <div class="page-version" id="pageVersion">v7.66</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1843,7 +1843,8 @@ function mountCodingScreen(){
 function renderAllPages(){
   const nav=document.getElementById('sidebarPages');
   const main=document.getElementById('mainArea');
-  const activeId=document.querySelector('.page-nav.active')?.id?.replace('page-','')||'4';
+  let savedPage=null; try{savedPage=sessionStorage.getItem('amit_coder_page');}catch(e){}
+  const activeId=document.querySelector('.page-nav.active')?.id?.replace('page-','')||savedPage||'4';
 
   let navHtml='';
   let detailHtml='';
@@ -1923,6 +1924,8 @@ function renderAllPages(){
 
   // restore whichever page was open before the re-render, if it still exists
   if(document.getElementById('page-'+activeId)) openPage(isNaN(activeId)?activeId:Number(activeId));
+  // v7.66: and the tab that was open on the Setup page (Shortcuts, Permissions, Settings ...)
+  try{const st=sessionStorage.getItem('amit_coder_tab_'+OVERVIEW_PAGE); if(st&&String(activeId)===String(OVERVIEW_PAGE)) document.querySelector('#ch-tab-nav-'+OVERVIEW_PAGE+' [data-ovtab="'+st+'"]')?.click();}catch(e){}
 
   // pull in and run the real layout code for every TemplateViews-backed
   // page rebuilt above — the mount divs already exist synchronously; each
@@ -2085,6 +2088,7 @@ function initPageTooltips(containerId,side){
 // row brings its whole row forward — same behavior as classic multi-row
 // property-sheet tabs.
 function showChTab(detailNum,n){
+  try{sessionStorage.setItem('amit_coder_tab_'+detailNum,String(n));}catch(e){}   // v7.66: remembered for a refresh
   const detail=document.getElementById('detail-'+detailNum);
   const clickedBtn=event.target;
   const tabNav=document.getElementById('ch-tab-nav-'+detailNum);
@@ -2333,6 +2337,7 @@ function goToHub(){
 }
 
 function openPage(n){
+  try{sessionStorage.setItem('amit_coder_page',String(n));}catch(e){}   // v7.66: a refresh (F5) comes back to this page, not the first one
   document.querySelectorAll('#sidebarPages .page-nav').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.detail').forEach(p=>p.classList.remove('active'));
   const page=document.getElementById('page-'+n);

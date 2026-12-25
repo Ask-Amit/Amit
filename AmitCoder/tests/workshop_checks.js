@@ -166,6 +166,36 @@
     var other = $('cd-action').querySelector('.qp-other'); other.value = 'Led in the Spirit'; other.dispatchEvent(new Event('input', { bubbles: true }));
     $('cd-action').querySelector('.qp-go').click(); await wait(300);
     ok('A typed answer ("Other") also goes back', window.__t.answer.id === 'q2' && window.__t.answer.answers[0] === 'Led in the Spirit', JSON.stringify(window.__t.answer));
+    // Enter and right-click send the answer from the panel (v0.31)
+    window.__fire('popup', { request_id: 'q3', kind: 'question', state: 'ask', items: [{ text: 'Say it?', options: ['Yes'], notes: [''] }] }); await wait(400);
+    var o3 = $('cd-action').querySelector('.qp-other');
+    var enterKey = function (el, o) { var e = new KeyboardEvent('keydown', Object.assign({ key: 'Enter', bubbles: true, cancelable: true }, o)); el.dispatchEvent(e); return e; };
+    window.__t.answer = null; enterKey(o3, {}); await wait(250);
+    ok('Enter with no answer yet sends nothing', !window.__t.answer);
+    o3.value = 'First line'; o3.dispatchEvent(new Event('input', { bubbles: true }));
+    var shifted = enterKey(o3, { shiftKey: true }); await wait(250);
+    ok('Shift+Enter does not send (it is a new line)', !window.__t.answer && !shifted.defaultPrevented);
+    enterKey(o3, {}); await wait(350);
+    ok('Enter sends the typed answer, the same as Send my answer', window.__t.answer && window.__t.answer.id === 'q3' && window.__t.answer.answers[0] === 'First line', JSON.stringify(window.__t.answer));
+    window.__fire('popup', { request_id: 'q3', kind: 'question', state: 'answered', text: 'x' }); await wait(300);
+    window.__fire('popup', { request_id: 'q4', kind: 'question', state: 'ask', items: [{ text: 'Again?', options: ['Yes'], notes: [''] }] }); await wait(400);
+    var o4 = $('cd-action').querySelector('.qp-other'); o4.value = 'Right click answer'; o4.dispatchEvent(new Event('input', { bubbles: true }));
+    window.__t.answer = null; var cm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); o4.dispatchEvent(cm); await wait(350);
+    ok('A right-click sends the answer too', window.__t.answer && window.__t.answer.id === 'q4' && window.__t.answer.answers[0] === 'Right click answer' && cm.defaultPrevented, JSON.stringify(window.__t.answer));
+    // ---- a refresh comes back to the page and tab that were open (v7.66), run last so it cannot disturb the checks above
+    var tabBtn = document.querySelector('#ch-tab-nav-4 [data-ovtab]:nth-child(3)'); var wantTab = tabBtn ? tabBtn.getAttribute('data-ovtab') : null;
+    if (tabBtn) { $('page-4').click(); await wait(200); tabBtn.click(); await wait(200); }
+    $('page-7').click(); await wait(300);
+    ok('The open page is remembered for a refresh', sessionStorage.getItem('amit_coder_page') === '7', String(sessionStorage.getItem('amit_coder_page')));
+    all('.page-nav').forEach(function (e) { e.classList.remove('active'); });   // what a fresh load looks like: nothing open yet
+    renderAllPages(); await wait(900);
+    var act = document.querySelector('.page-nav.active');
+    ok('After a refresh the Workshop is still the open page (not the first page)', !!act && act.id === 'page-7', act ? act.id : 'none');
+    $('page-4').click(); await wait(300);
+    all('.page-nav').forEach(function (e) { e.classList.remove('active'); });
+    renderAllPages(); await wait(900);
+    var act4 = document.querySelector('.page-nav.active'), tabNow = document.querySelector('#ch-tab-nav-4 .ch-tab-btn.active');
+    ok('After a refresh the Setup tab that was open is still open', !!act4 && act4.id === 'page-4' && !!tabNow && tabNow.getAttribute('data-ovtab') === wantTab, (act4 ? act4.id : 'none') + ' / ' + (tabNow ? tabNow.getAttribute('data-ovtab') : 'none') + ' want ' + wantTab);
   }
 
   run().catch(function (e) { ok('The test itself ran to the end', false, e && e.message); }).then(function () {
