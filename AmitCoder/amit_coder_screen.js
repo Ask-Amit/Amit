@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
+/* amit_coder_screen.js v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+   Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
    Was v0.23 (2026-12-06): the bench's bottom row is cleaner. The thin bar above the conversation is gone. The camera and Send buttons are gone from the row (kept hidden so their code is unchanged; Show Amit has its own button, and Enter sends). The message box looks like the person's own message bubble, is one line tall like the round buttons, and grows a line at a time as the person types. Enter now always sends: with the microphone on, Enter used to cut the dictation and wait for the Helper to answer, and if it never did, Enter stayed dead; it now gives up waiting after 3 seconds.
@@ -162,15 +163,15 @@
    never a separate pop-up window). Cream/blue, the reverse of the bench's own
    dark colours, so it reads as a clearly different kind of thing on the page. ---- */
 #cd-action .act-x{position:sticky;top:0;height:0;text-align:right;z-index:6}#cd-action .act-x button{position:relative;margin:8px 10px 0 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;border:1px solid #8a7f5e;background:#f5f0e6;color:#5a5036}#cd-action .act-x button:hover{background:#2a4d8f;border-color:#2a4d8f;color:#f5f0e6}
-#cd-action .qp{padding:22px 24px;font-family:Georgia,'Crimson Pro',serif}
-#cd-action .qp h3{font:700 13px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#2a4d8f;margin:0 0 14px}
-#cd-action .qp-q{font-size:17px;line-height:1.45;margin:18px 0 8px;font-weight:700}
-#cd-action .qp-opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border:1.5px solid #2a4d8f;border-radius:8px;background:#fff;color:#1b2a4a;font:15px/1.35 Georgia,serif;cursor:pointer}
-#cd-action .qp-opt small{display:block;font-size:12.5px;color:#4a5a7a;margin-top:2px}
+#cd-action .qp{padding:12px 16px;font-family:var(--amit-font-body,'Crimson Pro',Georgia,serif)}
+#cd-action .qp h3{font:700 12px/1.2 var(--amit-font-body,'Crimson Pro',Georgia,serif);letter-spacing:.06em;text-transform:uppercase;color:#2a4d8f;margin:0 0 6px}
+#cd-action .qp-q{font-size:16px;line-height:1.35;margin:8px 0 6px;font-weight:700}
+#cd-action .qp-opt{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 10px;border:1.5px solid #2a4d8f;border-radius:8px;background:#fff;color:#1b2a4a;font:14px/1.3 var(--amit-font-body,'Crimson Pro',Georgia,serif);cursor:pointer}
+#cd-action .qp-opt small{display:block;font-size:12px;color:#4a5a7a;margin-top:1px}
 #cd-action .qp-opt:hover{background:#eaf0fb}
 #cd-action .qp-opt.on{background:#c9a84c;border-color:#8a6d1f}
-#cd-action .qp-other{width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1.5px dashed #2a4d8f;border-radius:8px;font:15px Georgia,serif;min-height:44px;resize:vertical;background:#fffdf7;color:#1b2a4a}
-#cd-action .qp-go{margin-top:18px;padding:10px 22px;border:0;border-radius:8px;background:#2a4d8f;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}
+#cd-action .qp-other{width:100%;box-sizing:border-box;margin-top:4px;padding:6px 10px;border:1.5px dashed #2a4d8f;border-radius:8px;font:14px var(--amit-font-body,'Crimson Pro',Georgia,serif);min-height:36px;resize:vertical;background:#fffdf7;color:#1b2a4a}
+#cd-action .qp-go{margin-top:10px;padding:8px 18px;border:0;border-radius:8px;background:#2a4d8f;color:#fff;font:700 14px var(--amit-font-body,'Crimson Pro',Georgia,serif);cursor:pointer}
 #cd-action .qp-go:disabled{opacity:.4;cursor:default}
 #cd-action{background:#f5f0e6;color:#1b2a4a;font-family:Georgia,'Crimson Pro',serif;padding:0}
 #cd-action .act-card{padding:20px 22px}
@@ -700,6 +701,7 @@
     function watchPaint() {
       if (!watch) return;
       var idle = Date.now() - watch.last, kind = watch.state === 'stop' ? 'stop' : run && run.open ? 'you' : Date.now() - watch.quietFrom >= QUIET_MS ? 'slow' : 'work';
+      if (kind === 'you' && paneId) { q('status').hidden = true; return; }   // the question is already asked in the split on the right: no second "Waiting for you" box
       var s = Math.floor(watch.worked / 1000), box = q('status');
       q('status-time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       var title = kind === 'work' ? watch.step : kind === 'you' ? 'Waiting for you' : kind === 'slow' ? 'Nothing new for ' + Math.max(1, Math.floor(idle / 60000)) + ' minute(s)' : watch.title;
@@ -802,7 +804,7 @@
         if (cancelStart) {   // a question arrived while it was turning on: it stays off, and is still owed back
           cancelStart = false;
           if (ok) link().mic('off');
-          micNote = 'The microphone is with the question window. It comes back after your last answer.'; voiceLine(); return;
+          micNote = 'The microphone is paused while a question waits. It comes back after your last answer.'; voiceLine(); return;
         }
         if (!ok) { micDown(link().lastError() || 'The microphone needs Amit Helper 2.38 or newer.'); return; }
         micOn = true; live = ''; micNote = ''; q('box').focus(); voiceLine(); listenLoop(++micLoop);
@@ -907,7 +909,7 @@
         if (!micOn) return;
         heldForQuestion = true; micStop();
       }
-      micNote = 'The microphone is with the question window. It comes back after your last answer.'; voiceLine();
+      micNote = 'The microphone is paused while a question waits. It comes back after your last answer.'; voiceLine();
     }
     function replyFinished() { if (heldForQuestion) giveMicBack(300); }
     function giveMicBack(after) {
@@ -1395,7 +1397,7 @@
 
     function fresh(resume) {
       var carry = (!resume && chosen) ? { p: chosen, f: q('topic').value } : null;   /* a new bench starts on the project and focus you were on, so it is saved in the right place */
-      wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
+      focusDirty = false; wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
       if (!resume) { newTally(null); drawSession(); showWhere(null); }
       if (!resume && perms()) perms().newSessionStarting();
       link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); else if (carry) link().name(carry.p, carry.f); controls(); });
@@ -1452,7 +1454,7 @@
     }
     function pick(p) {
       drop.hidden = true;
-      link().name(p, q('topic').value).then(function (ok) { if (ok) { chosen = p; inp.value = p; inp.blur(); fitWho(); tabFollowsBoxes(); } else { inp.value = chosen; q('where-text').textContent = 'That could not be saved as the name.'; } });
+      var sent = q('topic').value; link().name(p, sent).then(function (ok) { if (ok) { if (q('topic').value === sent) focusDirty = false; chosen = p; inp.value = p; inp.blur(); fitWho(); tabFollowsBoxes(); } else { inp.value = chosen; q('where-text').textContent = 'That could not be saved as the name.'; } });
     }
     /* the boxes are exactly as wide as what they hold: the text is measured in the box's own font */
     var measure = document.createElement('canvas').getContext('2d');
@@ -1466,15 +1468,21 @@
     /* the bench's tab and the boxes say the same thing, immediately: the chosen project and whatever focus is typed (2026-12-07) */
     function tabFollowsBoxes() { var name = [chosen, q('topic').value.trim()].filter(Boolean).join(' – '); if (window.codingBenchName) window.codingBenchName(1, name); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWho);
+    /* focusDirty: words typed in the Focus box that the engine does not have yet. While it is true, an update from the engine (which only knows the project) must not blank the box (v0.29: speaking after typing the focus made it vanish) */
+    var focusDirty = false, focusTimer = null;
+    function saveFocus() {
+      clearTimeout(focusTimer); if (!chosen || !focusDirty) return; var v = q('topic').value;
+      link().name(chosen, v).then(function (ok) { if (ok && q('topic').value === v) focusDirty = false; });
+    }
     function projectShown(title) {
       var parts = String(title || '').split(' - '); chosen = title ? parts[0] : '';
       if (document.activeElement !== inp) inp.value = chosen;
-      if (document.activeElement !== q('topic')) q('topic').value = parts.slice(1).join(' - ');
+      if (document.activeElement !== q('topic') && !focusDirty) q('topic').value = parts.slice(1).join(' - ');
       fitWho();
     }
     inp.onfocus = function () { inp.select(); at = 0; if (all.length) draw(); loadProjects(draw); };
     inp.oninput = function () { at = 0; draw(); fitWho(); };
-    q('topic').addEventListener('input', function () { fitWho(); tabFollowsBoxes(); }); fitWho();
+    q('topic').addEventListener('input', function () { focusDirty = true; fitWho(); tabFollowsBoxes(); clearTimeout(focusTimer); focusTimer = setTimeout(saveFocus, 900); }); q('topic').addEventListener('blur', saveFocus); fitWho();
     inp.onblur = function () { drop.hidden = true; inp.value = chosen; };
     inp.onkeydown = function (e) {
       if (e.key === 'ArrowDown') { at++; draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { at--; draw(); e.preventDefault(); }
@@ -1556,7 +1564,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.47',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.50',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();
