@@ -115,6 +115,22 @@
     ok('Enter sends AT ONCE (within 0.3 s) with the microphone on when words are typed', window.__t.sent === 2 && box.value === '', 'sent=' + window.__t.sent + ' after ' + (Date.now() - t0) + ' ms');
     $('cd-mic').click(); await wait(500);
 
+    // ---- a phrase still being spoken: Enter collects the last words first, sends ONE message that holds them, and nothing is left behind
+    $('cd-mic').click(); await wait(700);
+    box.focus(); typeInto(box, '');
+    var sentBefore = window.__t.sent;
+    window.__cutAnswers = true; window.__cutFinal = ' and the rest';
+    window.__micPoke([{ k: 'interim', t: 'hello there' }]); await wait(300);
+    ok('Words still being spoken appear in the box', box.value.indexOf('hello there') >= 0, box.value);
+    key(box, 'Enter');
+    await wait(120);
+    ok('While a phrase is being spoken, Enter does not send before the last words are collected', window.__t.sent === sentBefore, 'sent=' + window.__t.sent);
+    await wait(900);
+    ok('Then it sends once', window.__t.sent === sentBefore + 1, 'sent=' + window.__t.sent);
+    ok('The message was sent with the last words and the box is empty afterwards', box.value === '', JSON.stringify(box.value));
+    window.__cutAnswers = false;
+    $('cd-mic').click(); await wait(500);
+
     // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
     await wait(2500);
     window.__fire('popup', { request_id: 'q1', kind: 'question', state: 'ask', items: [{ text: 'Which topic?', options: ['Exodus 24', 'A new topic'], notes: ['continue', ''] }] });

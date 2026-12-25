@@ -1,4 +1,5 @@
-/* amit_coder_screen.js v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
+/* amit_coder_screen.js v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
+   Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
    Was v0.23 (2026-12-06): the bench's bottom row is cleaner. The thin bar above the conversation is gone. The camera and Send buttons are gone from the row (kept hidden so their code is unchanged; Show Amit has its own button, and Enter sends). The message box looks like the person's own message bubble, is one line tall like the round buttons, and grows a line at a time as the person types. Enter now always sends: with the microphone on, Enter used to cut the dictation and wait for the Helper to answer, and if it never did, Enter stayed dead; it now gives up waiting after 3 seconds.
    Was v0.22 (2026-12-06): colours of the bench. The conversation area is the lighter blue (the page's surface colour), so Amit's replies sit on it; the person's messages and the message box are the darker blue of the page backdrop.
@@ -815,7 +816,7 @@
     // Enter or right-click while the microphone is on: collect the last words, send, and keep listening
     function voiceSend() {
       if (cutting) return;
-      if (!interim && q('box').value.trim()) { micNote = ''; send(); voiceLine(); q('box').focus(); return; }   // words are typed and none are being spoken: send at once
+      if (!live && q('box').value.trim()) { micNote = ''; send(); voiceLine(); q('box').focus(); return; }   // words are typed and no phrase is still being spoken (live is that phrase): send at once
       cutting = true;
       var done = false;
       function finish() {
@@ -824,7 +825,7 @@
           cutting = false; interim = '';
           micNote = q('box').value.trim() ? '' : 'Nothing was heard, so nothing was sent.';
           send(); voiceLine(); if (micOn) q('box').focus();
-        }, 250);
+        }, 400);
       }
       var p = null; try { p = link().mic('cut'); } catch (e) { p = null; }
       if (p && p.then) p.then(finish, finish);
@@ -1555,7 +1556,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.46',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.47',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

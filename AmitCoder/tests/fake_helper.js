@@ -3,7 +3,7 @@
    window.__t counts what the page asked of it. A microphone "cut" is never answered, to prove that Enter still sends. */
 window.__t = { sent: 0, cut: 0, answer: null };
 (function () {
-  var onEv = null, n = 0;
+  var onEv = null, n = 0, mseq = 1;
   function ev(d) { if (onEv) onEv({ n: ++n, t: Date.now(), kind: 'claude', data: d }); }
   function job() {
     ev({ type: 'system', subtype: 'init', model: 'claude-sonnet-5', permissionMode: 'default', session_id: 's' + window.__t.sent });
@@ -26,8 +26,8 @@ window.__t = { sent: 0, cut: 0, answer: null };
     answer: function (id, answers) { window.__t.answer = { id: id, answers: answers }; return Promise.resolve(true); },
     permission: function () { return Promise.resolve(true); },
     send: function () { window.__t.sent++; setTimeout(job, 200); return Promise.resolve(true); },
-    micWords: function (a) { return a === -1 ? Promise.resolve({ seq: 1 }) : new Promise(function () {}); },
-    mic: function (a) { if (a === 'cut') { window.__t.cut++; return new Promise(function () {}); } return Promise.resolve({ ok: true }); }
+    micWords: function (a) { if (a === -1) return Promise.resolve({ seq: 1 }); return new Promise(function (res) { window.__micPoke = function (events) { window.__micPoke = null; res({ seq: ++mseq, events: events }); }; }); },
+    mic: function (a) { if (a === 'cut') { window.__t.cut++; if (window.__cutAnswers) { return new Promise(function (r) { setTimeout(function () { if (window.__cutFinal && window.__micPoke) window.__micPoke([{ k: 'final', t: window.__cutFinal }]); r({ ok: true }); }, 50); }); } return new Promise(function () {}); } return Promise.resolve({ ok: true }); }
   };
   window.AmitCoderLink = new Proxy(over, { get: function (t, k) { if (k in t) return t[k]; return function () { return Promise.resolve(false); }; } });
 })();
