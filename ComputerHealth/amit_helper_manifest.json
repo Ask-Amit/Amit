@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.25",
+    "helperVersion":  "3.26",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-21T05:58:24Z",
-    "notes":  "3.25: Read - pressing the speaker now reads a selection that already exists, so you no longer have to click the words first (which cleared the selection and read only one paragraph). With nothing selected it waits for your next click or selection as before.",
+    "generated":  "2026-12-25T09:04:12Z",
+    "notes":  "3.26: Amit Coder - a question Amit asks now appears inside the Coder page's own split (the right half), not in a separate window, and the question tool works again; pressing Enter with the microphone on now sends at once. The keyboard trace used to find the crossing key problem is removed.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "0fa5e9bf027ba03777bdf22cb1aa0cd7a614aac2d23b4f73bb83355a928eb422",
-                      "bytes":  965831
+                      "sha256":  "cddfe78757a148d53bcc791238647e66e91b2cd63f0e20ab27f26386689a2883",
+                      "bytes":  965989
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -117,8 +117,8 @@
                   },
                   {
                       "name":  "amit_cross.cs",
-                      "sha256":  "ccf939de31c7d3c6669ce7e0082180b0a6a2a2a99d0c3547dd76b8f0f58e801d",
-                      "bytes":  104123
+                      "sha256":  "4d30792a5672a26b1fd46cbcee1f7030eda0f407d626a738d52abd1e6217e6d6",
+                      "bytes":  101987
                   },
                   {
                       "name":  "AmitBar.cs",
@@ -157,13 +157,13 @@
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
-                      "sha256":  "653399f5342bd27ae992dd2ed192123bab4d5425136c54e043eb9100d73f3c03",
-                      "bytes":  14475
+                      "sha256":  "4e8c44e48e87fb8a60535acaaaa390c1879067aa3a449479b50b4d5b04ea878c",
+                      "bytes":  14485
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "f93cf78409c1f12e879d053f039ae29533ceb5476ab1d1eda5e2622a8d159698",
-                      "bytes":  69653
+                      "sha256":  "a2892ff0cc43b9abe74f5267cf9e63b55d32e99aae9284e0e62ce1f30aefc477",
+                      "bytes":  71261
                   },
                   {
                       "name":  "amit_coder_sessions.js",

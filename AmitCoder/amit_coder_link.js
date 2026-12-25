@@ -1,4 +1,5 @@
-/* amit_coder_link.js v0.11 (2026-12-02): owner-only gate switched OFF (OWNER_ONLY = false; reasons and how to restore are written beside it).
+/* amit_coder_link.js v0.12 (2026-12-25): answer(id, answers) added, for questions asked inside the Coder page's own split.
+   Was v0.11 (2026-12-02): owner-only gate switched OFF (OWNER_ONLY = false; reasons and how to restore are written beside it).
    v0.10 (2026-11-28): permissions() sends the session's permission set.
    Was v0.08 (2026-11-27: a message can carry attachments) - the ONE connection layer of Amit Coder.
    The coding screen talks only to AmitCoderLink. How the messages travel is a ROUTE behind it:
@@ -163,7 +164,7 @@
   async function post(what, body) { return route && session ? route.post(what, body) : false; }
   async function get(what, more) { return route && session ? route.get(what, more) : null; }
   window.AmitCoderLink = {
-    version: '0.10', client: null,
+    version: '0.12', client: null,
     refresh: refresh, state: function () { return stateNow; }, lastError: function () { return lastError; },
     onState: function (f) { stateFns.push(f); }, onEvent: function (f) { eventFns.push(f); },
     newSession: function (o) { return post('new', o); },
@@ -173,6 +174,7 @@
       return ok;
     },
     permission: function (id, allow) { return post('permission', { id: id, allow: !!allow }); },
+    answer: function (id, answers) { return post('answer', { id: id, answers: answers }); },   // v0.12: the answer to a question asked inside the page's own split
     stop: function () { return post('stop'); },
     mic: function (action) { return post('mic', { action: action }); },
     micWords: function (after) { return get('mic-words', '&after=' + after); },

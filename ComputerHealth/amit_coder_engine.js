@@ -1,4 +1,4 @@
-// amit_coder_engine.js v0.21 (2026-12-20, Ryan): removed the line that denied AskUserQuestion (it contradicted the instructions and the stop hook, so every question was refused and asked in plain text); questions open in the Amit Question window again. Was v0.20 (2026-12-07, Ryan): also saves the session's model and permission mode with the readings (the big usage ring shows them). Was v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
+// amit_coder_engine.js v0.22 (2026-12-25, Ryan): the question tool is connected again (nothing called askQuestion, so every question was refused at once). When the Coder page is open the question is asked inside the page's own split (event 'popup' state 'ask', answered with the 'answer' command); only when the page is not open does the Amit Question window open. Was v0.21 (2026-12-20, Ryan): removed the line that denied AskUserQuestion (it contradicted the instructions and the stop hook, so every question was refused and asked in plain text); questions open in the Amit Question window again. Was v0.20 (2026-12-07, Ryan): also saves the session's model and permission mode with the readings (the big usage ring shows them). Was v0.19 (2026-12-07, Ryan): saves the 5-hour and weekly readings Claude Code reports to usage_current.json (recordUsage) for the usage ring on every page; no timer. Was v0.18 (2026-12-07): the Action Panel instruction has a worked example and a broader trigger, and a one-line reminder travels with every message (ACTION_REMIND), because one paragraph of system prompt was not enough against the weight of the CLAUDE.md files.
 // Was v0.17 (2026-12-07): a session with no finished message is no longer recorded as the last conversation, and "No conversation found" makes the engine forget it, so a restart before the first message cannot make the next message fail.
 // Was v0.16 (2026-12-07): the system prompt (ACTION_TEXT) tells Claude to end a reply with one fenced amit-action block when the person must act in another program; the page turns it into the Action Needed panel.
 // Was v0.15 (2026-12-06): the 'press' command also passes 'sessions' (open the earlier-sessions list) and 'resume' (resume the last session) to the page.
@@ -434,11 +434,13 @@ function askApproval(id, card) {
   } });
   popNext();
 }
+function pageHere() { try { return Date.now() - fs.statSync(path.join(STATE, 'alive.touch')).mtimeMs < 8000; } catch (e) { return false; } }
 function askQuestion(id, request) {
   const input = request.input || {}, list = Array.isArray(input.questions) ? input.questions.slice(0, 4) : [];
   if (!list.length) return reply(id, { behavior: 'deny', message: 'There was no question in it. Send it again with a question and its choices.' });
   pending.set(id, Object.assign({ question: true }, request));
   const items = list.map((q) => ({ text: cut(q.question, 900), options: (q.options || []).slice(0, 8).map((o) => cut(o.label, 120)), notes: (q.options || []).slice(0, 8).map((o) => cut(o.description, 220)) }));
+  if (pageHere()) { push('popup', { request_id: id, kind: 'question', state: 'ask', items }); return; }   // v0.22: the Coder page is open, so it asks inside its own split; the answer comes back as the 'answer' command
   popQueue.push({ id, kind: 'question', items, end: (state, answers) => {
     if (!pending.delete(id)) return;
     if (state !== 'answered') {
@@ -545,6 +547,7 @@ function start(o) {
       if (m.type === 'control_cancel_request') { pending.delete(m.request_id); popCancel(m.request_id); }
       let ask = null;
       if (m.type === 'control_request') {
+        if (m.request && m.request.subtype === 'can_use_tool' && m.request.tool_name === 'AskUserQuestion') { askQuestion(m.request_id, m.request); continue; }   // v0.22: the question tool opens the question (in the Coder page's own split, or the window)
         if (m.request && m.request.subtype === 'can_use_tool') {
           let v; try { v = SET ? judgeSet(m.request.tool_name, m.request.input, projectBase(), SET.choices) : judge(m.request.tool_name, m.request.input, getLevel(), projectBase()); } catch (e) { v = { auto: false, card: null }; }
           if (v.block) { toClaude({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: { behavior: 'deny', message: v.block } } }); push('local', { msg: v.block }); continue; }
@@ -607,6 +610,14 @@ function run(cmd) {
       const content = files.slice(); if (text) content.push({ type: 'text', text: text + '\n\n<system-reminder>' + ACTION_REMIND + '</system-reminder>' });
       busy = true; const went = toClaude({ type: 'user', message: { role: 'user', content } });
       return went && files.length ? { files: files.length } : went;
+    }
+    case 'answer': {
+      const r = pending.get(b.id); if (!r || !r.question || !Array.isArray(b.answers)) return false;
+      pending.delete(b.id); popCancel(b.id);
+      const qs = Array.isArray(r.input && r.input.questions) ? r.input.questions.slice(0, 4) : [], got = {};
+      qs.forEach((q, i) => { got[q.question] = String(b.answers[i] || '').slice(0, 2000); });
+      push('popup', { request_id: b.id, kind: 'question', state: 'answered', text: qs.map((q, i) => q.question + '\n\u2192 ' + (got[q.question])).join('\n') });
+      return reply(b.id, { behavior: 'allow', updatedInput: Object.assign({}, r.input, { answers: got }) });
     }
     case 'permission': {
       const r = pending.get(b.id); if (!r) return false;

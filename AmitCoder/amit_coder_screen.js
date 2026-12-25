@@ -1,4 +1,6 @@
-/* amit_coder_screen.js v0.23 (2026-12-06): the bench's bottom row is cleaner. The thin bar above the conversation is gone. The camera and Send buttons are gone from the row (kept hidden so their code is unchanged; Show Amit has its own button, and Enter sends). The message box looks like the person's own message bubble, is one line tall like the round buttons, and grows a line at a time as the person types. Enter now always sends: with the microphone on, Enter used to cut the dictation and wait for the Helper to answer, and if it never did, Enter stayed dead; it now gives up waiting after 3 seconds.
+/* amit_coder_screen.js v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
+   Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
+   Was v0.23 (2026-12-06): the bench's bottom row is cleaner. The thin bar above the conversation is gone. The camera and Send buttons are gone from the row (kept hidden so their code is unchanged; Show Amit has its own button, and Enter sends). The message box looks like the person's own message bubble, is one line tall like the round buttons, and grows a line at a time as the person types. Enter now always sends: with the microphone on, Enter used to cut the dictation and wait for the Helper to answer, and if it never did, Enter stayed dead; it now gives up waiting after 3 seconds.
    Was v0.22 (2026-12-06): colours of the bench. The conversation area is the lighter blue (the page's surface colour), so Amit's replies sit on it; the person's messages and the message box are the darker blue of the page backdrop.
    Was v0.21 (2026-12-06): the "Connected to <computer>. Claude Code reports its details after your first message." line is gone from the bench (the computer name is already at the top of the screen); the line still appears for a problem (signed out, not connected).
    Also v0.21: the conversation reads as a dialogue. The person's messages are indented to the right, Amit's replies sit on the left, and the Details button is on the same line as Amit's reply at the far right (a clock while Amit works, an "i" when finished). Clicking it opens a Details window over the conversation that can be minimized; the conversation itself no longer holds the steps.
@@ -48,8 +50,10 @@
 #cd .m small,#cd-age{opacity:.6;font-size:12px}
 #cd-sess,#cd-where{width:100%;font-size:13.5px}
 #cd-where{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#9be8bf}
-.detail-head #cd-where{width:100%;justify-content:space-between;flex-wrap:nowrap;text-transform:none;letter-spacing:0}
+.detail-head #cd-where{width:100%;justify-content:space-between;flex-wrap:wrap;text-transform:none;letter-spacing:0}
 #cd-where .who,#cd-where .acts{display:flex;align-items:center;gap:10px;min-width:0}
+#cd-where .who{flex-wrap:wrap}
+.detail-head #cd-where .who #cd-project,.detail-head #cd-where .who #cd-topic{flex:none}
 #cd-where .acts{flex:none}
 /* the Project and Focus boxes are the bench's header: large, gold, on the left (2026-12-07). Empty = a box to fill in; set = the words themselves. */
 .detail-head #cd-where .who #cd-project{font-size:28px!important}
@@ -65,7 +69,7 @@
 #cd-where .acts #cd-contvis,#cd-where .acts #cd-newvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
 #cd-where .acts #cd-contvis:hover,#cd-where .acts #cd-newvis:hover{background:#e8c56a}
 #cd-where .acts #cd-contvis:disabled,#cd-where .acts #cd-newvis:disabled{opacity:.45;cursor:default}
-#cd-drop{position:absolute;right:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
+#cd-drop{position:absolute;left:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
 #cd-drop div{padding:4px 10px;cursor:pointer}
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
 #cd-project,#cd-find,#cd-topic{background:#050b12;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:3px 8px}
@@ -157,6 +161,16 @@
    never a separate pop-up window). Cream/blue, the reverse of the bench's own
    dark colours, so it reads as a clearly different kind of thing on the page. ---- */
 #cd-action .act-x{position:sticky;top:0;height:0;text-align:right;z-index:6}#cd-action .act-x button{position:relative;margin:8px 10px 0 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;border-radius:14px;padding:4px 11px;cursor:pointer;border:1px solid #8a7f5e;background:#f5f0e6;color:#5a5036}#cd-action .act-x button:hover{background:#2a4d8f;border-color:#2a4d8f;color:#f5f0e6}
+#cd-action .qp{padding:22px 24px;font-family:Georgia,'Crimson Pro',serif}
+#cd-action .qp h3{font:700 13px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#2a4d8f;margin:0 0 14px}
+#cd-action .qp-q{font-size:17px;line-height:1.45;margin:18px 0 8px;font-weight:700}
+#cd-action .qp-opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;border:1.5px solid #2a4d8f;border-radius:8px;background:#fff;color:#1b2a4a;font:15px/1.35 Georgia,serif;cursor:pointer}
+#cd-action .qp-opt small{display:block;font-size:12.5px;color:#4a5a7a;margin-top:2px}
+#cd-action .qp-opt:hover{background:#eaf0fb}
+#cd-action .qp-opt.on{background:#c9a84c;border-color:#8a6d1f}
+#cd-action .qp-other{width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1.5px dashed #2a4d8f;border-radius:8px;font:15px Georgia,serif;min-height:44px;resize:vertical;background:#fffdf7;color:#1b2a4a}
+#cd-action .qp-go{margin-top:18px;padding:10px 22px;border:0;border-radius:8px;background:#2a4d8f;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}
+#cd-action .qp-go:disabled{opacity:.4;cursor:default}
 #cd-action{background:#f5f0e6;color:#1b2a4a;font-family:Georgia,'Crimson Pro',serif;padding:0}
 #cd-action .act-card{padding:20px 22px}
 #cd-action .act-hey{font-family:Arial,sans-serif;font-weight:700;font-size:17px;color:#2a4d8f;margin:0 0 4px}
@@ -801,6 +815,7 @@
     // Enter or right-click while the microphone is on: collect the last words, send, and keep listening
     function voiceSend() {
       if (cutting) return;
+      if (!interim && q('box').value.trim()) { micNote = ''; send(); voiceLine(); q('box').focus(); return; }   // words are typed and none are being spoken: send at once
       cutting = true;
       var done = false;
       function finish() {
@@ -809,7 +824,7 @@
           cutting = false; interim = '';
           micNote = q('box').value.trim() ? '' : 'Nothing was heard, so nothing was sent.';
           send(); voiceLine(); if (micOn) q('box').focus();
-        }, 700);
+        }, 250);
       }
       var p = null; try { p = link().mic('cut'); } catch (e) { p = null; }
       if (p && p.then) p.then(finish, finish);
@@ -904,6 +919,7 @@
       }, after || BACK_AFTER_MS);
     }
     function waitDone(id, words) {
+      paneClose(id);
       var x = waits[id]; if (!x) return null; delete waits[id];
       if (run && run.open) run.open--;
       if (words) { x.said.textContent = words; x.btn.remove(); } else x.w.remove();
@@ -926,11 +942,36 @@
         waitDone(id); permission(o, t, true);
       };
     }
+    /* v0.25: a question is asked INSIDE this page's own split (the right half), not in a separate window. The window is only the fallback when this page is not open. */
+    var paneId = '';
+    function paneClose(id) { if (!paneId || (id && id !== paneId)) return; paneId = ''; var a = q('action'); a.hidden = true; a.textContent = ''; q('log').classList.remove('split'); }
+    function paneAsk(id, items) {
+      var a = q('action'), box = make('div', 'qp'), got = [], go = make('button', 'qp-go', 'Send my answer');
+      box.appendChild(make('h3', '', 'Amit is asking you'));
+      function refresh() { go.disabled = !items.every(function (_, i) { return String(got[i] || '').trim(); }); }
+      items.forEach(function (it, i) {
+        box.appendChild(make('p', 'qp-q', it.text));
+        var btns = [], other = make('textarea', 'qp-other'); other.placeholder = 'Or type your own answer here';
+        (it.options || []).forEach(function (label, j) {
+          var b = make('button', 'qp-opt', label); b.type = 'button';
+          var note = (it.notes || [])[j]; if (note) b.appendChild(make('small', '', note));
+          b.onclick = function () { btns.forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); got[i] = label; other.value = ''; refresh(); };
+          btns.push(b); box.appendChild(b);
+        });
+        other.oninput = function () { btns.forEach(function (x) { x.classList.remove('on'); }); got[i] = other.value; refresh(); };
+        box.appendChild(other);
+      });
+      go.type = 'button'; go.disabled = true;
+      go.onclick = function () { go.disabled = true; link().answer(id, got.map(function (x) { return String(x || '').trim(); })).then(function (ok) { if (!ok) { go.disabled = false; micNote = 'That answer could not be delivered. Press Send again.'; voiceLine(); } }); };
+      box.appendChild(go);
+      a.textContent = ''; a.appendChild(box); a.hidden = false; a.scrollTop = 0; paneId = id; q('log').classList.add('split');
+    }
     function popupNews(d, t) {
       if (!d || !d.request_id) return;
       var id = d.request_id;
+      if (d.state === 'ask') { waitLine(id, 'question', t); if (waits[id]) waits[id].said.textContent = 'Amit is asking you something. Answer in the panel on the right, or skip it and type instead.'; paneAsk(id, d.items || []); return; }
       if (d.state === 'waiting') { if (d.kind === 'question') waitLine(id, 'question', t); return; }
-      if (d.state === 'answered') { waitDone(id, d.text || 'Answered.'); q('box').focus(); return; }
+      if (d.state === 'answered') { paneClose(id); waitDone(id, d.text || 'Answered.'); q('box').focus(); return; }
       if (d.kind === 'question') { if (!waits[id]) waitLine(id, 'question', t); waitDone(id, d.state === 'closed' ? 'The question window was closed without an answer.' : 'The question window could not be opened.'); return; }
       var x = waitDone(id); if (x && x.o) permission(x.o, x.t, true);   // closed or could not open: the card appears here
     }
@@ -1514,7 +1555,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.44',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.46',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

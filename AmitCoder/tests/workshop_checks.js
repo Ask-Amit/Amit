@@ -48,7 +48,7 @@
     ok('Plus, microphone, speaker and Stop are there', vis($('cd-add')) && vis($('cd-mic')) && vis($('cd-spk')) && vis($('cd-stop')));
 
     // ---- colours
-    ok('Conversation area is the lighter blue (#0F2338)', rgb($('cd-log'), 'backgroundColor') === 'rgb(15,35,56)', rgb($('cd-log'), 'backgroundColor'));
+    ok('Conversation area is the lighter blue (#0F2338)', rgb($('cd-logmsgs'), 'backgroundColor') === 'rgb(15,35,56)', rgb($('cd-logmsgs'), 'backgroundColor'));
     ok('Message box is the darker blue (#09141F)', rgb($('cd-box'), 'backgroundColor') === 'rgb(9,20,31)', rgb($('cd-box'), 'backgroundColor'));
 
     // ---- the message box
@@ -82,7 +82,8 @@
     ok('Minimize puts the Details window away', $('cd-details').hidden);
     ok('Your message bubble is the darker blue', mine.length && rgb(mine[0].querySelector('.you'), 'backgroundColor') === 'rgb(9,20,31)');
 
-    // ---- the usage gauge (set directly, then read straight away so the screen cannot overwrite it)
+    // ---- the usage gauge (the Workshop page no longer mounts it itself: it lives in the right rail of the Hub, so these checks run only if it is here)
+    if (!$('amit-gauge')) { ok('Usage gauge is not on this page (it moved to the Hub rail), so its checks are skipped', true); } else {
     var g = window.AmitCoderGauge, gw = $('amit-gauge');
     ok('Usage gauge sits at the bottom of the side bar', !!g && !!gw && gw.parentNode === $('sidebarPages') && $('sidebarPages').lastElementChild === gw);
     var now = Date.now();
@@ -103,13 +104,38 @@
     ok('With no readings the rings show dashes, not zero', lab('wk') === 'WEEK --' && lab('h5') === '5-HOUR --');
     ok('Before the first message the box says so', gw.textContent.indexOf('after your first message') >= 0);
 
+    }
+
     // ---- Enter with the microphone on, and a Helper that never answers the cut
     $('cd-mic').click(); await wait(700);
     ok('Microphone turned on', $('cd-mic').getAttribute('aria-pressed') === 'true');
     box.focus(); typeInto(box, 'typed with the microphone on');
-    key(box, 'Enter');
-    await wait(5000);
-    ok('Enter still sends with the microphone on, even if the Helper never answers', window.__t.sent === 2 && box.value === '', 'sent=' + window.__t.sent + ' cut=' + window.__t.cut);
+    var t0 = Date.now(); key(box, 'Enter');
+    await wait(300);
+    ok('Enter sends AT ONCE (within 0.3 s) with the microphone on when words are typed', window.__t.sent === 2 && box.value === '', 'sent=' + window.__t.sent + ' after ' + (Date.now() - t0) + ' ms');
+    $('cd-mic').click(); await wait(500);
+
+    // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
+    await wait(2500);
+    window.__fire('popup', { request_id: 'q1', kind: 'question', state: 'ask', items: [{ text: 'Which topic?', options: ['Exodus 24', 'A new topic'], notes: ['continue', ''] }] });
+    await wait(500);
+    var pane = $('cd-action'), qlog = $('cd-log');
+    ok('A question opens the right half of the bench (the split), inside the page', !!pane && !pane.hidden && qlog.classList.contains('split'));
+    ok('The question and its choices are shown in that pane', pane.textContent.indexOf('Which topic?') >= 0 && pane.querySelectorAll('.qp-opt').length === 2);
+    var pw = pane.getBoundingClientRect().width, lw = qlog.getBoundingClientRect().width;
+    ok('The pane takes about half the width of the conversation area', pw > lw * 0.4 && pw < lw * 0.6, Math.round(pw) + ' of ' + Math.round(lw));
+    var go = pane.querySelector('.qp-go');
+    ok('Send my answer waits until a choice is made', go && go.disabled);
+    pane.querySelectorAll('.qp-opt')[0].click();
+    ok('Choosing enables Send my answer', !go.disabled);
+    go.click(); await wait(300);
+    ok('The chosen answer goes back to the engine', window.__t.answer && window.__t.answer.id === 'q1' && window.__t.answer.answers[0] === 'Exodus 24', JSON.stringify(window.__t.answer));
+    window.__fire('popup', { request_id: 'q1', kind: 'question', state: 'answered', text: 'Which topic?\n\u2192 Exodus 24' }); await wait(400);
+    ok('After the answer the split closes again', pane.hidden && !qlog.classList.contains('split'));
+    window.__fire('popup', { request_id: 'q2', kind: 'question', state: 'ask', items: [{ text: 'Name it?', options: ['Yes'], notes: [''] }] }); await wait(400);
+    var other = $('cd-action').querySelector('.qp-other'); other.value = 'Led in the Spirit'; other.dispatchEvent(new Event('input', { bubbles: true }));
+    $('cd-action').querySelector('.qp-go').click(); await wait(300);
+    ok('A typed answer ("Other") also goes back', window.__t.answer.id === 'q2' && window.__t.answer.answers[0] === 'Led in the Spirit', JSON.stringify(window.__t.answer));
   }
 
   run().catch(function (e) { ok('The test itself ran to the end', false, e && e.message); }).then(function () {
