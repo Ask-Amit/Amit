@@ -4,7 +4,7 @@
 
 If a session starts in this folder, before anything else: stop and tell Ryan plainly —
 
-"You're in AmitCoder, not the main Amit folder. Please close this and reopen VS Code at `C:\Users\user1\OneDrive\Documents - onedrive\Amit\` — that's where all development happens. Nothing has been built yet; this is just a heads-up before we start."
+"You're in AmitCoder, not the main Amit folder. Please close this and reopen VS Code at `C:\Amit\` — that's where all development happens. Nothing has been built yet; this is just a heads-up before we start."
 
 Do not proceed with any build request until Ryan confirms he wants to continue here anyway, or has switched folders. Read-only actions (reading files, answering questions) are fine either way.
 
@@ -17,10 +17,40 @@ AmitCoder is the paid, login-gated coding side of Amit ("VS Code with Amit insid
 Current state, to-dos and history live in this folder's Sessions files, not here. A new session reads Sessions_Start.md first (short). Read Sessions_ToDo.md only when asked about to-dos; read the Daily Sessions folder or the original Claude session only when asked; the backup files in Backups\AmitCoder\Sessions_backup_*.md only for research.
 
 ## Folder Confirmation
-If you are reading this file, you are in: `C:\Users\user1\OneDrive\Documents - onedrive\Amit\AmitCoder\`
+If you are reading this file, you are in: `C:\Amit\AmitCoder\`
 All AmitCoder development files belong here. Do not create AmitCoder files anywhere else. But per the Session Location Check above, development should happen from the root Amit folder, not here directly.
 
 ---
+
+## Benches — ONE Shared File Behind Every Bench and Every Coder Window (Ryan's direct instruction, 2026-12-25)
+
+**Rule: every bench in the Amit Coder, and every open Coder window, is made from the SAME shared files. A change is made ONCE, in the shared file, and it reaches all of them. Never copy a block of code, a style or a rule per bench, never build a second engine, and never write something that has to be updated "50 times".** Ryan's words: "if we change something in one Amit Coder window, that it changes for all of them, so it has the same link engine behind it that's updatable once instead of 50 times."
+
+**The shared files, and what each one serves:**
+- **The engine, `ComputerHealth\Watchers\amit_coder_engine.js`:** ONE file. Each bench runs its own COPY OF THIS SAME FILE as its own small process, with its own state folder (`%LOCALAPPDATA%\AmitComputerHealth\AmitCoder\bench-<name>\`; the first bench is the main folder itself). So each bench works independently and keeps working while you are in another tab, yet an update to the file reaches every bench (a bench picks it up when its engine next starts). The person's permission level and "how much to explain" settings are shared across benches (read from the main folder); each bench's own permission set, conversation and events are its own.
+- **The Helper routes, `ComputerHealth\Watchers\amit_coder_routes.ps1`:** ONE set of routes for every bench. A request names its bench with `?b=<name>` (no name = the main bench); the bench's engine is started the first time it is used. The bench name is passed as a parameter, never a global, because the bridge answers on several threads at once. The events route answers at once for a background bench (`wait=0`) so a few benches never use up the bridge's request threads (it handles at most 8 at a time).
+- **The page, `AmitCoder\AmitCoder.html`, the link `amit_coder_link.js` and the screen `amit_coder_screen.js`:** ONE page, ONE link file and ONE screen script. A bench on screen is an INSTANCE made from the screen script's single builder, not a copy of it; the tab bar only draws the tabs and starts and ends instances. Anything about how a bench looks or behaves is changed in the screen script (or its styles) once.
+- **The microphone** is the Helper's one dictation, shared by every bench; its words go to the bench that is open.
+
+**How to add anything to a bench:** put it in the shared file for its layer (engine, routes, link or screen). If a change seems to need a separate edit per bench, stop: the design is wrong, make it a parameter of the shared code instead.
+
+**Status:** tab bar and one-at-a-time switching built and released 2026-12-25 (page v7.65). Parallel benches (one engine per bench) are being built in steps; the record is in `Sessions_Start.md`.
+
+---
+
+## The Amit Question Popup — Standing Way to Ask, 2026-11-29 (Ryan's direct instruction)
+
+**Any question Amit needs Ryan to answer, or any request needing his authority to proceed, is asked through the Amit Question popup — not typed as plain text in the chat.** Ryan's own words: "that needs to be a standard way of doing it, not just during this session." This is not a one-off for a single build; it is how AmitCoder asks, every time, going forward.
+
+**How it works (built 2026-11-29):**
+- The window is `AmitCoder\AmitQuestionPopup.html` (also delivered at `ComputerHealth\Watchers\AmitQuestionPopup.html`, part of the Helper per `HELPER_RELEASE_RULES.md`). Two types, same shape: **Question** (Amit needs an answer to continue) and **Request** (Amit needs Ryan's authority — replaces the old numbered action banners).
+- **How to ask (Helper 2.48 on): use the AskUserQuestion tool. Nothing else.** The Coder's engine shows it in this window and returns the answer as the tool's result. **Never open the window yourself, never call any `/api/question` address, and never wait or poll for an answer.** Approval cards open in the same window by themselves. A reply that ends by asking in typed text is sent back once by the engine to ask properly. If the window is closed or cannot open, the Coder page offers another way to answer.
+- Behind that: the engine posts to `/api/question/open` with a random id, and accepts only the answer carrying that id. Items stay open (numbered rows, plus an always-present "Other" row for a typed or dictated answer) until answered, then the window closes itself. A spoken number selects a row only when said by itself. Words read aloud are ignored. Closing the window leaves the Coder microphone on if it was on.
+- Voice works with NO microphone prompt: it listens through the Helper's own already-permissioned listening (the same one Dictate uses — `QuestionMicOn`/`QuestionMicWait`/`QuestionMicOff` in `amit_whisper.cs`, routes `/api/question/mic-on`, `/api/question/mic-words`, `/api/question/mic-off`), not a separate browser `SpeechRecognition` request. This was a real correction: the first version asked for its own mic access every time and Ryan rejected it, since Dictate already works with no prompt.
+- The answer is written to `%LOCALAPPDATA%\AmitComputerHealth\question_result.json` (POST from the page at `/api/question/result`) for a local script to read back.
+- Menu id `amit-question` in the Helper's `MenuList()`.
+
+**Status 2026-11-29:** built and compiled locally (Helper 2.47 / installer 5.54), release-checked ALL PASS, installed and reloaded on Ryan's computer, opened and tested live. NOT pushed (never push without Ryan saying so, per `HELPER_RELEASE_RULES.md`). Still open: a cleaner hand-off of the answer back into the live AmitCoder conversation itself (today a local script would read `question_result.json`; AmitCoder as a running session doesn't yet poll it automatically).
 
 ## Working, True-to-Life Preview — Standing Behavior, 2026-10-31 (Ryan's direct instruction)
 
@@ -132,4 +162,4 @@ Linked from the Hub's sidebar ("AmitCoder" tile, `⌨️` icon) — the tile now
 ---
 
 *Developer: Ryan | Identifier: 851379456*
-*Part of the Amit System — C:\Users\user1\OneDrive\Documents - onedrive\Amit\*
+*Part of the Amit System — C:\Amit\*

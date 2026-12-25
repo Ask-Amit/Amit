@@ -143,6 +143,15 @@
   }
 
   api.link = function () { return window.AmitCoderLink; };
+  /* v0.03 (2026-12-25): another bench's engine has no permission set yet. Give it the person's own set for that session (or their default), through THAT bench's link;
+     this changes nothing in the control above, which belongs to the main bench. Once at a time per bench, so a refusal can never loop. */
+  api.applyFor = async function (lk, id) {
+    if (!lk || lk.__applying) return;
+    lk.__applying = true;
+    try { var st = await store(); var one = await st.forSession(id || null); await lk.permissions({ letter: one.letter, name: one.name, choices: one.choices }, true); }
+    catch (e) { try { await lk.permissions({ letter: '', name: 'Show Me Everything (until your set is loaded)', choices: P().full('ask') }, false); } catch (x) {} }
+    setTimeout(function () { lk.__applying = false; }, 3000);
+  };
   api.mountPage = function (host) { if (!host) return; style(); if (!pageRoot) { pageRoot = el('div', 'cp'); host.appendChild(pageRoot); reload(); } else if (pageRoot.parentNode !== host) host.appendChild(pageRoot); };
   api.mountSession = function (host, h) { if (!host) return; style(); hooks = h || {}; if (!sessRoot) sessRoot = el('div', 'cp'); if (sessRoot.parentNode !== host) host.appendChild(sessRoot); paintSession(); };
   api.engineSays = engineSays; api.connected = connected; api.sessionId = sessionId; api.newSessionStarting = newSessionStarting;

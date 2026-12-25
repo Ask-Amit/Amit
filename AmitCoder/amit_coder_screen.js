@@ -1,4 +1,4 @@
-/* amit_coder_screen.js v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+/* amit_coder_screen.js v0.32 (2026-12-25, Ryan): PARALLEL BENCHES. build(name) is now a FACTORY: every bench is one instance made from this one builder, with its own conversation, boxes, question panel and engine (the Helper runs a copy of the same engine file per bench, asked with ?b=name); the main bench is name ''. A small manager at the bottom keeps the tabs (add, close, switch). Switching a tab only shows or hides an instance: nothing stops, so a bench keeps working in the background. The preferences, the microphone and the usage ring are shared. Was v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
    Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
@@ -272,15 +272,25 @@
   <button id="cd-stop" disabled>■ Stop</button>
 </div>`;
 
-  var root = null, partPrefs = null, partWhere = null; /* kept so the moved parts can be put back after the page is rebuilt */
-  var actAPI = null; /* the Action Needed panel's own functions, set once build() runs; exposed on window.AmitCoderScreen below */
+  /* the benches that exist: name ('' = the main one) -> its instance. ACTIVE is the one on screen; WHERE_HOST is where the open bench's Project and Focus boxes go. */
+  var INST = {}, ACTIVE = '', WHERE_HOST = null, PREFS_HOST = null;
+  /* the version of the page without the preferences block: the preferences (model, effort, how often to ask) exist ONCE, in the main bench, and every bench reads them */
+  var HTML_BENCH = HTML.slice(0, HTML.indexOf('<div id="cd-prefs">')) + HTML.slice(HTML.indexOf('<div class="cd-top">'));
 
-  function build() {
-    var style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-    root = document.createElement('div'); root.id = 'cd'; root.innerHTML = HTML; partPrefs = root.querySelector('#cd-prefs'); partWhere = root.querySelector('#cd-where');
-    var q = function (id) { return root.querySelector('#cd-' + id) || document.getElementById('cd-' + id); }; /* some parts are moved out of root by place() */
+  function build(name) {
+    name = name || '';
+    if (!document.getElementById('cd-style')) { var style = document.createElement('style'); style.id = 'cd-style'; style.textContent = CSS; document.head.appendChild(style); }
+    var root = document.createElement('div'); root.id = 'cd'; root.innerHTML = name ? HTML_BENCH : HTML;   /* the id repeats across benches; every lookup goes through q() below */
+    var partPrefs = root.querySelector('#cd-prefs'), partWhere = root.querySelector('#cd-where'), actAPI = null, dead = false, active = (name === ACTIVE), timers = [];
+    var inst = { name: name, root: root, partPrefs: partPrefs, partWhere: partWhere };
+    var LINK = name ? window.AmitCoderLink.forBench(name) : window.AmitCoderLink;
+    var repeat = function (fn, ms) { var id = setInterval(function () { if (!dead) fn(); }, ms); timers.push(id); return id; };   /* cleared when the bench is closed */
+    var q = function (id) {   /* this bench's own part first; the preferences are shared (the main bench's); the Project and Focus boxes may be moved into the page header */
+      if (id === 'where') return partWhere;
+      return root.querySelector('#cd-' + id) || (partWhere && partWhere.querySelector('#cd-' + id)) || document.getElementById('cd-' + id);
+    };
     var perms = function () { return window.AmitCoderPermsUI; };
-    var link = function () { return window.AmitCoderLink; };
+    var link = function () { return LINK; };
     var extras = function () { return Array.prototype.slice.call(root.querySelectorAll('.extras button')); };
     var extra = 0, watch = null, run = null, blocks = {}, tools = {}, ready = false, wantNew = false, openedAt = Date.now();
     var secs = function (ms) { return (ms / 1000).toFixed(ms < 1000 ? 3 : 1); };
@@ -857,7 +867,7 @@
       }, 800);
     }
     function readAloud(text) {
-      if (!spkOn) return;
+      if (!spkOn || !active) return;   /* only the open bench speaks */
       var words = forEars(text); if (!words) return;
       speaking = true; spkSeen = Date.now(); voiceLine();
       link().say(words).then(function (ok) { if (!ok) { speaking = false; micNote = 'That could not be read aloud.'; voiceLine(); } else watchSpeaking(); });
@@ -1054,7 +1064,7 @@
       if (meterAt) { var a = Math.floor((Date.now() - meterAt) / 60000); q('age').textContent = a < 1 ? 'read just now' : 'read ' + a + ' min ago'; }
       gaugeFeed();
     }
-    setInterval(drawMeter, 15000);
+    repeat(drawMeter, 15000);
     /* the gauge in the page's side bar shows what the meter row used to show (Ryan, 2026-12-06) */
     var curModel = '', curMode = '';
     /* ── BENCH HEAT (2026-12-07). The old ring showed history size against the 1,000,000-token window. That is not what drains the allowance: every request
@@ -1163,7 +1173,7 @@
     }
     /* HEAT-END */
     function gaugeFeed() {
-      var G = window.AmitCoderGauge; if (!G) return;
+      var G = window.AmitCoderGauge; if (!G || !active) return;   /* the usage ring shows the open bench */
       function win(key) { var w = meter && meter[key]; if (!w) return null; var reset = w.resetsAt * 1000; return reset < Date.now() ? { pct: null, resetsAt: reset, past: true } : { pct: Math.round(w.utilization * 100), resetsAt: reset }; }
       var bench = null;
       if (S) {
@@ -1185,7 +1195,7 @@
     var share = function (units) { return learned.pct >= 0.03 && learned.units > 0 ? units * learned.pct / learned.units * 100 : null; };
     var pctText = function (p) { return p < 1 ? 'under 1%' : 'about ' + Math.round(p) + '%'; };
     function track(o, t) {
-      if (o.type === 'system' && o.subtype === 'init' && perms()) perms().sessionId(o.session_id);
+      if (o.type === 'system' && o.subtype === 'init' && perms() && !name) perms().sessionId(o.session_id);
       if (o.type === 'system' && o.subtype === 'init' && o.session_id !== S.id) { if (S.id === null) S.id = o.session_id; else newTally(o.session_id); }
       if (o.type === 'rate_limit_event') {
         var w = o.rate_limit_info && o.rate_limit_info.unifiedWindows && o.rate_limit_info.unifiedWindows.five_hour;
@@ -1272,7 +1282,7 @@
       tip.style.display = advice ? 'flex' : 'none'; tip.querySelector('span').textContent = advice; tip.style.color = hot >= 100 ? '#ff8a7a' : '';
       gaugeFeed();
     }
-    setInterval(drawSession, 30000);
+    repeat(drawSession, 30000);
 
     /* ── what Claude Code reports ── */
     function claude(o, t) {
@@ -1377,7 +1387,12 @@
     }
     function onEvent(e) {
       if (e.n) { if (e.n <= lastN) return; lastN = e.n; }
-      if (e.kind === 'permissions') { if (perms()) perms().engineSays(e.data, e.t); return; }
+      if (e.kind === 'permissions') {
+        if (!name) { if (perms()) perms().engineSays(e.data, e.t); return; }
+        var pd = e.data || {};   /* another bench: when its engine has no permission set yet, give it the person's own set */
+        if (!(pd.choices && pd.letter) && perms() && perms().applyFor) perms().applyFor(LINK, pd.session);
+        return;
+      }
       if (e.kind === 'session') { showWhere(e.data); return; }
       if (e.kind === 'press') { if (!e.t || e.t >= openedAt - 3000) pressed(e.data && e.data.button); return; }
       if (e.kind === 'popup') { if (!e.t || e.t >= openedAt - 3000) popupNews(e.data, e.t); return; }
@@ -1402,7 +1417,7 @@
       var carry = (!resume && chosen) ? { p: chosen, f: q('topic').value } : null;   /* a new bench starts on the project and focus you were on, so it is saved in the right place */
       focusDirty = false; wantNew = false; end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; extras().forEach(function (b) { b.classList.remove('used'); });
       if (!resume) { newTally(null); drawSession(); showWhere(null); }
-      if (!resume && perms()) perms().newSessionStarting();
+      if (!resume && perms() && !name) perms().newSessionStarting();
       link().newSession(Object.assign({ resume: !!resume }, opts())).then(function (ok) { if (!ok) row('err', 'That could not be started. ' + link().lastError(), 0, true); else if (carry) link().name(carry.p, carry.f); controls(); });
     }
     /* CONTINUE FROM LAST BENCH: opens the most recent earlier conversation. Its project and focus come back with it, because the engine tells the page its name. */
@@ -1471,69 +1486,8 @@
     /* the bench's tab and the boxes say the same thing, immediately: the chosen project and whatever focus is typed (2026-12-07) */
     function tabFollowsBoxes() { benchNow(); }
 
-    /* ── BENCHES (the tab bar, v0.30, 2026-12-25, Ryan): several benches in tabs, like sessions in VS Code. One conversation runs at a time: choosing a tab opens that bench’s saved conversation; "+" adds a blank bench; the cross closes a tab (its conversation stays in the saved sessions list). The page draws the tabs; this list is kept here. ── */
-    var BKEY = 'amit_coder_benches_v1', benches = [{ id: null, project: '', focus: '' }], cur = 0;
-    try { var bs = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (bs && Array.isArray(bs.list) && bs.list.length) { benches = bs.list; cur = Math.min(bs.cur || 0, benches.length - 1); } } catch (e) {}
-    function benchSave() { try { localStorage.setItem(BKEY, JSON.stringify({ list: benches, cur: cur })); } catch (e) {} }
-    function benchDraw() {
-      if (!window.codingBenchesDraw) return;
-      window.codingBenchesDraw(benches.map(function (b) { return { label: b.focus || b.project || '', title: [b.project, b.focus].filter(Boolean).join(' – ') }; }), cur);
-    }
-    var benchHold = false;
-    function benchNow(skipBoxes) {
-      var b = benches[cur]; if (!b || benchHold) return;
-      if (!skipBoxes) { b.project = chosen; b.focus = q('topic').value.trim(); }
-      if (S && S.id) b.id = S.id;
-      benchSave(); benchDraw();
-    }
-    function benchStop() { end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; newTally(null); drawSession(); }
-    function benchOpen(i) {
-      /* make bench i the open one: its saved conversation, or a blank start */
-      var t = benches[i]; cur = i; focusDirty = false; benchSave(); benchDraw();
-      if (t.id) {
-        benchStop();
-        link().open(t.id, opts()).then(function (ok) { if (!ok) { row('err', 'That bench could not be opened. ' + link().lastError(), 0, true); } controls(); });
-      } else {
-        var f = t.focus || '', p = t.project || '';
-        benchHold = true;   /* starting a blank bench blanks the boxes for a moment: the bench record must not save that blank over its own focus */
-        q('topic').value = f; if (p) chosen = p;
-        fresh(false);
-        benchHold = false;
-        q('topic').value = f; if (p) { chosen = p; inp.value = p; }
-        focusDirty = !!f && !p;   /* a focus with no project cannot be saved to the engine yet: keep it safe from being blanked */
-        benchNow();
-      }
-    }
-    function benchBusyOk(what) { return !(run && !run.over) || window.confirm('Amit is still working in this bench. Stop it and ' + what + '?'); }
-    function benchGo(i) { if (i === cur || i < 0 || i >= benches.length) return; if (!benchBusyOk('switch')) return; benchNow(); benchOpen(i); }
-    function benchAdd() {
-      if (!benchBusyOk('add a bench')) return; benchNow();
-      benches.push({ id: null, project: chosen, focus: '' }); q('topic').value = ''; benchOpen(benches.length - 1);
-    }
-    function benchClose(i) {
-      if (i < 0 || i >= benches.length) return;
-      if (i !== cur) { benches.splice(i, 1); if (i < cur) cur--; benchSave(); benchDraw(); return; }
-      if (!benchBusyOk('close it')) return;
-      benches.splice(i, 1);
-      if (!benches.length) { benches.push({ id: null, project: chosen, focus: '' }); q('topic').value = ''; benchOpen(0); return; }
-      benchOpen(Math.min(i, benches.length - 1));
-    }
-    window.CodingBenches = { go: benchGo, add: benchAdd, close: benchClose };
-    /* a newly started conversation gets its id a moment after the first message; the tab keeps it so it can be opened again */
-    setInterval(function () { if (S && S.id && benches[cur] && benches[cur].id !== S.id) benchNow(true); }, 1500);
-    /* after a reload: find which tab the engine is really on (its newest conversation), so the highlighted tab is the true one */
-    setTimeout(function once(n) {
-      if (!ready || !link().sessions) { if ((n = (n || 0) + 1) < 8) setTimeout(function () { once(n); }, 1500); return; }
-      link().sessions().then(function (l) {
-        if (!Array.isArray(l) || !l.length) return;
-        var N = l[0].id, at = -1; benches.forEach(function (b, k) { if (b.id === N) at = k; });
-        if (at < 0) { at = -1; benches.forEach(function (b, k) { if (!b.id && at < 0) at = k; }); }
-        if (at < 0) { benches.push({ id: N, project: '', focus: l[0].title || '' }); at = benches.length - 1; }
-        if (at !== cur) { cur = at; benchSave(); }
-        benchDraw();
-      });
-    }, 2500);
-    benchDraw();
+    /* the tab bar learns this bench's name from its boxes (the manager at the bottom keeps the list) */
+    function benchNow() { MGR.label(name, chosen, q('topic').value.trim()); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWho);
     /* focusDirty: words typed in the Focus box that the engine does not have yet. While it is true, an update from the engine (which only knows the project) must not blank the box (v0.29: speaking after typing the focus made it vanish) */
     var focusDirty = false, focusTimer = null;
@@ -1571,7 +1525,7 @@
     var boxLast = null;
     function growBox() { var b = q('box'); if (!b.offsetParent) return; if (!b.value) { b.style.height = '38px'; b.style.overflowY = 'hidden'; return; } b.style.height = 'auto'; var need = b.scrollHeight + 2, h = Math.max(38, Math.min(need, 200)); b.style.height = h + 'px'; b.style.overflowY = need > 200 ? 'auto' : 'hidden'; }
     q('box').addEventListener('input', growBox);
-    setInterval(function () { var b = q('box'); if (b.value !== boxLast) { boxLast = b.value; growBox(); } }, 150);
+    repeat(function () { var b = q('box'); if (b.value !== boxLast) { boxLast = b.value; growBox(); } }, 150);
     q('stop').onclick = function () {
       var mine = run; row('quiet', '■ Stop pressed', 0, true); link().stop();
       setTimeout(function () { if (mine && run === mine && !mine.over) { watchStopped('Stopped', 'Nothing answered the Stop, so this page has let that job go. You can type again.', S.id); end(); } }, 5000);
@@ -1586,7 +1540,7 @@
     /* ── the connection ── */
     function connection(x) {
       var was = ready; ready = x.code === 'local-ready';
-      if (ready) { if (!was) { q('info').textContent = ''; loadProjects(); setTimeout(askLevel, 200); if (perms()) perms().connected(); } }
+      if (ready) { if (!was) { q('info').textContent = ''; loadProjects(); if (!name) { setTimeout(askLevel, 200); if (perms()) perms().connected(); } else setTimeout(function () { LINK.permissions(); }, 250); } }
       else {
         if (was && run && !run.over) { row('err', 'This job stopped: the connection to your computer was interrupted. Some steps may already be done.', 0, true); watchStopped('This job stopped: the connection was interrupted', 'The clock has stopped. Some steps may already be done, so check before anything is done again.', S.id); end(); }
         q('info').textContent = x.code === 'checking' ? 'Checking the connection…' : x.code === 'signed-out' ? 'Sign in to connect to your computer.' : 'Not connected. ' + (x.missing || []).join(' ');
@@ -1622,44 +1576,129 @@
       }).catch(function () {});
     }
     q('newer-go').onclick = reloadNow;
-    setTimeout(checkNewer, 1500);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 3600000) checkNewer(); });
+    if (!name) {   /* one check for the whole page: the main bench */
+      setTimeout(checkNewer, 1500);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 3600000) checkNewer(); });
+    }
     // permission sets (Helper 2.46 and newer); until the computer answers, the older three choices stay
-    if (perms()) perms().mountSession(q('perm'), { supported: function () { q('levels').style.display = 'none'; } });
+    if (perms() && !name) perms().mountSession(q('perm'), { supported: function () { q('levels').style.display = 'none'; } });
     link().onState(connection); link().onEvent(onEvent);
     showWhere(null); drawSession(); drawMeter(); connection(link().state()); link().refresh();
+    /* what the manager may do with this bench */
+    inst.actAPI = function () { return actAPI; };
+    inst.busy = function () { return !!(run && !run.over); };
+    inst.needs = function () { return !!paneId; };
+    inst.reset = function () { fresh(false); };
+    inst.setActive = function (on) {
+      active = !!on;
+      if (!on) { if (micOn) micStop(); if (speaking) { try { link().sayStop(); } catch (e) {} speaking = false; } }
+      else { controls(); voiceLine(); drawMeter(); drawSession(); growBox(); }
+    };
+    inst.destroy = function () { dead = true; timers.forEach(clearInterval); if (micOn) micStop(); if (root.parentNode) root.parentNode.removeChild(root); };
+    return inst;
   }
 
+  /* ───────── THE BENCH MANAGER: the tabs. One list, one place; the page only draws what this gives it. ─────────
+     A record is { name, project, focus }: name is the bench's engine ('' = the main one, b2, b3 ...). Switching only shows one instance and hides the rest. */
+  var MKEY = 'amit_coder_benches_v2';
+  var MG = { list: [{ name: '', project: '', focus: '' }], cur: 0, next: 2, host: null, parked: false };
+  try { var ms = JSON.parse(localStorage.getItem(MKEY) || 'null'); if (ms && Array.isArray(ms.list) && ms.list.length && ms.list.every(function (r) { return r && typeof r.name === 'string' && /^([a-z0-9]{1,12})?$/.test(r.name); })) { MG.list = ms.list; MG.cur = Math.min(ms.cur || 0, ms.list.length - 1); MG.next = ms.next || 2; MG.parked = !!ms.parked; } } catch (e) {}
+  function mgSave() { try { localStorage.setItem(MKEY, JSON.stringify({ list: MG.list, cur: MG.cur, next: MG.next, parked: MG.parked })); } catch (e) {} }
+  function mgHost(name) { return MG.host && MG.host.querySelector('.cd-bench-host[data-bench="' + name + '"]'); }
+  var mgLastDraw = '';
+  function mgDraw(force) {
+    if (!window.codingBenchesDraw) return;
+    var items = MG.list.map(function (r) { var i = INST[r.name]; return { label: r.focus || r.project || '', title: [r.project, r.focus].filter(Boolean).join(' – '), busy: !!(i && i.busy()), needs: !!(i && i.needs()) }; });
+    var sig = JSON.stringify(items) + MG.cur; if (!force && sig === mgLastDraw) return; mgLastDraw = sig;
+    window.codingBenchesDraw(items, MG.cur);
+  }
+  function mgMount(rec) {
+    var h = mgHost(rec.name);
+    if (!h) { h = document.createElement('div'); h.className = 'cd-bench-host'; h.setAttribute('data-bench', rec.name); MG.host.appendChild(h); }
+    if (!INST[rec.name]) INST[rec.name] = build(rec.name);
+    if (INST[rec.name].root.parentNode !== h) h.appendChild(INST[rec.name].root);
+    return INST[rec.name];
+  }
+  function mgPlaceWhere() {   /* the open bench's Project and Focus boxes sit in the page header; every other bench keeps its own inside it */
+    Object.keys(INST).forEach(function (n) {
+      var i = INST[n], w = i.partWhere; if (!w) return;
+      if (n === ACTIVE && WHERE_HOST) { if (w.parentNode !== WHERE_HOST) WHERE_HOST.appendChild(w); }
+      else if (w.parentNode !== i.root) i.root.insertBefore(w, i.root.firstChild);
+    });
+  }
+  function mgShow(i) {
+    if (i < 0 || i >= MG.list.length) return;
+    MG.cur = i; ACTIVE = MG.list[i].name;
+    MG.list.forEach(function (r, k) {
+      var h = mgHost(r.name), inst = INST[r.name];
+      if (h) h.hidden = k !== i;
+      if (inst) { inst.setActive(k === i); if (r.name && window.AmitCoderLink.setBackground) window.AmitCoderLink.setBackground(r.name, k !== i); }
+    });
+    mgPlaceWhere(); mgSave(); mgDraw(true);
+    var box = INST[ACTIVE] && INST[ACTIVE].root.querySelector('#cd-box'); if (box) setTimeout(function () { try { box.focus(); } catch (e) {} }, 50);
+  }
+  function mgInit(host) {
+    if (MG.host && MG.host !== host) { while (MG.host.firstChild) host.appendChild(MG.host.firstChild); }
+    var first = !MG.host; MG.host = host;
+    if (!first) return;
+    // the main bench is always built (it owns the shared preferences), even when its tab was closed
+    if (!MG.list.some(function (r) { return r.name === ''; })) { INST[''] = build(''); var mh = document.createElement('div'); mh.className = 'cd-bench-host'; mh.setAttribute('data-bench', ''); mh.hidden = true; host.appendChild(mh); mh.appendChild(INST[''].root); MG.parked = true; }
+    MG.list.forEach(mgMount);
+    ACTIVE = MG.list[MG.cur].name; mgShow(MG.cur);
+    setInterval(function () { mgDraw(false); }, 1500);   /* the running and waiting marks on the tabs */
+  }
+  var MGR = {
+    label: function (name, project, focus) { var r = MG.list.filter(function (x) { return x.name === name; })[0]; if (!r) return; if (r.project === project && r.focus === focus) return; r.project = project; r.focus = focus; mgSave(); mgDraw(false); },
+    go: function (i) { if (i !== MG.cur) mgShow(i); },
+    add: function () {
+      var rec;
+      if (!(MG.parked && INST['']) && window.AmitCoderLink.benches && !window.AmitCoderLink.benches()) { window.alert('The Amit Helper on this computer is too old to run several benches at once, and would mix them up. It updates itself when you next open the Hub signed in; then press Add bench again.'); return; }
+      if (MG.parked && INST['']) { rec = { name: '', project: '', focus: '' }; MG.parked = false; MG.list.push(rec); var ph = mgHost(''); if (ph) ph.hidden = false; INST[''].reset(); }   /* the closed main bench is reused first */
+      else { rec = { name: 'b' + MG.next++, project: '', focus: '' }; MG.list.push(rec); mgMount(rec); }
+      mgShow(MG.list.length - 1);
+    },
+    close: function (i) {
+      var rec = MG.list[i]; if (!rec) return;
+      var inst = INST[rec.name];
+      if (inst && inst.busy() && !window.confirm('Amit is still working in this bench. Stop it and close it?')) return;
+      if (inst && inst.busy()) { try { window.AmitCoderLink.forBench(rec.name).stop(); } catch (e) {} }
+      var wasCur = MG.cur;
+      MG.list.splice(i, 1);
+      if (rec.name) { if (inst) { inst.destroy(); delete INST[rec.name]; } var h = mgHost(rec.name); if (h && h.parentNode) h.parentNode.removeChild(h); window.AmitCoderLink.closeBench(rec.name); }
+      else { MG.parked = true; var mh = mgHost(''); if (mh) mh.hidden = true; if (inst) { inst.setActive(false); if (inst.partWhere && inst.partWhere.parentNode !== inst.root) inst.root.insertBefore(inst.partWhere, inst.root.firstChild); } }
+      if (!MG.list.length) { MGR.add(); return; }                       // always at least one bench
+      mgShow(wasCur > i ? wasCur - 1 : (wasCur === i ? Math.min(i, MG.list.length - 1) : wasCur));
+    }
+  };
+  window.CodingBenches = { go: function (i) { MGR.go(i); }, add: function () { MGR.add(); }, close: function (i) { MGR.close(i); } };
+  var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
+
   window.AmitCoderScreen = {
-    version: '0.52',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.53',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
-      if (!root) build();
-      if (root.parentNode !== host) host.appendChild(root);
+      try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */
     },
-    /* v0.16: the preferences go into Overview > Settings (prefsHost) and the Project/Topic boxes into the Coding header (whereHost). Same elements, moved. */
+    /* the preferences go into Overview > Settings (prefsHost, the main bench's, once) and the open bench's Project/Topic boxes into the Coding header (whereHost) */
     place: function (prefsHost, whereHost) {
-      if (!root) return;
-      var p = partPrefs, w = partWhere;
-      if (prefsHost && p && p.parentNode !== prefsHost) prefsHost.appendChild(p);
-      if (whereHost && w && w.parentNode !== whereHost) whereHost.appendChild(w);
+      PREFS_HOST = prefsHost || PREFS_HOST; WHERE_HOST = whereHost || WHERE_HOST;
+      var m = INST[''], p = m && m.partPrefs;
+      if (PREFS_HOST && p && p.parentNode !== PREFS_HOST) PREFS_HOST.appendChild(p);
+      mgPlaceWhere();
     },
-    /* ACTION NEEDED panel (2026-12-07): splits THIS bench's own conversation area,
-       right half shows the card/walkthrough, left half keeps the normal dialogue,
-       the message box at the bottom stays untouched and full-width. The engine now triggers it (an amit-action block in Claude's reply, see actTake). Also callable by hand:
-       window.AmitCoderScreen.showAction({ personName, why, ask, code, walkTitle, steps, thanksLine }). */
-    showAction: function (cfg) { if (actAPI) actAPI.show(cfg); },
-    actCancel: function () { if (actAPI) actAPI.cancel(); },
-    hideAction: function () { if (actAPI) actAPI.hide(); },
-    actToggleWhy: function () { if (actAPI) actAPI.toggleWhy(); },
-    actDoCopy: function () { if (actAPI) actAPI.doCopy(); },
-    actStartWalk: function () { if (actAPI) actAPI.startWalk(); },
-    actSetHelp: function (h) { if (actAPI) actAPI.setHelp(h); },
-    actToggleFurther: function () { if (actAPI) actAPI.toggleFurther(); },
-    actToggleRemind: function (i) { if (actAPI) actAPI.toggleRemind(i); },
-    actToggleCheck: function (i) { if (actAPI) actAPI.toggleCheck(i); },
-    actShowMe: function () { if (actAPI) actAPI.showMe(); },
-    actShowMeLine: function (i) { if (actAPI) actAPI.showMeLine(i); },
-    actNextStep: function () { if (actAPI) actAPI.nextStep(); }
+    /* ACTION NEEDED panel (2026-12-07): splits the OPEN bench's own conversation area; right half shows the card/walkthrough. Also callable by hand: window.AmitCoderScreen.showAction({ ... }). */
+    showAction: function (cfg) { var a = act(); if (a) a.show(cfg); },
+    actCancel: function () { var a = act(); if (a) a.cancel(); },
+    hideAction: function () { var a = act(); if (a) a.hide(); },
+    actToggleWhy: function () { var a = act(); if (a) a.toggleWhy(); },
+    actDoCopy: function () { var a = act(); if (a) a.doCopy(); },
+    actStartWalk: function () { var a = act(); if (a) a.startWalk(); },
+    actSetHelp: function (h) { var a = act(); if (a) a.setHelp(h); },
+    actToggleFurther: function () { var a = act(); if (a) a.toggleFurther(); },
+    actToggleRemind: function (i) { var a = act(); if (a) a.toggleRemind(i); },
+    actToggleCheck: function (i) { var a = act(); if (a) a.toggleCheck(i); },
+    actShowMe: function () { var a = act(); if (a) a.showMe(); },
+    actShowMeLine: function (i) { var a = act(); if (a) a.showMeLine(i); },
+    actNextStep: function () { var a = act(); if (a) a.nextStep(); }
   };
 })();

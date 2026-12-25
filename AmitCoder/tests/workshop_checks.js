@@ -29,6 +29,7 @@
     ok('Settings tab holds the model, effort and setup choices', !!document.querySelector('#cd-prefs-mount #cd-prefs #cd-model'));
 
     // ---- open the Workshop
+    ok('The Coder screen built without an error', !(window.AmitCoderScreen && window.AmitCoderScreen.lastError), String(window.AmitCoderScreen && window.AmitCoderScreen.lastError).slice(0, 300));
     $('page-7').click(); await wait(700);
     // ---- the bench tabs (v7.65): real tabs, named by the focus, "+ Add bench" last, a cross to close
     var tabNames = function () { return all('#ch-tab-nav-7 .bench-tab').map(function (e) { return e.querySelector('.bn').textContent.trim(); }); };
@@ -46,6 +47,7 @@
     document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bx').click(); await wait(500);
     ok('The cross closes a tab', tabNames().length === t0, tabNames().join(','));
     ok('Closing a tab that is not open keeps the open one (Christmas)', activeName() === 'Christmas', activeName());
+
     ok('Project and Focus sit in the header', !!document.querySelector('#cd-where-mount #cd-where #cd-project') && !!document.querySelector('#cd-where-mount #cd-where #cd-topic'));
 
     // ---- what is NOT on the bench any more
@@ -182,6 +184,30 @@
     var o4 = $('cd-action').querySelector('.qp-other'); o4.value = 'Right click answer'; o4.dispatchEvent(new Event('input', { bubbles: true }));
     window.__t.answer = null; var cm = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); o4.dispatchEvent(cm); await wait(350);
     ok('A right-click sends the answer too', window.__t.answer && window.__t.answer.id === 'q4' && window.__t.answer.answers[0] === 'Right click answer' && cm.defaultPrevented, JSON.stringify(window.__t.answer));
+    // ---- benches run at the same time (v7.67): each is its own instance with its own engine; switching only shows one
+    var hostSel = function (sel) { return document.querySelector('.cd-bench-host:not([hidden]) ' + sel); };
+    var mainBox = hostSel('#cd-box'); typeInto(mainBox, 'main job'); key(mainBox, 'Enter'); await wait(500);
+    var sentMain = window.__t.sent;
+    document.querySelector('#ch-tab-nav-7 .bench-add').click(); await wait(900);
+    var other = Object.keys(window.__tb).filter(function (k) { return window.__tb[k].quit === 0; }).pop();
+    var otherBox = hostSel('#cd-box');
+    ok('A second bench is its own screen: its own message box, not the main one', !!other && !!otherBox && otherBox !== mainBox, String(other));
+    ok('Its engine was asked for the person\'s permission set by itself', window.__tb[other].perms >= 1, String(window.__tb[other].perms));
+    typeInto(otherBox, 'second job'); key(otherBox, 'Enter'); await wait(600);
+    ok('The second bench sent to ITS engine only (the main one was not touched)', window.__tb[other].sent === 1 && window.__t.sent === sentMain, window.__tb[other].sent + ' / ' + window.__t.sent + ' vs ' + sentMain);
+    all('#ch-tab-nav-7 .bench-tab')[0].click(); await wait(2200);   // away from it while its six-second job is still running
+    ok('Switching away does not stop it: its tab shows it is working', !!document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bd.busy'));
+    ok('A bench in the background is told to ask for news quickly', window.__tb[other].bg === true);
+    await wait(5000);   // the second bench finishes its job while the main bench is the open one
+    ok('The second bench\'s reply did not appear in the main bench', hostSel('#cd-logmsgs').textContent.indexOf('from ' + other) < 0);
+    all('#ch-tab-nav-7 .bench-tab')[1].click(); await wait(600);
+    ok('Back on the second bench its own reply is waiting (it kept working)', hostSel('#cd-logmsgs').textContent.indexOf('TEST REPLY from ' + other) >= 0);
+    ok('The second bench does not hold the main bench\'s conversation', hostSel('#cd-logmsgs').textContent.indexOf('main job') < 0);
+    ok('The tab is no longer marked working', !document.querySelector('#ch-tab-nav-7 .bench-tab .bd.busy'));
+    document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bx').click(); await wait(500);
+    ok('Closing the second bench ends its engine (and only its)', window.__tb[other].quit === 1);
+    ok('Back to the main bench with its conversation', activeName() === 'Christmas' && hostSel('#cd-logmsgs').textContent.indexOf('main job') >= 0, activeName());
+
     // ---- a refresh comes back to the page and tab that were open (v7.66), run last so it cannot disturb the checks above
     var tabBtn = document.querySelector('#ch-tab-nav-4 [data-ovtab]:nth-child(3)'); var wantTab = tabBtn ? tabBtn.getAttribute('data-ovtab') : null;
     if (tabBtn) { $('page-4').click(); await wait(200); tabBtn.click(); await wait(200); }

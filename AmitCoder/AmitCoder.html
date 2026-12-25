@@ -97,11 +97,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../Amit_Ask_Live.js?v=6.23"></script>
 <script src="../amit_master.js?v=0.01"></script>
-<script src="amit_coder_link.js?v=0.12" defer></script>
+<script src="amit_coder_link.js?v=0.13" defer></script>
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
-<script src="amit_coder_permissions_page.js?v=0.02" defer></script>
+<script src="amit_coder_permissions_page.js?v=0.03" defer></script>
 <script src="amit_coder_gauge.js?v=0.06" defer></script>
-<script src="amit_coder_screen.js?v=0.52" defer></script>
+<script src="amit_coder_screen.js?v=0.53" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -234,6 +234,9 @@ header{
 #ch-tab-nav-7 .bench-tab .bn{overflow:hidden;text-overflow:ellipsis}
 #ch-tab-nav-7 .bench-tab .bx{flex:none;font-size:16px;line-height:1;padding:0 3px;border-radius:50%;opacity:.55}
 #ch-tab-nav-7 .bench-tab .bx:hover{opacity:1;background:rgba(var(--amit-danger-rgb,199,51,51),.25)}
+#ch-tab-nav-7 .bench-tab .bd{flex:none;width:9px;height:9px;border-radius:50%}
+#ch-tab-nav-7 .bench-tab .bd.busy{background:#50d78c;animation:cdpulse 1.2s infinite}
+#ch-tab-nav-7 .bench-tab .bd.needs{background:#e8be46}
 #ch-tab-nav-7 .bench-add{color:var(--gold2);border-style:dashed}
 .detail-heading{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:var(--amit-font-heading-weight,700)}
 .detail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:rgba(var(--amit-text-rgb,240,232,208),.25);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
@@ -442,7 +445,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.66</div>
+      <div class="page-version" id="pageVersion">v7.67</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -2130,14 +2133,14 @@ function buildTabbedViewHtml(detailNum){
 // The bench's name is its project and focus (2026-12-07): the screen script calls codingBenchName(1, 'Project – Focus') whenever they are known.
 // v7.65 (2026-12-25, Ryan): the Workshop's benches are real tabs, like sessions in VS Code. The screen script (amit_coder_screen.js) keeps the list and
 // calls codingBenchesDraw(list, current) whenever it changes; a tab is named by its focus (or its project when no focus is set yet); the last
-// button adds a bench; the cross on a tab closes it (its conversation stays in the saved sessions list). One conversation runs at a time.
+// button adds a bench; the cross on a tab closes it (its conversation stays in the saved sessions list). v7.67: benches run at the same time, each its own engine; a green dot = working, amber = waiting for your answer.
 // One shared code path: this page only DRAWS the tabs; every action goes to CodingBenches in the one shared screen script, so a change there reaches every bench and every Coder window.
 function codingBenchName(){}   // old name, kept so an older cached screen script cannot fail
 function codingHead(){ if(window.AmitCoderGauge)AmitCoderGauge.bench(1); }
 function codingBenchesDraw(list,cur){
   const nav=document.getElementById('ch-tab-nav-7'); if(!nav)return;
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  nav.innerHTML=list.map((b,i)=>'<button class="ch-tab-btn bench-tab'+(i===cur?' active':'')+'" title="'+esc(b.title||'A new bench: type a focus')+'" onclick="CodingBenches.go('+i+')"><span class="bn">'+esc(b.label||'New bench')+'</span><span class="bx" title="Close this bench (its conversation stays in the saved sessions)" onclick="event.stopPropagation();CodingBenches.close('+i+')">\u00d7</span></button>').join('')
+  nav.innerHTML=list.map((b,i)=>'<button class="ch-tab-btn bench-tab'+(i===cur?' active':'')+'" title="'+esc((b.title||'A new bench: type a focus')+(b.needs?' - waiting for your answer':b.busy?' - working':''))+'" onclick="CodingBenches.go('+i+')">'+(b.needs?'<span class="bd needs" title="Waiting for your answer"></span>':b.busy?'<span class="bd busy" title="Working"></span>':'')+'<span class="bn">'+esc(b.label||'New bench')+'</span><span class="bx" title="Close this bench (its conversation stays in the saved sessions)" onclick="event.stopPropagation();CodingBenches.close('+i+')">\u00d7</span></button>').join('')
     +'<button class="ch-tab-btn bench-add" title="Add another bench" onclick="CodingBenches.add()">+ Add bench</button>';
 }
 // The Coding page in the same Tabbed View: one working screen; the tab bar above it is drawn by codingBenchesDraw.

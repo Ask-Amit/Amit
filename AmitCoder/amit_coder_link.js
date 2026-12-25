@@ -1,4 +1,4 @@
-/* amit_coder_link.js v0.12 (2026-12-25): answer(id, answers) added, for questions asked inside the Coder page's own split.
+/* amit_coder_link.js v0.13 (2026-12-25, Ryan): BENCHES. AmitCoderLink.forBench(name) gives the same set of calls bound to one bench (its own engine, its own event stream); '' or no name is the main bench, which is AmitCoderLink itself. ONE file serves every bench: the connection, sign-in and session key are shared; only the bench name travels with each call (?b=name). setBackground(name, true) makes a bench in the background ask for news quickly instead of holding the request, so a few benches never use up the Helper's request threads. Was v0.12 (2026-12-25): answer(id, answers) added, for questions asked inside the Coder page's own split.
    Was v0.11 (2026-12-02): owner-only gate switched OFF (OWNER_ONLY = false; reasons and how to restore are written beside it).
    v0.10 (2026-11-28): permissions() sends the session's permission set.
    Was v0.08 (2026-11-27: a message can carry attachments) - the ONE connection layer of Amit Coder.
@@ -27,6 +27,7 @@
   if (window.AmitCoderLink) return;
   var HELPER = 'http://localhost:8710';
   var stateNow = { code: 'signed-out', route: null, computer: '', missing: [], text: '' };
+  var benchesOk = false;   // does the Helper on this computer run benches (several engines at once)? An older one ignores the bench name, so the page must not pretend.
   var lastReply = null, stateFns = [], eventFns = [], lastError = '', waitUntil = 0, held = null, session = null, route = null, streamStop = null, looking = null;
 
   async function call(url, opts, ms) {
@@ -88,6 +89,7 @@
       var computer = dev.data.deviceName || 'this computer';
       var st = await call(HELPER + '/api/coder/status', {}, 4000);
       if (!st.ok || !st.data || st.data.coder !== true) return { ready: false, computer: computer, missing: ['This Amit Helper does not have the coding connection yet.'] };
+      benchesOk = st.data.benches === true;
       // The sign-in is sent only to a Helper that says it has the coding routes; the Helper does the checking.
       // A failed check is not repeated every few seconds: it asks the account servers and Claude Code each time.
       if (held && Date.now() < waitUntil) return held;
@@ -96,20 +98,21 @@
       held = { ready: false, computer: computer, missing: d.missing && d.missing.length ? d.missing : ['The Helper could not confirm the coding connection.'] }; waitUntil = Date.now() + 120000;
       return held;
     },
-    post: async function (what, body) {
-      var r = await call(HELPER + '/api/coder/' + what + '?s=' + session, { method: 'POST', body: JSON.stringify(body || {}) }, 45000);
+    post: async function (what, body, bench) {
+      var r = await call(HELPER + '/api/coder/' + what + '?s=' + session + (bench ? '&b=' + bench : ''), { method: 'POST', body: JSON.stringify(body || {}) }, 45000);
       lastError = r.data && r.data.error ? r.data.error : ''; if (what === 'send') lastReply = r.data;
       return !!(r.ok && r.data && r.data.ok !== false);
     },
-    get: async function (what, more) { var r = await call(HELPER + '/api/coder/' + what + '?s=' + session + (more || ''), {}, 35000); return r.ok && r.data && r.data.ok ? r.data.data : null; },
+    get: async function (what, more, bench) { var r = await call(HELPER + '/api/coder/' + what + '?s=' + session + (bench ? '&b=' + bench : '') + (more || ''), {}, 35000); return r.ok && r.data && r.data.ok ? r.data.data : null; },
     // The Helper holds each request open until there is something new (or 5 seconds pass), so replies are passed on as they arrive.
-    listen: function (onEvent, onLost) {
+    listen: function (onEvent, onLost, bench, isBackground) {
       var stopped = false, last = 0, mine = session, fails = 0;
       (async function () {
         while (!stopped) {
-          var r = await call(HELPER + '/api/coder/events?s=' + mine + '&after=' + last, {}, 12000);
+          var bg = !!(isBackground && isBackground());
+          var r = await call(HELPER + '/api/coder/events?s=' + mine + (bench ? '&b=' + bench : '') + '&after=' + last + (bg ? '&wait=0' : ''), {}, 12000);
           if (stopped) return;
-          if (r.ok && r.data && r.data.events) { fails = 0; r.data.events.forEach(function (e) { if (e.n > last) { last = e.n; onEvent(e); } }); continue; }
+          if (r.ok && r.data && r.data.events) { fails = 0; r.data.events.forEach(function (e) { if (e.n > last) { last = e.n; onEvent(e); } }); if (bg) await new Promise(function (res) { setTimeout(res, 2500); }); continue; }
           if (r.status === 401 || r.status === 410 || ++fails > 4) { onLost(); return; }
           await new Promise(function (res) { setTimeout(res, 1500); });
         }
@@ -121,7 +124,13 @@
   var awayRoute = { name: 'away', look: async function () { return null; } };
   var ROUTES = [localRoute, awayRoute];   // this computer is tried first
 
-  function disconnect() { if (streamStop) streamStop(); streamStop = null; session = null; route = null; }
+  var benchState = {};   // name -> { fns: [], stop: null, bg: false }: one event stream per bench other than the main one
+  function benchStreamsStop() { Object.keys(benchState).forEach(function (n) { if (benchState[n].stop) benchState[n].stop(); benchState[n].stop = null; }); }
+  function benchStreamOpen(n) {
+    var b = benchState[n]; if (!b || b.stop || !route || !session || !b.fns.length) return;
+    b.stop = route.listen(function (e) { b.fns.forEach(function (f) { try { f(e); } catch (x) {} }); }, function () { b.stop = null; }, n, function () { return b.bg; });
+  }
+  function disconnect() { if (streamStop) streamStop(); streamStop = null; benchStreamsStop(); session = null; route = null; }
   async function lookNow() {
     var tok = await token();
     if (!tok) { disconnect(); return set('signed-out'); }
@@ -137,6 +146,7 @@
       if (found.ready) {
         disconnect(); route = ROUTES[i]; session = found.session;
         streamStop = route.listen(function (e) { eventFns.forEach(function (f) { try { f(e); } catch (x) {} }); }, function () { disconnect(); set('checking'); setTimeout(refresh, 500); });
+        Object.keys(benchState).forEach(benchStreamOpen);
         return set(route.name + '-ready', { route: route.name, computer: found.computer });
       }
       return set(ROUTES[i].name + '-not-ready', { route: ROUTES[i].name, computer: found.computer, missing: found.missing });
@@ -161,39 +171,64 @@
     el.appendChild(d); el.appendChild(document.createTextNode(x.text)); el.title = x.missing.join(' ');
   }
 
-  async function post(what, body) { return route && session ? route.post(what, body) : false; }
-  async function get(what, more) { return route && session ? route.get(what, more) : null; }
-  window.AmitCoderLink = {
-    version: '0.12', client: null,
-    refresh: refresh, state: function () { return stateNow; }, lastError: function () { return lastError; },
-    onState: function (f) { stateFns.push(f); }, onEvent: function (f) { eventFns.push(f); },
-    newSession: function (o) { return post('new', o); },
-    send: async function (text, o) {                 // true, false, or 'no-attachments' when an older Helper took the words only
-      var body = Object.assign({ text: text }, o || {}), ok = await post('send', body);
-      if (ok && body.files && !(lastReply && lastReply.data && lastReply.data.files === body.files.length)) return 'no-attachments';
-      return ok;
+  async function post(what, body, bench) { return route && session ? route.post(what, body, bench) : false; }
+  async function get(what, more, bench) { return route && session ? route.get(what, more, bench) : null; }
+  /* The calls of one bench. The main bench ('') is AmitCoderLink itself; forBench(name) gives the same calls for another bench. */
+  function calls(bench) {
+    return {
+      newSession: function (o) { return post('new', o, bench); },
+      send: async function (text, o) {                 // true, false, or 'no-attachments' when an older Helper took the words only
+        var body = Object.assign({ text: text }, o || {}), ok = await post('send', body, bench);
+        if (ok && body.files && !(lastReply && lastReply.data && lastReply.data.files === body.files.length)) return 'no-attachments';
+        return ok;
+      },
+      permission: function (id, allow) { return post('permission', { id: id, allow: !!allow }, bench); },
+      answer: function (id, answers) { return post('answer', { id: id, answers: answers }, bench); },   // v0.12: the answer to a question asked inside the page's own split
+      stop: function () { return post('stop', undefined, bench); },
+      permissions: function (set, confirm) { return post('permissions', set ? { letter: set.letter, name: set.name, choices: set.choices, confirm: !!confirm } : {}, bench); },
+      level: function (to, confirm) { return post('level', to ? { level: to, confirm: !!confirm } : {}, bench); },
+      understand: function (to) { return post('understand', to ? { level: to } : {}, bench); },
+      name: function (project, piece) { return post('name', { project: project, piece: piece }, bench); },
+      open: function (id, o) { return post('open', Object.assign({ id: id }, o || {}), bench); },
+      sessions: function () { return get('sessions', '', bench); },
+      projects: function () { return get('projects', '', bench); },
+      // the shared parts, the same for every bench: how the page is connected, and the one microphone and speaker
+      refresh: refresh, state: function () { return stateNow; }, lastError: function () { return lastError; }, onState: function (f) { stateFns.push(f); },
+      mic: function (action) { return post('mic', { action: action }); },
+      micWords: function (after) { return get('mic-words', '&after=' + after); },
+      say: function (text) { return post('say', { text: text }); },
+      sayStop: function () { return post('say', { stop: true }); },
+      sayState: function () { return get('say-state'); },
+      leaving: function (mic, voice) {
+        if (!route || !session) return;
+        var go = function (what, body) { try { fetch(HELPER + '/api/coder/' + what + '?s=' + session, { method: 'POST', body: JSON.stringify(body), keepalive: true }); } catch (e) {} };
+        if (mic) go('mic', { action: 'off' }); if (voice) go('say', { stop: true });
+      }
+    };
+  }
+  var benchLinks = {};
+  window.AmitCoderLink = Object.assign(calls(''), {
+    version: '0.13', client: null,
+    onEvent: function (f) { eventFns.push(f); },
+    benches: function () { return benchesOk; },
+    /* a link for one named bench (letters and digits); the same name always gives the same link. Its engine starts the first time it is used. */
+    forBench: function (name) {
+      if (!name || name === 'main') return window.AmitCoderLink;
+      if (!/^[a-z0-9]{1,12}$/.test(name)) return null;
+      if (!benchLinks[name]) {
+        benchState[name] = benchState[name] || { fns: [], stop: null, bg: false };
+        benchLinks[name] = Object.assign(calls(name), { onEvent: function (f) { benchState[name].fns.push(f); benchStreamOpen(name); } });
+      }
+      return benchLinks[name];
     },
-    permission: function (id, allow) { return post('permission', { id: id, allow: !!allow }); },
-    answer: function (id, answers) { return post('answer', { id: id, answers: answers }); },   // v0.12: the answer to a question asked inside the page's own split
-    stop: function () { return post('stop'); },
-    mic: function (action) { return post('mic', { action: action }); },
-    micWords: function (after) { return get('mic-words', '&after=' + after); },
-    say: function (text) { return post('say', { text: text }); },
-    sayStop: function () { return post('say', { stop: true }); },
-    sayState: function () { return get('say-state'); },
-    leaving: function (mic, voice) {
-      if (!route || !session) return;
-      var go = function (what, body) { try { fetch(HELPER + '/api/coder/' + what + '?s=' + session, { method: 'POST', body: JSON.stringify(body), keepalive: true }); } catch (e) {} };
-      if (mic) go('mic', { action: 'off' }); if (voice) go('say', { stop: true });
-    },
-    permissions: function (set, confirm) { return post('permissions', set ? { letter: set.letter, name: set.name, choices: set.choices, confirm: !!confirm } : {}); },
-    level: function (to, confirm) { return post('level', to ? { level: to, confirm: !!confirm } : {}); },
-    understand: function (to) { return post('understand', to ? { level: to } : {}); },
-    name: function (project, piece) { return post('name', { project: project, piece: piece }); },
-    open: function (id, o) { return post('open', Object.assign({ id: id }, o || {})); },
-    sessions: function () { return get('sessions'); },
-    projects: function () { return get('projects'); }
-  };
+    setBackground: function (name, yes) { if (name && benchState[name]) benchState[name].bg = !!yes; },
+    /* closing a bench: its engine is asked to end and its event stream stops (the main bench is never ended this way) */
+    closeBench: function (name) {
+      if (!name || !benchState[name]) return Promise.resolve(false);
+      var b = benchState[name]; if (b.stop) b.stop(); b.stop = null; delete benchState[name]; delete benchLinks[name];
+      return post('quit', {}, name);
+    }
+  });
   function start() {
     refresh();
     try { var cl = AmitCoderLink.client || db; cl.auth.onAuthStateChange(function () { setTimeout(function () { held = null; disconnect(); refresh(); }, 300); }); } catch (e) {}
