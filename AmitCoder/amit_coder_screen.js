@@ -1,4 +1,4 @@
-/* amit_coder_screen.js v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+/* amit_coder_screen.js v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
    Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
@@ -1352,7 +1352,7 @@
       q('where').classList.toggle('ask-name', !!(d && d.ask));
       projectShown(d && d.title);
       /* the bench is named by its project and focus: the tab and the big header on the left both show it (2026-12-07) */
-      if (window.codingBenchName) window.codingBenchName(1, d && d.title ? String(d.title).replace(' - ', ' – ') : '');
+      benchNow();
     }
     var lastN = 0, past = { running: false, asks: {} }, pastTimer = null;
     function rememberPast(e) {
@@ -1466,7 +1466,71 @@
     }
     function fitWho() { fitBox(inp); fitBox(q('topic')); }
     /* the bench's tab and the boxes say the same thing, immediately: the chosen project and whatever focus is typed (2026-12-07) */
-    function tabFollowsBoxes() { var name = [chosen, q('topic').value.trim()].filter(Boolean).join(' – '); if (window.codingBenchName) window.codingBenchName(1, name); }
+    function tabFollowsBoxes() { benchNow(); }
+
+    /* ── BENCHES (the tab bar, v0.30, 2026-12-25, Ryan): several benches in tabs, like sessions in VS Code. One conversation runs at a time: choosing a tab opens that bench’s saved conversation; "+" adds a blank bench; the cross closes a tab (its conversation stays in the saved sessions list). The page draws the tabs; this list is kept here. ── */
+    var BKEY = 'amit_coder_benches_v1', benches = [{ id: null, project: '', focus: '' }], cur = 0;
+    try { var bs = JSON.parse(localStorage.getItem(BKEY) || 'null'); if (bs && Array.isArray(bs.list) && bs.list.length) { benches = bs.list; cur = Math.min(bs.cur || 0, benches.length - 1); } } catch (e) {}
+    function benchSave() { try { localStorage.setItem(BKEY, JSON.stringify({ list: benches, cur: cur })); } catch (e) {} }
+    function benchDraw() {
+      if (!window.codingBenchesDraw) return;
+      window.codingBenchesDraw(benches.map(function (b) { return { label: b.focus || b.project || '', title: [b.project, b.focus].filter(Boolean).join(' – ') }; }), cur);
+    }
+    var benchHold = false;
+    function benchNow(skipBoxes) {
+      var b = benches[cur]; if (!b || benchHold) return;
+      if (!skipBoxes) { b.project = chosen; b.focus = q('topic').value.trim(); }
+      if (S && S.id) b.id = S.id;
+      benchSave(); benchDraw();
+    }
+    function benchStop() { end(); watchHide(); extra = 0; run = null; closeDetails(); q('logmsgs').textContent = ''; newTally(null); drawSession(); }
+    function benchOpen(i) {
+      /* make bench i the open one: its saved conversation, or a blank start */
+      var t = benches[i]; cur = i; focusDirty = false; benchSave(); benchDraw();
+      if (t.id) {
+        benchStop();
+        link().open(t.id, opts()).then(function (ok) { if (!ok) { row('err', 'That bench could not be opened. ' + link().lastError(), 0, true); } controls(); });
+      } else {
+        var f = t.focus || '', p = t.project || '';
+        benchHold = true;   /* starting a blank bench blanks the boxes for a moment: the bench record must not save that blank over its own focus */
+        q('topic').value = f; if (p) chosen = p;
+        fresh(false);
+        benchHold = false;
+        q('topic').value = f; if (p) { chosen = p; inp.value = p; }
+        focusDirty = !!f && !p;   /* a focus with no project cannot be saved to the engine yet: keep it safe from being blanked */
+        benchNow();
+      }
+    }
+    function benchBusyOk(what) { return !(run && !run.over) || window.confirm('Amit is still working in this bench. Stop it and ' + what + '?'); }
+    function benchGo(i) { if (i === cur || i < 0 || i >= benches.length) return; if (!benchBusyOk('switch')) return; benchNow(); benchOpen(i); }
+    function benchAdd() {
+      if (!benchBusyOk('add a bench')) return; benchNow();
+      benches.push({ id: null, project: chosen, focus: '' }); q('topic').value = ''; benchOpen(benches.length - 1);
+    }
+    function benchClose(i) {
+      if (i < 0 || i >= benches.length) return;
+      if (i !== cur) { benches.splice(i, 1); if (i < cur) cur--; benchSave(); benchDraw(); return; }
+      if (!benchBusyOk('close it')) return;
+      benches.splice(i, 1);
+      if (!benches.length) { benches.push({ id: null, project: chosen, focus: '' }); q('topic').value = ''; benchOpen(0); return; }
+      benchOpen(Math.min(i, benches.length - 1));
+    }
+    window.CodingBenches = { go: benchGo, add: benchAdd, close: benchClose };
+    /* a newly started conversation gets its id a moment after the first message; the tab keeps it so it can be opened again */
+    setInterval(function () { if (S && S.id && benches[cur] && benches[cur].id !== S.id) benchNow(true); }, 1500);
+    /* after a reload: find which tab the engine is really on (its newest conversation), so the highlighted tab is the true one */
+    setTimeout(function once(n) {
+      if (!ready || !link().sessions) { if ((n = (n || 0) + 1) < 8) setTimeout(function () { once(n); }, 1500); return; }
+      link().sessions().then(function (l) {
+        if (!Array.isArray(l) || !l.length) return;
+        var N = l[0].id, at = -1; benches.forEach(function (b, k) { if (b.id === N) at = k; });
+        if (at < 0) { at = -1; benches.forEach(function (b, k) { if (!b.id && at < 0) at = k; }); }
+        if (at < 0) { benches.push({ id: N, project: '', focus: l[0].title || '' }); at = benches.length - 1; }
+        if (at !== cur) { cur = at; benchSave(); }
+        benchDraw();
+      });
+    }, 2500);
+    benchDraw();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWho);
     /* focusDirty: words typed in the Focus box that the engine does not have yet. While it is true, an update from the engine (which only knows the project) must not blank the box (v0.29: speaking after typing the focus made it vanish) */
     var focusDirty = false, focusTimer = null;
@@ -1564,7 +1628,7 @@
   }
 
   window.AmitCoderScreen = {
-    version: '0.50',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
+    version: '0.51',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check now reads the script address, this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       if (!root) build();

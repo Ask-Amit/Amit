@@ -30,12 +30,22 @@
 
     // ---- open the Workshop
     $('page-7').click(); await wait(700);
-    var benches = all('#ch-tab-nav-7 .ch-tab-btn').map(function (e) { return e.textContent.trim(); });
-    ok('Workshop has Bench 1 to Bench 5', benches.join(',') === 'Bench 1,Bench 2,Bench 3,Bench 4,Bench 5', benches.join(','));
-    ok('Second header names the open bench', $('cd-head-name').textContent === 'Bench 1');
-    all('#ch-tab-nav-7 .ch-tab-btn')[2].click(); await wait(200);
-    ok('Second header follows the bench tab (Bench 3)', $('cd-head-name').textContent === 'Bench 3');
-    all('#ch-tab-nav-7 .ch-tab-btn')[0].click(); await wait(200);
+    // ---- the bench tabs (v7.65): real tabs, named by the focus, "+ Add bench" last, a cross to close
+    var tabNames = function () { return all('#ch-tab-nav-7 .bench-tab').map(function (e) { return e.querySelector('.bn').textContent.trim(); }); };
+    var activeName = function () { var e = document.querySelector('#ch-tab-nav-7 .bench-tab.active .bn'); return e ? e.textContent.trim() : ''; };
+    var addBtn = document.querySelector('#ch-tab-nav-7 .bench-add');
+    ok('Workshop shows bench tab(s) and an "Add bench" button as the LAST button', tabNames().length >= 1 && !!addBtn && all('#ch-tab-nav-7 .ch-tab-btn').pop() === addBtn, tabNames().join(','));
+    var t0 = tabNames().length;
+    var tp = $('cd-topic'); tp.value = 'Christmas'; tp.dispatchEvent(new Event('input', { bubbles: true })); await wait(300);
+    ok('The open tab is named by the focus (Christmas)', activeName() === 'Christmas', activeName());
+    addBtn.click(); await wait(900);
+    ok('Add bench adds one more tab', tabNames().length === t0 + 1, tabNames().join(','));
+    ok('The new tab is the open one, blank (New bench), and the Focus box is empty', activeName() === 'New bench' && $('cd-topic').value === '', activeName() + ' / ' + $('cd-topic').value);
+    all('#ch-tab-nav-7 .bench-tab')[t0 - 1].click(); await wait(900);
+    ok('Choosing the first tab brings its focus back (Christmas)', activeName() === 'Christmas' && $('cd-topic').value === 'Christmas', activeName() + ' / ' + $('cd-topic').value);
+    document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bx').click(); await wait(500);
+    ok('The cross closes a tab', tabNames().length === t0, tabNames().join(','));
+    ok('Closing a tab that is not open keeps the open one (Christmas)', activeName() === 'Christmas', activeName());
     ok('Project and Focus sit in the header', !!document.querySelector('#cd-where-mount #cd-where #cd-project') && !!document.querySelector('#cd-where-mount #cd-where #cd-topic'));
 
     // ---- what is NOT on the bench any more
@@ -133,12 +143,16 @@
 
     // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
     await wait(2500);
+    box.focus(); typeInto(box, 'a job is running while the question comes'); key(box, 'Enter'); await wait(250);   // a job is in flight, so the page would normally show its Waiting box
+    var waitSeen = vis($('cd-status'));
     window.__fire('popup', { request_id: 'q1', kind: 'question', state: 'ask', items: [{ text: 'Which topic?', options: ['Exodus 24', 'A new topic'], notes: ['continue', ''] }] });
     await wait(500);
     var pane = $('cd-action'), qlog = $('cd-log');
     ok('A question opens the right half of the bench (the split), inside the page', !!pane && !pane.hidden && qlog.classList.contains('split'));
     ok('The question and its choices are shown in that pane', pane.textContent.indexOf('Which topic?') >= 0 && pane.querySelectorAll('.qp-opt').length === 2);
     var pw = pane.getBoundingClientRect().width, lw = qlog.getBoundingClientRect().width;
+    ok('A job in flight shows its status box (so the next check is meaningful)', waitSeen);
+    ok('No second "Waiting for you" box while the question is in the split', !vis($('cd-status')) || $('cd-status').dataset.kind !== 'you', $('cd-status') ? $('cd-status').dataset.kind : 'none');
     ok('The pane takes about half the width of the conversation area', pw > lw * 0.4 && pw < lw * 0.6, Math.round(pw) + ' of ' + Math.round(lw));
     var go = pane.querySelector('.qp-go');
     ok('Send my answer waits until a choice is made', go && go.disabled);

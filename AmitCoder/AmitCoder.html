@@ -101,7 +101,7 @@
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.02" defer></script>
 <script src="amit_coder_gauge.js?v=0.06" defer></script>
-<script src="amit_coder_screen.js?v=0.50" defer></script>
+<script src="amit_coder_screen.js?v=0.51" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -230,6 +230,11 @@ header{
 }
 .cd-bench-title{font-size:21px!important;letter-spacing:.07em!important;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ch-tab-nav-7 .ch-tab-btn{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ch-tab-nav-7 .bench-tab{display:inline-flex;align-items:center;gap:10px}
+#ch-tab-nav-7 .bench-tab .bn{overflow:hidden;text-overflow:ellipsis}
+#ch-tab-nav-7 .bench-tab .bx{flex:none;font-size:16px;line-height:1;padding:0 3px;border-radius:50%;opacity:.55}
+#ch-tab-nav-7 .bench-tab .bx:hover{opacity:1;background:rgba(var(--amit-danger-rgb,199,51,51),.25)}
+#ch-tab-nav-7 .bench-add{color:var(--gold2);border-style:dashed}
 .detail-heading{font-family:var(--amit-font-heading,'Cinzel',serif);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:var(--amit-font-heading-weight,700)}
 .detail-empty{flex:1;display:flex;align-items:center;justify-content:center;color:rgba(var(--amit-text-rgb,240,232,208),.25);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 
@@ -437,7 +442,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.64</div>
+      <div class="page-version" id="pageVersion">v7.65</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -2119,29 +2124,22 @@ function buildTabbedViewHtml(detailNum){
 // v7.30 (2026-12-06): the Coding page's second header names the active design tab, and the project and topic show at its right while
 // that tab holds the working screen (only Design 1 does so far).
 // The bench's name is its project and focus (2026-12-07): the screen script calls codingBenchName(1, 'Project – Focus') whenever they are known.
-const CODING_NAMES={};
-function codingBenchLabel(t){return CODING_NAMES[t]||('Bench '+t);}
-function codingBenchName(t,name){
-  CODING_NAMES[t]=name||'';
-  const btn=document.querySelectorAll('#ch-tab-nav-7 .ch-tab-btn')[t-1]; if(btn){btn.textContent=codingBenchLabel(t);btn.title=name||'';}
-  const active=document.querySelector('#ch-tab-nav-7 .ch-tab-btn.active'); const isOpen=active&&active===btn;
-  if(isOpen)codingHead(t);
+// v7.65 (2026-12-25, Ryan): the Workshop's benches are real tabs, like sessions in VS Code. The screen script (amit_coder_screen.js) keeps the list and
+// calls codingBenchesDraw(list, current) whenever it changes; a tab is named by its focus (or its project when no focus is set yet); the last
+// button adds a bench; the cross on a tab closes it (its conversation stays in the saved sessions list). One conversation runs at a time.
+// One shared code path: this page only DRAWS the tabs; every action goes to CodingBenches in the one shared screen script, so a change there reaches every bench and every Coder window.
+function codingBenchName(){}   // old name, kept so an older cached screen script cannot fail
+function codingHead(){ if(window.AmitCoderGauge)AmitCoderGauge.bench(1); }
+function codingBenchesDraw(list,cur){
+  const nav=document.getElementById('ch-tab-nav-7'); if(!nav)return;
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  nav.innerHTML=list.map((b,i)=>'<button class="ch-tab-btn bench-tab'+(i===cur?' active':'')+'" title="'+esc(b.title||'A new bench: type a focus')+'" onclick="CodingBenches.go('+i+')"><span class="bn">'+esc(b.label||'New bench')+'</span><span class="bx" title="Close this bench (its conversation stays in the saved sessions)" onclick="event.stopPropagation();CodingBenches.close('+i+')">\u00d7</span></button>').join('')
+    +'<button class="ch-tab-btn bench-add" title="Add another bench" onclick="CodingBenches.add()">+ Add bench</button>';
 }
-function codingHead(t){
-  // Bench 1: the Project and Focus boxes ARE the header (left, gold). Other benches have no conversation yet, so they keep a plain name.
-  const n=document.getElementById('cd-head-name'); if(n){n.textContent=CODING_NAMES[t]||('Bench '+t);n.style.display=(t===1)?'none':'';}
-  if(window.AmitCoderGauge)AmitCoderGauge.bench(t);
-  const w=document.getElementById('cd-where-mount'); if(w)w.style.display=(t===1)?'':'none';
-}
-// The Coding page in the same Tabbed View (2026-11-27): the whole coding screen sits in the first tab; the others are empty until its parts are moved into them.
+// The Coding page in the same Tabbed View: one working screen; the tab bar above it is drawn by codingBenchesDraw.
 function codingTabsHtml(detailNum){
-  let nav='',body='';
-  for(let t=1;t<=5;t++){
-    nav+=`<button class="ch-tab-btn${t===1?' active':''}" onclick="showChTab(${detailNum},${t});codingHead(${t})">Bench ${t}</button>`;
-    body+=`<div class="ch-tab-content${t===1?' active':''}" id="ch-tab-${detailNum}-${t}">${t===1?'<div id="cd-mount"></div>':'<div style="padding:28px 32px">Bench '+t+' content goes here</div>'}</div>`;
-  }
-  return `<div class="ch-tab-nav" id="ch-tab-nav-${detailNum}">${nav}</div>
-    <div class="ch-tab-main coding-tabs">${body}</div>`;
+  return `<div class="ch-tab-nav" id="ch-tab-nav-${detailNum}"><button class="ch-tab-btn bench-tab active"><span class="bn">New bench</span></button><button class="ch-tab-btn bench-add" onclick="window.CodingBenches&&CodingBenches.add()">+ Add bench</button></div>
+    <div class="ch-tab-main coding-tabs"><div class="ch-tab-content active" id="ch-tab-${detailNum}-1"><div id="cd-mount"></div></div></div>`;
 }
 
 // ══════════════════════════════════════════════
