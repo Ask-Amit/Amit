@@ -206,6 +206,7 @@
     ok('The tab is no longer marked working', !document.querySelector('#ch-tab-nav-7 .bench-tab .bd.busy'));
     document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bx').click(); await wait(500);
     ok('Closing the second bench ends its engine (and only its)', window.__tb[other].quit === 1);
+    ok('After closing the open bench the header holds exactly ONE set of Project and Focus boxes (no double header)', document.querySelectorAll('#cd-where-mount #cd-where').length === 1 && document.querySelectorAll('#cd-where').length === Object.keys(window.__tb).filter(function (k) { return window.__tb[k].quit === 0; }).length + 1, document.querySelectorAll('#cd-where-mount #cd-where').length + ' in the header, ' + document.querySelectorAll('#cd-where').length + ' in all');
     ok('Back to the main bench with its conversation', activeName() === 'Christmas' && hostSel('#cd-logmsgs').textContent.indexOf('main job') >= 0, activeName());
 
     // ---- a refresh comes back to the page and tab that were open (v7.66), run last so it cannot disturb the checks above

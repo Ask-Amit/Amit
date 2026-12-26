@@ -1,4 +1,4 @@
-/* amit_coder_screen.js v0.32 (2026-12-25, Ryan): PARALLEL BENCHES. build(name) is now a FACTORY: every bench is one instance made from this one builder, with its own conversation, boxes, question panel and engine (the Helper runs a copy of the same engine file per bench, asked with ?b=name); the main bench is name ''. A small manager at the bottom keeps the tabs (add, close, switch). Switching a tab only shows or hides an instance: nothing stops, so a bench keeps working in the background. The preferences, the microphone and the usage ring are shared. Was v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+/* amit_coder_screen.js v0.33 (2026-12-26): closing the open bench left its Project and Focus boxes behind in the page header, so the next bench’s boxes showed under them (a double header). destroy() now takes them out too, and the header keeps only the open bench’s boxes. Was v0.32 (2026-12-25, Ryan): PARALLEL BENCHES. build(name) is now a FACTORY: every bench is one instance made from this one builder, with its own conversation, boxes, question panel and engine (the Helper runs a copy of the same engine file per bench, asked with ?b=name); the main bench is name ''. A small manager at the bottom keeps the tabs (add, close, switch). Switching a tab only shows or hides an instance: nothing stops, so a bench keeps working in the background. The preferences, the microphone and the usage ring are shared. Was v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
    Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
@@ -1594,7 +1594,7 @@
       if (!on) { if (micOn) micStop(); if (speaking) { try { link().sayStop(); } catch (e) {} speaking = false; } }
       else { controls(); voiceLine(); drawMeter(); drawSession(); growBox(); }
     };
-    inst.destroy = function () { dead = true; timers.forEach(clearInterval); if (micOn) micStop(); if (root.parentNode) root.parentNode.removeChild(root); };
+    inst.destroy = function () { dead = true; timers.forEach(clearInterval); if (micOn) micStop(); if (partWhere && partWhere.parentNode) partWhere.parentNode.removeChild(partWhere); if (root.parentNode) root.parentNode.removeChild(root); };
     return inst;
   }
 
@@ -1624,6 +1624,12 @@
       var i = INST[n], w = i.partWhere; if (!w) return;
       if (n === ACTIVE && WHERE_HOST) { if (w.parentNode !== WHERE_HOST) WHERE_HOST.appendChild(w); }
       else if (w.parentNode !== i.root) i.root.insertBefore(w, i.root.firstChild);
+    });
+    /* the header holds ONLY the open bench’s boxes: any other set (a closed bench’s, or a copy left by a page rebuild) goes back to its bench or is removed */
+    if (WHERE_HOST) Array.prototype.slice.call(WHERE_HOST.children).forEach(function (c) {
+      if (c.id !== 'cd-where' || (INST[ACTIVE] && c === INST[ACTIVE].partWhere)) return;
+      var owner = Object.keys(INST).filter(function (n) { return INST[n].partWhere === c; })[0];
+      if (owner === undefined) c.parentNode.removeChild(c); else INST[owner].root.insertBefore(c, INST[owner].root.firstChild);
     });
   }
   function mgShow(i) {
@@ -1674,7 +1680,7 @@
   var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
 
   window.AmitCoderScreen = {
-    version: '0.53',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
+    version: '0.54',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */
