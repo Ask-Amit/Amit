@@ -116,10 +116,19 @@
     sending = true;
     var ev = queue.shift();
     var t0 = performance.now();
+    // v3.30: a failed post (no answer, or a server error) of a phrase that is FINISHED (final), of the end of a session (ended) or of an error is tried again,
+    // in the same place in the order, up to 3 more times (0.3, 0.6, 0.9 s). A live-words update that fails is simply dropped (a newer one follows).
+    // A refusal (403, 404) is never retried. The risk: if the Helper took a post but its answer was lost, the phrase is typed twice; that is rare on this computer's own loopback.
+    var important = ev.kind === 'final' || ev.kind === 'ended' || ev.kind === 'error', failed = false;
     fetch('/api/whisper/event?k=' + encodeURIComponent(TOKEN), { method: 'POST', body: ev.kind + '\n' + ev.text })
-      .catch(function () {})
+      .then(function (r) { if (r && r.status >= 500) failed = true; }, function () { failed = true; })
       .then(function () {
         if (stats) { var ms = performance.now() - t0; stats.n++; stats.sum += ms; if (ms > stats.max) stats.max = ms; }
+        if (failed && important && (ev.tries || 0) < 3) {
+          ev.tries = (ev.tries || 0) + 1; queue.unshift(ev);
+          if (ev.kind !== 'diag') diag('event post failed, trying again (' + ev.kind + ', try ' + ev.tries + ')');
+          setTimeout(function () { sending = false; pump(); }, 300 * ev.tries); return;
+        }
         sending = false; pump();
       });
   }
@@ -135,7 +144,6 @@
     if (s.n > 0) post('diag', 'timing: ' + s.n + ' posts, average ' + Math.round(s.sum / s.n) + ' ms, slowest ' + Math.round(s.max) + ' ms; a 100 ms timer was late by up to ' + Math.round(s.gapMax) + ' ms');
   }
   function setStatus(t, cls) { $('status').textContent = t; $('status').className = 'status ' + (cls || ''); }
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   // ---------- speech ----------
   function diag(t) { post('diag', t + ' [vis=' + document.visibilityState + ']'); }
@@ -292,7 +300,6 @@
   }
   function finishEnd() {
     clearTimeout(endTimer);
-    var was = active || stopping;
     active = false; stopping = false;
     setStatus('Ready. Hold the button, speak, let go.', 'ok');
     statsStop();

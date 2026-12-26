@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-26T14:32:49Z",
+  "builtAt": "2026-12-26T17:04:30Z",
   "files": {
     "Install_AmitTracker.ps1": "b9fe8c9c703a24ffddb3b7a670638be0",
     "amit_bridge_server.ps1": "58f219769eda5265df72a9f83cfb1484",
@@ -15,8 +15,8 @@
     "amit_icon_whisper.ico": "5ed1f4cb34d3d632a709c8ead59727d3",
     "amit_icon_read.ico": "a9f1868012e8a01bde1f64f478cf003b",
     "amit_icon_showamit.ico": "a55f8a29eef7616ad63d484e418845f1",
-    "amit_whisper.cs": "745bd4b769fda1a4c7af8c4566266b06",
-    "amit_whisper.html": "e67c1c60408b7a4d1d7a7a61b27eb712",
+    "amit_whisper.cs": "1538f4e34f19087fb43de50a0a92a4dd",
+    "amit_whisper.html": "6fa3c27f32b86901dc85454b6f362fd7",
     "amit_dictate.html": "ce0745412970df8468e5638b8561bcd2",
     "amit_talk.html": "685627f200f351fb49e328f749d6f053",
     "AmitPreview.html": "729fe53fe52af1e1cd17e222a633f795",

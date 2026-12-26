@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.29",
+    "helperVersion":  "3.30",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-26T14:32:45Z",
-    "notes":  "3.29: Dictation recovery no longer cycles. When the listening page hears sound but no words (music, noise), each restart waits twice as long as the last, the on-screen warnings show at most once a minute, and the fresh listening window opens at most once a minute.",
+    "generated":  "2026-12-26T17:04:26Z",
+    "notes":  "3.30: Dictation fixes from an outside code review. The listening page retries a failed post of a finished phrase (in order, up to 3 times) instead of dropping it, the Helper logs when its finish step is not confirmed, and it tells the Coder page when some microphone events were missed.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,13 +57,13 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "8fd11ffcdaf2e87095f7badf59220ec2beff39f18e7eac20a6795ee9b16b63d3",
-                      "bytes":  967763
+                      "sha256":  "3ee7e24e0a00773ff489d4386ec2c5bec3e25c1fb682a769bc15886a905121db",
+                      "bytes":  968696
                   },
                   {
                       "name":  "amit_whisper.html",
-                      "sha256":  "6ec130a2d03399d00e6900b87d6d516d858ac302f44e152e113d4a2c1eca0df5",
-                      "bytes":  46264
+                      "sha256":  "ab33c087b7caa0a048e41331dbcc59463618cce921925d7db6b7ff1dd79cf597",
+                      "bytes":  47146
                   },
                   {
                       "name":  "amit_dictate.html",
