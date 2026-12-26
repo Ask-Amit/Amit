@@ -445,7 +445,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.69</div>
+      <div class="page-version" id="pageVersion">v7.70</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -481,24 +481,6 @@ select option{background:#132844;color:#fff;}
 <!-- Generic Popup destination — content filled in by whichever layout uses it -->
 <div id="canonicalPopup" class="popup-overlay"></div>
 
-<!-- FUTURE IDEAS — floating "+" button, opens the shared brainstorm backlog -->
-<!-- (the floating "+" Future Ideas button was removed 2026-12-06 on Ryan's instruction; the Future Ideas pop-up below is still in the page but nothing opens it) -->
-
-<div id="ideasModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
-  <div style="background:var(--amit-tooltip-bg,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.45);border-radius:14px;padding:28px 32px;max-width:520px;width:92%;max-height:80vh;overflow-y:auto">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <div style="color:rgba(var(--amit-accent-rgb,201,168,76),.9);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:16px;letter-spacing:.06em">Future Ideas for AmitCoder</div>
-      <div onclick="closeIdeasModal()" style="cursor:pointer;color:rgba(var(--amit-text-rgb,240,232,208),.4);font-size:20px;line-height:1">×</div>
-    </div>
-    <div style="color:rgba(var(--amit-text-rgb,240,232,208),.5);font-size:11.5px;line-height:1.6;margin-bottom:16px">Shared brainstorm backlog — add or remove ideas. Visible to any signed-in AmitCoder user.</div>
-    <div style="display:flex;gap:8px;margin-bottom:16px">
-      <input type="text" id="ideaTitleInput" placeholder="New idea…" style="flex:1;background:rgba(var(--amit-overlay-rgb,255,255,255),.07);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.3);border-radius:6px;padding:8px 10px;color:var(--amit-text,#fff);font-size:13px;font-family:inherit" onkeydown="if(event.key==='Enter')addIdea()">
-      <button class="btn btn-gold btn-sm" onclick="addIdea()">add</button>
-    </div>
-    <div id="ideasListWrap"></div>
-    <div id="ideasSignedOut" style="color:var(--dim);font-size:12px;text-align:center;padding:20px 0">Sign in to view and edit the idea backlog.</div>
-  </div>
-</div>
 
 <!-- SYNC / SIGN-IN MODAL -->
 <div id="syncModal" style="display:none;position:fixed;inset:0;background:var(--amit-overlay,rgba(0,0,0,.55));z-index:9999;align-items:center;justify-content:center">
@@ -1619,7 +1601,7 @@ async function removeLibraryEntry(id){
   loadLibrary();
 }
 // ══════════════════════════════════════════════
-// GET STARTED (page 5), AMIT'S BUILDS (page 6) and the FUTURE IDEAS button —
+// GET STARTED (page 5) and AMIT'S BUILDS (page 6) (the Future Ideas button and pop-up were removed 2026-12-26) —
 // carried over from AmitCoder v6.43.
 // ══════════════════════════════════════════════
 function startedPageHtml(){
@@ -1780,44 +1762,6 @@ async function loadAmitBuilds(){
       <div style="color:var(--gold2);font-family:var(--amit-font-heading,'Cinzel',serif);font-size:14px;margin:4px 0">${escapeHtml(e.title||'')}</div>
       <div class="history-day-summary" style="opacity:1">${escapeHtml(e.notes||'')}</div>
     </div></div>`).join('')+`</div>`;
-}
-
-// ── FUTURE IDEAS — backed by amit_coder_ideas (Supabase). Shared across
-// every signed-in user, not per-account private - this is a team backlog,
-// not personal data. ──
-function openIdeasModal(){
-  document.getElementById('ideasModal').style.display='flex';
-  loadIdeas();
-}
-function closeIdeasModal(){document.getElementById('ideasModal').style.display='none';}
-async function loadIdeas(){
-  const wrap=document.getElementById('ideasListWrap');
-  const signedOut=document.getElementById('ideasSignedOut');
-  if(!db)return;
-  if(!currentUser){signedOut.style.display='block';wrap.innerHTML='';return;}
-  signedOut.style.display='none';
-  const{data,error}=await db.from('amit_coder_ideas').select('*').order('created_at',{ascending:true});
-  if(error||!data){wrap.innerHTML='<div style="color:var(--dim);font-size:12px">Could not load ideas yet - has the amit_coder_ideas table been created?</div>';return;}
-  wrap.innerHTML=data.map(i=>`<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(var(--amit-accent-rgb,201,168,76),.2)">
-    <div style="flex:1">
-      <div style="color:var(--text2);font-size:13px;font-weight:600">${escapeHtml(i.title)}</div>
-      ${i.notes?`<div style="color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.6">${escapeHtml(i.notes)}</div>`:''}
-    </div>
-    <button class="btn btn-sm" onclick="removeIdea('${i.id}')">remove</button>
-  </div>`).join('')||'<div style="color:var(--dim);font-size:12px">No ideas yet - add one above.</div>';
-}
-async function addIdea(){
-  if(!db||!currentUser){alert('Sign in first.');return;}
-  const title=document.getElementById('ideaTitleInput').value.trim();
-  if(!title)return;
-  await db.from('amit_coder_ideas').insert({user_id:currentUser.id,title});
-  document.getElementById('ideaTitleInput').value='';
-  loadIdeas();
-}
-async function removeIdea(id){
-  if(!db)return;
-  await db.from('amit_coder_ideas').delete().eq('id',id);
-  loadIdeas();
 }
 
 // The Permissions page loads from its own files; this waits for them, then puts the same page back after any rebuild.
@@ -2130,13 +2074,10 @@ function buildTabbedViewHtml(detailNum){
 
 // v7.30 (2026-12-06): the Coding page's second header names the active design tab, and the project and topic show at its right while
 // that tab holds the working screen (only Design 1 does so far).
-// The bench's name is its project and focus (2026-12-07): the screen script calls codingBenchName(1, 'Project – Focus') whenever they are known.
 // v7.65 (2026-12-25, Ryan): the Workshop's benches are real tabs, like sessions in VS Code. The screen script (amit_coder_screen.js) keeps the list and
 // calls codingBenchesDraw(list, current) whenever it changes; a tab is named by its focus (or its project when no focus is set yet); the last
 // button adds a bench; the cross on a tab closes it (its conversation stays in the saved sessions list). v7.67: benches run at the same time, each its own engine; a green dot = working, amber = waiting for your answer.
 // One shared code path: this page only DRAWS the tabs; every action goes to CodingBenches in the one shared screen script, so a change there reaches every bench and every Coder window.
-function codingBenchName(){}   // old name, kept so an older cached screen script cannot fail
-function codingHead(){ if(window.AmitCoderGauge)AmitCoderGauge.bench(1); }
 function codingBenchesDraw(list,cur){
   const nav=document.getElementById('ch-tab-nav-7'); if(!nav)return;
   const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2385,7 +2326,6 @@ if(db){
     if(!currentUser)scAllRows=[];
     _updateSyncUI();
     setTimeout(loadShortcuts,0);
-    setTimeout(loadIdeas,0);
     // Appearance (2026-10-01): pull this login's saved theme (or clear it on
     // sign-out). Deferred with setTimeout so no supabase call is awaited
     // inside this callback (supabase-js v2 can deadlock if you do).

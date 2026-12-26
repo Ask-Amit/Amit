@@ -50,6 +50,31 @@ try {
     Ok 'Each bench writes its own events file (not the same file)' ((Join-Path (Ac-State 't2') 'events.jsonl') -ne (Join-Path (Ac-State 't3') 'events.jsonl') -and $ev2.Length -gt 0 -and $ev3.Length -gt 0)
     $new = Ac-NewEvents ([int64]0) 't2'
     Ok 'Ac-NewEvents reads one bench''s events' ($new.Count -ge 1)
+    # ---- reading the events file (code review 2026-12-26): the SAME lines as the old read-everything way, much faster, and safe when the engine rewrites the file
+    function RefEvents([string]$file, [int64]$after) {   # the old method, kept here only to compare against
+        $o = New-Object System.Collections.ArrayList
+        $t = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8); $c = $t.LastIndexOf("`n"); if ($c -lt 0) { return , $o }
+        foreach ($l in $t.Substring(0, $c).Split("`n")) { if ($l.Length -lt 8) { continue }; $m = [regex]::Match($l, '^\{"n":([0-9]+),'); if ($m.Success -and [int64]$m.Groups[1].Value -gt $after) { [void]$o.Add($l); if ($o.Count -ge 400) { break } } }
+        return , $o
+    }
+    function SameLines($a, $b) { return ((@($a) -join "|") -ceq (@($b) -join "|")) }
+    $pd = Ac-State 'perf'; New-Item -ItemType Directory -Force -Path $pd | Out-Null; $pf = Join-Path $pd 'events.jsonl'
+    $pad = ('x' * 480) + [char]0xE9; $u8 = New-Object System.Text.UTF8Encoding($false)
+    function MakeFile([int]$from, [int]$to) { $sb = New-Object System.Text.StringBuilder; foreach ($n in $from..$to) { [void]$sb.Append('{"n":' + $n + ',"t":1,"kind":"claude","data":{"pad":"' + $pad + '"}}').Append([char]10) }; [IO.File]::WriteAllText($pf, $sb.ToString(), $u8) }
+    MakeFile 1000 8000
+    $all = $true; $bad = ''
+    foreach ($a in @(0, 999, 1000, 1099, 1100, 1101, 4321, 7500, 7999, 8000, 9999)) { $x = Ac-NewEvents ([int64]$a) 'perf'; $y = RefEvents $pf ([int64]$a); if (-not (SameLines $x $y)) { $all = $false; $bad += ' after=' + $a } }
+    Ok 'Events: the new reader returns exactly the same lines as the old way (11 positions, with an accented character in every line)' $all $bad
+    $null = Ac-NewEvents ([int64]7990) 'perf'
+    $tNew = (Measure-Command { 1..5 | ForEach-Object { $null = Ac-NewEvents ([int64]7998) 'perf' } }).TotalMilliseconds / 5
+    $tOld = (Measure-Command { 1..5 | ForEach-Object { $null = RefEvents $pf ([int64]7998) } }).TotalMilliseconds / 5
+    Ok ('Events: asking for the newest lines is at least 3 times faster than the old way (new ' + [math]::Round($tNew, 1) + ' ms, old ' + [math]::Round($tOld, 1) + ' ms, 4.2 MB file)') ($tNew * 3 -lt $tOld) ('new ' + [math]::Round($tNew) + ' ms, old ' + [math]::Round($tOld) + ' ms')
+    MakeFile 6001 8000   # the engine trims the file to its last 2000 lines
+    $ok2 = $true; foreach ($a in @(0, 7500, 7999)) { if (-not (SameLines (Ac-NewEvents ([int64]$a) 'perf') (RefEvents $pf ([int64]$a)))) { $ok2 = $false } }
+    Ok 'Events: still right after the engine trims the file shorter' $ok2
+    MakeFile 20000 29000   # a different, LARGER file: the remembered positions are stale
+    $ok3 = $true; foreach ($a in @(0, 20500, 28990)) { if (-not (SameLines (Ac-NewEvents ([int64]$a) 'perf') (RefEvents $pf ([int64]$a)))) { $ok3 = $false } }
+    Ok 'Events: still right when the file is replaced by a larger one (stale positions are noticed)' $ok3
     # closing one bench ends only that engine
     $null = Ac-Ask 'quit' @{} 5000 't2'; Start-Sleep -Seconds 9
     Ok 'Closing bench t2 ends its engine' (-not (Ac-EngineAlive 't2') -and -not (Get-Process -Id $pids[1] -ErrorAction SilentlyContinue))
