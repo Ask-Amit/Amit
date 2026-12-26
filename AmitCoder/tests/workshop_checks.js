@@ -48,6 +48,9 @@
     ok('The cross closes a tab', tabNames().length === t0, tabNames().join(','));
     ok('Closing a tab that is not open keeps the open one (Christmas)', activeName() === 'Christmas', activeName());
 
+    $('page-4').click(); await wait(300); var hSetup = $('detail-4').querySelector('.detail-head').getBoundingClientRect().height;
+    $('page-7').click(); await wait(300); var hShop = $('detail-7').querySelector('.detail-head').getBoundingClientRect().height;
+    ok('The Workshop second header is the same height as the Setup header (within 4 px)', Math.abs(hSetup - hShop) <= 4, 'Setup ' + Math.round(hSetup) + ' px, Workshop ' + Math.round(hShop) + ' px');
     ok('Project and Focus sit in the header', !!document.querySelector('#cd-where-mount #cd-where #cd-project') && !!document.querySelector('#cd-where-mount #cd-where #cd-topic'));
 
     // ---- what is NOT on the bench any more
