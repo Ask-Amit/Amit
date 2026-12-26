@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.30",
+    "helperVersion":  "3.31",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-26T17:04:26Z",
-    "notes":  "3.30: Dictation fixes from an outside code review. The listening page retries a failed post of a finished phrase (in order, up to 3 times) instead of dropping it, the Helper logs when its finish step is not confirmed, and it tells the Coder page when some microphone events were missed.",
+    "generated":  "2026-12-26T17:22:08Z",
+    "notes":  "3.31: Voice commands. When Voice asks \"Did you mean\" or asks you to confirm, the question now stays on screen while it listens for your answer (before, it was painted over at once). Saying a button with two or more words no longer cuts you off after the first word.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "3ee7e24e0a00773ff489d4386ec2c5bec3e25c1fb682a769bc15886a905121db",
-                      "bytes":  968696
+                      "sha256":  "8df7cd4d1c9e4429bcfb42946342f4d318edca7d4b33b93a34e3c1249597c0af",
+                      "bytes":  970131
                   },
                   {
                       "name":  "amit_whisper.html",
