@@ -150,6 +150,32 @@
     window.__cutAnswers = false; box.value = '';
     $('cd-mic').click(); await wait(500);
 
+    // ---- the outside review of the dictation code (v0.59)
+    $('cd-mic').click(); await wait(700);
+    box.focus(); typeInto(box, 'one'); var s1 = window.__t.sent;
+    key(box, 'Enter', { repeat: true }); await wait(250);
+    ok('A held Enter (key repeat) does not send with the microphone on', window.__t.sent === s1 && box.value === 'one', 'sent=' + window.__t.sent + ' box=' + JSON.stringify(box.value));
+    key(box, 'Enter', { isComposing: true }); await wait(250);
+    ok('An Enter that finishes an input-method composition does not send', window.__t.sent === s1, 'sent=' + window.__t.sent);
+    key(box, 'Enter'); await wait(300);
+    ok('A normal Enter then sends it once', window.__t.sent === s1 + 1, 'sent=' + window.__t.sent);
+    window.__micFail = 1; window.__micPoke([{ k: 'interim', t: 'before failure' }]); await wait(400);
+    ok('One failed microphone poll does not switch the microphone off', $('cd-mic').getAttribute('aria-pressed') === 'true', String($('cd-voice-text').textContent));
+    await wait(1100); window.__micPoke([{ k: 'interim', t: 'after retry' }]); await wait(300);
+    ok('After one failed poll the microphone comes back by itself and words arrive again', box.value.indexOf('after retry') >= 0, JSON.stringify(box.value));
+    box.value = '';
+    window.__micPoke([], true); await wait(300);
+    ok('A gap in the microphone events is shown ("some words may have been missed")', /missed/.test($('cd-voice-text').textContent), String($('cd-voice-text').textContent));
+    window.__micFail = 99; window.__micPoke([{ k: 'interim', t: 'x' }]); await wait(3200);
+    ok('Three failed polls in a row do switch the microphone off, with a message', $('cd-mic').getAttribute('aria-pressed') !== 'true' && /did not answer/.test($('cd-voice-text').textContent), String($('cd-voice-text').textContent));
+    window.__micFail = 0; box.value = '';
+    $('cd-mic').click(); await wait(700);
+    window.__cutAnswers = true; window.__cutFinal = 'spoken words'; window.__cutDelay = 1300;
+    var s2 = window.__t.sent; key(box, 'Enter'); await wait(2400);
+    ok('When Enter had to wait more than a second for the last words, the status line says how long', window.__t.sent === s2 + 1 && /after Enter/.test($('cd-voice-text').textContent), 'sent=' + (window.__t.sent - s2) + ' text=' + $('cd-voice-text').textContent);
+    window.__cutAnswers = false; window.__cutDelay = 0; box.value = '';
+    $('cd-mic').click(); await wait(500);
+
     // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
     await wait(2500);
     box.focus(); typeInto(box, 'a job is running while the question comes'); key(box, 'Enter'); await wait(250);   // a job is in flight, so the page would normally show its Waiting box

@@ -32,8 +32,8 @@ window.__tb = {};
       permission: function () { return Promise.resolve(true); },
       permissions: function () { if (bench) T.perms++; return Promise.resolve(true); },
       send: function () { T.sent++; setTimeout(job, 200); return Promise.resolve(true); },
-      micWords: function (a) { if (a === -1) return Promise.resolve({ seq: 1 }); return new Promise(function (res) { window.__micPoke = function (events) { window.__micPoke = null; res({ seq: ++mseq, events: events }); }; }); },
-      mic: function (a) { if (a === 'cut') { window.__t.cut++; if (window.__cutAnswers) { return new Promise(function (r) { setTimeout(function () { if (window.__cutFinal && window.__micPoke) window.__micPoke([{ k: 'final', t: window.__cutFinal }]); r({ ok: true }); }, 50); }); } return new Promise(function () {}); } return Promise.resolve({ ok: true }); }
+      micWords: function (a) { if (a === -1) return Promise.resolve({ seq: 1 }); if (window.__micFail > 0) { window.__micFail--; return Promise.resolve(null); } return new Promise(function (res) { window.__micPoke = function (events, gap) { window.__micPoke = null; var o = { seq: ++mseq, events: events }; if (gap) o.gap = true; res(o); }; }); },
+      mic: function (a) { if (a === 'cut') { window.__t.cut++; if (window.__cutAnswers) { return new Promise(function (r) { setTimeout(function () { if (window.__cutFinal && window.__micPoke) window.__micPoke([{ k: 'final', t: window.__cutFinal }]); r({ ok: true }); }, window.__cutDelay || 50); }); } return new Promise(function () {}); } return Promise.resolve({ ok: true }); }
     };
     return new Proxy(over, { get: function (t, k) { if (k in t) return t[k]; return function () { return Promise.resolve(false); }; } });
   }
