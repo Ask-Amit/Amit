@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-25T22:49:42Z",
+  "builtAt": "2026-12-26T13:34:09Z",
   "files": {
     "Install_AmitTracker.ps1": "b9fe8c9c703a24ffddb3b7a670638be0",
     "amit_bridge_server.ps1": "58f219769eda5265df72a9f83cfb1484",
@@ -15,7 +15,7 @@
     "amit_icon_whisper.ico": "5ed1f4cb34d3d632a709c8ead59727d3",
     "amit_icon_read.ico": "a9f1868012e8a01bde1f64f478cf003b",
     "amit_icon_showamit.ico": "a55f8a29eef7616ad63d484e418845f1",
-    "amit_whisper.cs": "b0ca5a58032dd7e54afafeacec04d72b",
+    "amit_whisper.cs": "f4ba490d9e4e394a0f91ddacc57c0321",
     "amit_whisper.html": "85658674e953c41545e9cd9e8ee3080c",
     "amit_dictate.html": "ce0745412970df8468e5638b8561bcd2",
     "amit_talk.html": "685627f200f351fb49e328f749d6f053",
@@ -35,8 +35,8 @@
     "amit_script_host.ps1": "4fe3294fc8bfbf795f5ea821d1e7e581",
     "amit_run_script.ps1": "1e316543ba521f8d883b72f89fbb1537",
     "amit_script_routes.ps1": "9f627a5d307154a0c2bdda4bccdcacf6",
-    "amit_coder_routes.ps1": "a40e9c22caeb5c279ce91c8cb0b96a9f",
-    "amit_coder_engine.js": "ad110bc88745355f524813cb6088839c",
+    "amit_coder_routes.ps1": "674bd017800ecc8504b3747cb97d83cb",
+    "amit_coder_engine.js": "93ccaed77ef55f407b0459a350baebca",
     "amit_coder_sessions.js": "8be42b533c2b4f7b95d2256c3bbd030b",
     "AmitScriptPopup.html": "6bc44a90958f643777f1a074faa5aeaf",
     "amit_claude_run.ps1": "3e7c5305141bb86681ed59245f64e48c",

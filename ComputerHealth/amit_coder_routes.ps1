@@ -1,4 +1,4 @@
-# amit_coder_routes.ps1 v0.03 (2026-12-25, Ryan): BENCHES. Every request may carry ?b=<name> (letters and digits, up to 12). No name (or 'main') = the one engine that has always been there, with its state in AmitCoder\ itself. A name = its OWN copy of the SAME engine file with its own state folder, AmitCoder\bench-<name>\, started the first time that bench is used, so several conversations run at once and each is independent. The bench name travels as a parameter, never as a global, because the bridge answers on several threads at once. Was v0.02 (2026-12-02): the owner-only gate on connect is removed (reasons and how to restore are written beside the connect check).
+# amit_coder_routes.ps1 v0.04 (2026-12-26): from the code review. (1) Ac-NewEvents no longer reads and scans the WHOLE events file on every request: it keeps, per file, a small list of checkpoints (a line number and where that line starts, every 100 lines) and starts reading near the end, so a request for 2 new lines costs a few milliseconds instead of about 150 ms at 4 MB (measured). The answer is exactly the same lines as before; if the file is rewritten shorter by the engine, or a checkpoint does not land on the line it should, the list is dropped and rebuilt. (2) Ac-EngineAlive remembers a 'yes' for 2 seconds per engine (the check costs about 20 ms and ran on every request). Was v0.03 (2026-12-25, Ryan): BENCHES. Every request may carry ?b=<name> (letters and digits, up to 12). No name (or 'main') = the one engine that has always been there, with its state in AmitCoder\ itself. A name = its OWN copy of the SAME engine file with its own state folder, AmitCoder\bench-<name>\, started the first time that bench is used, so several conversations run at once and each is independent. The bench name travels as a parameter, never as a global, because the bridge answers on several threads at once. Was v0.02 (2026-12-02): the owner-only gate on connect is removed (reasons and how to restore are written beside the connect check).
 # v0.01 (Amit Helper, 2026-11-26). The Helper bridge's Amit Coder routes, everything under /api/coder/.
 # Dot-sourced by amit_bridge_server.ps1 only when such a request arrives. Uses the account checks already in amit_script_routes.ps1. Plain ASCII (Windows PowerShell 5.1).
 # Who may call:
@@ -17,12 +17,18 @@ function global:Ac-Config { return (As-ReadJson (Join-Path (Ac-Root) 'config.jso
 function global:Ac-Folder { $c = Ac-Config; $f = [string](As-Get $c 'amitFolder' ''); if ($f -and (Test-Path -LiteralPath (Join-Path $f 'CLAUDE.md'))) { return $f }; return $null }
 function global:Ac-Node { $g = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; if ($g) { return $g.Source }; $p = Join-Path $env:ProgramFiles 'nodejs\node.exe'; if (Test-Path -LiteralPath $p) { return $p }; return $null }
 function global:Ac-EngineAlive([string]$bench = '') {
-    $e = As-ReadJson (Join-Path (Ac-State $bench) 'engine.json')
+    # a 'yes' is remembered for 2 seconds per engine (the engine's own heartbeat is every 2 seconds; the check costs about 20 ms). A 'no' is never remembered.
+    if (-not $global:AcAliveAt) { $global:AcAliveAt = @{} }
+    $ef = Join-Path (Ac-State $bench) 'engine.json'; $tick = [Environment]::TickCount
+    if ($global:AcAliveAt.ContainsKey($ef)) { $d = $tick - [int]$global:AcAliveAt[$ef]; if ($d -ge 0 -and $d -lt 2000) { return $true } }
+    $e = As-ReadJson $ef
     if ($null -eq $e) { return $false }
     $p = Get-Process -Id ([int](As-Get $e 'pid' 0)) -ErrorAction SilentlyContinue
     if (-not $p -or $p.ProcessName -ne 'node') { return $false }
     $now = [int64]([DateTime]::UtcNow - (Get-Date '1970-01-01')).TotalMilliseconds
-    return (($now - [int64](As-Get $e 'at' 0)) -lt 15000)
+    $alive = (($now - [int64](As-Get $e 'at' 0)) -lt 15000)
+    if ($alive) { $global:AcAliveAt[$ef] = $tick }
+    return $alive
 }
 function global:Ac-StartEngine([string]$watchers, [string]$folder, [string]$node, [string]$claude, [string]$bench = '') {
     if (Ac-EngineAlive $bench) { return $true }
@@ -60,20 +66,42 @@ function global:Ac-Ask([string]$what, $body, [int]$waitMs = 20000, [string]$benc
     return $null
 }
 # the events newer than $after, as the raw JSON lines the engine wrote
-function global:Ac-NewEvents([int64]$after, [string]$bench = '') {
+function global:Ac-NewEvents([int64]$after, [string]$bench = '', [bool]$retry = $true) {
     $file = Join-Path (Ac-State $bench) 'events.jsonl'
     $out = New-Object System.Collections.ArrayList
+    if (-not $global:AcIdx) { $global:AcIdx = @{} }
+    $ix = $global:AcIdx[$file]; $start = [int64]0; $startN = [int64]-1; $len = [int64]0
     try {
         $fs = New-Object System.IO.FileStream($file, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
-        $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8)
-        $text = $sr.ReadToEnd(); $sr.Dispose(); $fs.Dispose()
+        try {
+            $len = $fs.Length
+            if ($null -eq $ix -or $len -lt [int64]$ix.size) { $ix = @{ size = $len; ns = New-Object System.Collections.ArrayList; offs = New-Object System.Collections.ArrayList }; $global:AcIdx[$file] = $ix }   # the engine rewrote the file shorter: start the list again
+            for ($i = $ix.ns.Count - 1; $i -ge 0; $i--) { if ([int64]$ix.ns[$i] -le $after) { $start = [int64]$ix.offs[$i]; $startN = [int64]$ix.ns[$i]; break } }
+            [void]$fs.Seek($start, [System.IO.SeekOrigin]::Begin)
+            $sr = New-Object System.IO.StreamReader($fs, (New-Object System.Text.UTF8Encoding($false)), $false, 65536)
+            $text = $sr.ReadToEnd()
+        } finally { $fs.Dispose() }
     } catch { return , $out }
     $cut = $text.LastIndexOf("`n"); if ($cut -lt 0) { return , $out }   # a half-written last line waits for the next look
+    $enc = New-Object System.Text.UTF8Encoding($false); $off = $start; $first = $true
     foreach ($line in $text.Substring(0, $cut).Split("`n")) {
-        if ($line.Length -lt 8) { continue }
-        $m = [regex]::Match($line, '^\{"n":([0-9]+),')
-        if ($m.Success -and [int64]$m.Groups[1].Value -gt $after) { [void]$out.Add($line); if ($out.Count -ge 400) { break } }
+        $bytes = $enc.GetByteCount($line) + 1
+        if ($line.Length -ge 8) {
+            $m = [regex]::Match($line, '^\{"n":([0-9]+),')
+            if ($m.Success) {
+                $n = [int64]$m.Groups[1].Value
+                if ($first -and $startN -ge 0 -and $n -ne $startN) {   # the checkpoint does not land on the line it should (the file was rewritten): drop the list and look again from the start
+                    $global:AcIdx.Remove($file)
+                    if ($retry) { $again = Ac-NewEvents $after $bench $false; return , $again }
+                }
+                $first = $false
+                if (($n % 100) -eq 0 -and ($ix.ns.Count -eq 0 -or [int64]$ix.ns[$ix.ns.Count - 1] -lt $n)) { [void]$ix.ns.Add($n); [void]$ix.offs.Add($off) }   # a checkpoint every 100 lines, at the start of that line
+                if ($n -gt $after) { [void]$out.Add($line); if ($out.Count -ge 400) { break } }
+            }
+        }
+        $off += $bytes
     }
+    $ix.size = $len
     return , $out
 }
 

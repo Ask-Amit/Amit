@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.27",
+    "helperVersion":  "3.28",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-25T22:49:29Z",
-    "notes":  "3.27: Amit Coder - benches run at the same time. Each bench is its own copy of the same engine, started the first time it is used, so one keeps working while you are in another tab; closing a bench ends only its engine.",
+    "generated":  "2026-12-26T13:33:52Z",
+    "notes":  "3.28: Amit Coder - faster and steadier. The Helper reads only the new part of a bench's events instead of the whole file each time (about 20 times faster on a large file), and an engine that is busy waiting on another program is no longer mistaken for a dead one.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "8350988435ba1820a5477037642e208bc2d3dd4f95f6bc2444a466bc7b0d5bbd",
-                      "bytes":  966319
+                      "sha256":  "4d220edbcd9726f6eaeae28923bdab4453ad51e6c0118d5db3088705217cd70b",
+                      "bytes":  966718
                   },
                   {
                       "name":  "amit_whisper.html",
@@ -157,13 +157,13 @@
                   },
                   {
                       "name":  "amit_coder_routes.ps1",
-                      "sha256":  "60594331a11d56285d140a77d11de2266aab2d6437575b614bb66ea2ab0eb7bd",
-                      "bytes":  16891
+                      "sha256":  "e28733232fd6f89470dbf08604a1134e8dda54040c5a12b40849270106b710f0",
+                      "bytes":  19629
                   },
                   {
                       "name":  "amit_coder_engine.js",
-                      "sha256":  "f73b46b5e72a6ea143160737020597a4b3e734d3463f63a567b992e7eff1504f",
-                      "bytes":  71763
+                      "sha256":  "fb243cd3c96fc6e889d4b770dad53c555f93cd07cf0311c433d670ccac969a3e",
+                      "bytes":  72752
                   },
                   {
                       "name":  "amit_coder_sessions.js",
