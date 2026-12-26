@@ -10,6 +10,18 @@ Read this file first; it is all a new session needs. Read Sessions_ToDo.md only 
 - Backups\AmitCoder\Sessions_backup_2026-11-13.md - byte-for-byte copy of the old Sessions.md.
 - Sessions_Design.md: this project's database tables (first section) and design reference (how it is built); read only when working with the database or on that part of the build.
 
+## RESUME: AmitCoder - tabs, parallel benches and a code audit (2026-12-26, session f40761b4) - START HERE
+- **Where we ended.** Released and pushed 2026-12-26 (see the commit list in git): page v7.72 / screen 0.57 and Helper 3.29 / installer 6.34. Page v7.71 / screen 0.56 = ENTER SENDS AT ONCE with the microphone on (the owner said it was hesitant): before, a phrase still being spoken made Enter ask the Helper to finish it and wait 0.4 s plus the Helper answer (up to 3 s); now it sends what is in the box immediately, finishes the phrase in the background and drops that phrase late words so they cannot appear in the next message; the cost is that the last half-second of speech may be missing from that message. Workshop suite 87 checks pass. Also in v7.72 / 0.57: the Details panel runs the FULL height of the right side (it was capped at 62%). Helper 3.29 (amit_whisper.html + .cs): the dictation watchdog no longer cycles on sound that is not speech: each restart waits twice as long as the last (3.5 s, 7, 14, 28, up to 60 s; the first words reset it), the on-screen stall warnings show at most once a minute and the fresh listening window opens at most once a minute. WHY dictation restarts at all: the Helper dictation uses the browser's online speech recognition (chosen 2026-10-26 because Win+H was inaccurate and Whisper does not type as you speak); that service ends a session by itself every 30-60 s and can go silent without telling, so the listener is restarted in 100 ms. The offline alternative (whisper.cpp, amit-dictate.exe) was assessed and shelved 2026-11-09; the owner wants to discuss it again after this fix.
+- **Built this session:** (1) the Workshop's benches are real tabs named by their focus, with "+ Add bench" and a cross to close; (2) PARALLEL BENCHES: every bench is an instance of ONE screen builder (amit_coder_screen.js build(name)) with its OWN engine, a copy of the SAME file (amit_coder_engine.js) started by the Helper on first use (state folder AmitCoder\bench-<name>\; the main bench is name ''); a green dot on a tab = working, amber = waiting for your answer; switching a tab only shows or hides, nothing stops; one microphone, it follows the open bench; (3) the Helper routes take ?b=<name> (wait=0 for background benches, 'quit' to end one) and say benches=true, and the page refuses to add a bench on an old Helper; (4) the engine no longer refuses the question window (v0.22 reconnected the tool); (5) Enter or a right-click sends an answer from the question panel; F5 returns to the same page and Setup tab; the Focus box keeps typed words; the question panel uses the chat's font and is smaller; the Workshop header is the same height as Setup's; a closed bench no longer leaves a double header; (6) audit fixes: the Helper reads only the NEW part of the events file (6.4 ms against 130.8 ms on 4.2 MB), remembers a live engine for 2 s, and the engine marks itself alive before its two blocking calls; the orphaned Future Ideas pop-up and its database query on every page load were removed.
+- **The rule (Ryan, 2026-12-25), also in AmitCoder\CLAUDE.md "Benches":** one shared file serves every bench and every Coder window; a change is made once; never copy a block per bench, never build a second engine.
+- **Tests (run before any release):** powershell -NoProfile -ExecutionPolicy Bypass -File AmitCoder\tests\test_workshop.ps1 (85 checks, about 2 minutes, pretend Helper in tests\fake_helper.js) and AmitCoder\tests\test_benches.ps1 (22 checks, three real engine processes in a temp folder). The Helper release rules apply to engine/routes changes (AmitHelper\HELPER_RELEASE_RULES.md).
+- **Code review package (blind-first):** two Amit Preview pages in AmitCoder\Previews (browser side 418 KB, local side 178 KB), a zip of redacted files, briefs in AmitLive\Briefs\2026-12-26_amit_coder_code_review_brief_*.md. Our own findings were deliberately NOT in the brief. The owner takes the packages to other AIs; their reports are not back yet.
+- **Decisions waiting (Ryan):** (a) the Enter key while a question is open: typed words in the message box should become the answer to that question (proposed, not built; he has not said yes); (b) the root CLAUDE.md is 145 KB (about 36k tokens) loaded into every Coder session, the biggest per-answer cost: I would bring a section-by-section list to approve, nothing changed; (c) whether the 12 Setup tabs, the page-builder / layout importer and the hidden camera/Send code are still wanted.
+- **Not done on purpose:** joining the partial-message events (medium risk, not measured per reply); the engine can still freeze up to 12 s on a button press (ruleText); three similar screen-reset sequences left alone.
+- **Not yet confirmed by use:** two real Claude conversations running at once through the real Helper (the tests used a pretend Helper and real engines); Ryan did start a second bench and its engine ran, then reported Enter not registering (see the first decision).
+- **Open to-dos:** 120 in Sessions_ToDo.md (counted).
+Last clean-up: 2026-12-26T14:33Z, session f40761b4-8f80-4892-b627-ca33bae22c79
+
 ## RELEASED 2026-12-25: AmitCoder v7.61 / screen 0.46 / link 0.12 with Helper 3.26 (commit b2d720f) - questions asked inside the Coder's own split
 - WHY questions never worked: engine v0.21/v0.20 had the function that opens the question window (askQuestion) but nothing called it, so Claude Code refused every AskUserQuestion at once. Engine v0.22 routes the question tool again. When the Coder page is open (alive.touch under 8 s old) the question is asked in the page's right half (the #cd-action split: event popup state 'ask', answered with the new 'answer' command, route allow-list updated); the Amit Question window opens only when the page is not open (that fallback path was NOT retested).
 - Enter with the microphone on sends at once when words are typed and none are being spoken (otherwise waits 0.25 s, was 0.7 s).
@@ -32,7 +44,7 @@ Read this file first; it is all a new session needs. Read Sessions_ToDo.md only 
 - Permissions page: plain button names and one explanation line per item (the "Our rule" wording is gone).
 - OPEN: Ryan's own live test. An approval answered in the window relies on a random id; a program on this computer that read it could answer (the window's address holds it).
 
-## RESUME: AmitCoder - session tangle, then storing sessions and files online (2026-11-27, session 68aa012f) - START HERE
+## OLDER RESUME: AmitCoder - session tangle, then storing sessions and files online (2026-11-27, session 68aa012f)
 - CHANGED 2026-11-28 (Ryan's decision; REPLACES the "closes every other session" rule below): the Coder closes only a program running the SAME chat it is using; other chats stay open. Coder engine v0.10, master and installed copy, LOCAL ONLY (not pushed, installer not rebuilt). Stand-in test 4 of 4 passed; engine started live at 8:46:33 and the open VS Code chat stayed open. NOT yet seen live: returning focus to the Coder after 2+ minutes away, and closing a real VS Code copy of the Coder's own chat.
 - CAUSE OF THE TANGLE: the Coder and VS Code drove the same Claude Code session (both keep this project's sessions in one folder). Ryan's decision: when the Coder starts it closes every other Claude Code session (VS Code's too) and keeps its own last one; when it shuts down (page gone 2 minutes, no job running) it closes them all. For while the Coder is being built only; reconsider before anyone else gets the Coder.
 - STATE: Coder engine v0.09 (closeOthers and the explanation rule; backup *.pre-v0.09-explain), LOCAL on Ryan's computer only. This computer's Helper is marked 2.44 so the updater leaves it; published is 2.43. Repo and installer unchanged; no release check run. Backups beside the installed files: *.pre-v2.44-one-session. A running Helper may still report 2.43 until it restarts.
@@ -91,24 +103,26 @@ Amit Coder has to keep Amit alive. Without that, the whole platform would be cor
 
 - NEXT DISCUSSION (2026-11-25): the working screen's preview and layout need to be different, more interactive instead of chat and respond. Discuss before changing it. Start with sections 10 and 11 of that design section. Preview v1: Previews\AmitCoder_Screen_Preview.html.
 
-## FILES IN PLAY (under AmitCoder\ unless stated)
+## FILES IN PLAY (under AmitCoder\ unless stated; versions read from the files on 2026-12-26, all LIVE)
 | File | What it is | Version |
 |---|---|---|
-| AmitCoder.html | the page the Hub opens | v7.20, live |
-| AmitPreview.html | Amit Preview window page | v2.17 |
-| Amit_Coder_Starter_Kit.ps1 | project scaffolding | none |
-| Templates\amit_previewer.html | guided previewer | v1.00 |
-| Templates\open_preview.ps1, show_preview.ps1 | preview openers | v1.30 (open_preview) |
-| Handoff_AmitPreview_2026-11-06.md | handoff for the preview tool | none |
-| helper amit_whisper.cs ("preview" voice command) | in the helper | v1.49 |
-| AmitCapacity\Sessions_Start.md | plan capacity reference | none |
-| CLAUDE.md | project rules | not read for this record |
+| AmitCoder.html | the page the Hub opens | v7.72, live |
+| amit_coder_screen.js | the screen: one builder per bench + the bench manager | 0.57, live |
+| amit_coder_link.js | the connection to the Helper, one link per bench | 0.13, live |
+| amit_coder_permissions_page.js / amit_coder_permissions.js | permission sets and the per-session control | 0.03 / 0.02, live |
+| amit_coder_gauge.js | the usage gauge in the side bar | 0.06, live |
+| ComputerHealth\Watchers\amit_coder_engine.js | the engine, one copy per bench | 0.24, live (Helper 3.28) |
+| ComputerHealth\Watchers\amit_coder_routes.ps1 | the Helper routes for /api/coder/ | 0.04, live (Helper 3.28) |
+| AmitQuestionPopup.html | the question window (used when the page is not open) | with Helper 3.28 |
+| tests\test_workshop.ps1, workshop_checks.js, fake_helper.js, test_benches.ps1 | the permanent checks | 87 + 22 checks, all pass |
+| AmitPreview.html | Amit Preview window page | v2.17 (unchanged this session) |
+| Amit_Coder_Starter_Kit.ps1 | project scaffolding (used by the installer) | none |
+| CLAUDE.md | project rules (new "Benches - ONE Shared File" rule) | read 2026-12-26 |
+| Previews\ (local only) | the code-review packages and older previews | n/a |
 
 ## OPEN TO-DOS
-Open to-dos: 117 (see the top resume block), in Sessions_ToDo.md.
+Open to-dos: 120, in Sessions_ToDo.md (counted 2026-12-26; see the Resume block at the top).
 
-last clean-up: built 2026-11-13 from the old Sessions.md (now in Backups\AmitCoder\Sessions_backup_2026-11-13.md), newest log entry dated 2026-11-07 (Current State) / 2026-11-06 (Log).
-Last clean-up: 2026-11-28T06:23Z, session 68aa012f-3f91-4cc0-9bd1-b9b895fcce57
 
 ## ORIGINAL SESSIONS
 Originals were not recorded before 2026-11-13. From the next clean-up on, each entry names its session (name, ID and path under C:\Users\user1\.claude\projects\c--Users-user1-OneDrive-Documents---onedrive-Amit\). Those files expire on Claude's own schedule, which is acceptable because the log is the permanent record.
@@ -122,27 +136,3 @@ SCOPE NOW: wider than "coding session history". AmitCoder is the paid, login-gat
 - Directive package versioning: $DIRECTIVE_VERSION in Amit_Coder_Starter_Kit.ps1 (1.1 then); four-step rule on any directive change (update embedded text, bump version, update dev_playbook row, push).
 - Previewer: guided Previewer page Templates/amit_previewer.html works with spec files; return path is clipboard-based today; in-page Preview pane inside AmitCoder not built.
 - J Manage uses a local stand-in for credentials (Database\amit_coder_credentials.md) on Ryan's machine only; a real installer for other people is not built.
-
-
-## 2026-12-25 (Ryan): BENCH TABS, then parallel benches - and ONE shared code path
-- Built (page v7.65 / screen v0.51, local, tests running): the Workshop's benches are real tabs like VS Code sessions. Tab named by its focus (project if no focus yet); "+ Add bench" is the last button; each tab has a cross to close it (its conversation stays in the saved sessions list). One conversation runs at a time: choosing a tab opens that bench's saved conversation (link().open) or starts a blank one. The list lives in the screen script (CodingBenches: go/add/close) and in localStorage amit_coder_benches_v1; the page only draws the tabs (codingBenchesDraw).
-- NEXT (Ryan chose "tabs first, then the full rebuild"): benches running at the SAME time, each with its own Claude process, like VS Code. Estimate 4-6 focused sessions: engine (707 lines) keeps one block of single-session state (child, sessionId, title, busy ...) that becomes one object per bench; events, questions, approvals, mic and usage carry a bench id; the Helper routes pass it; the screen script (1,600 lines) needs one instance per bench.
-- RULE (Ryan, 2026-12-25): build it replicable. Every bench is an instance made from ONE shared factory (screen) and ONE session class (engine), with ONE engine behind every Coder window, so a change made once reaches every bench and every window. Never copy a block per bench.
-- Cost note told to Ryan: each running bench re-sends its whole history every message (cheap from cache while warm, full price after a few idle minutes), so parallel benches use the week's allowance faster.
-
-## 2026-12-25 (Ryan): PARALLEL BENCHES BUILT LOCALLY, tests pass, NOT RELEASED
-- Design (Ryan approved "one engine per bench", and "one shared file for all"): every bench is an instance made from ONE builder (amit_coder_screen.js build(name)) talking to its OWN copy of the SAME engine file (amit_coder_engine.js v0.23), started by the Helper the first time the bench is used (state folder AmitCoder\bench-<name>\). The main bench (name '') is the old single engine. Rule written in AmitCoder\CLAUDE.md ("Benches - ONE Shared File").
-- Pieces: engine v0.23 (BASE folder for shared settings), Helper routes v0.03 (?b=<name>, wait=0 for background benches, 'quit' to end a bench, status says benches=true), link v0.13 (forBench(name), setBackground, closeBench, benches()), screen v0.53 (factory + manager, tabs show a green dot = working, amber = waiting for your answer), permissions page v0.03 (applyFor: gives a bench engine the person's own permission set), page v7.67.
-- Tests: tests\test_workshop.ps1 = 83 checks ALL PASS (includes two benches working at once, switching away without stopping one, closing one ends only its engine); tests\test_benches.ps1 (new) = 18 checks ALL PASS (three real engine processes, shared level, separate events, closing one).
-- A page published before the Helper update cannot mix benches up: the page asks the Helper (status.benches) and refuses to add a bench on an old one.
-- NOT yet done: Helper release (3.27 + installer 6.32), reload of Ryan's Helper, real-use test with the real Helper over HTTP and two real Claude conversations. Known limits: the bridge answers at most 8 requests at once (the open bench holds one 5-second request; background benches ask quickly); the closed main tab is "parked" and reused by the next Add bench; the one microphone follows the open bench and turns off when you leave it.
-
-## 2026-12-26: CODE REVIEW PACKAGE SENT + MY OWN AUDIT (nothing changed yet)
-- Package for outside AIs (troubleshoot + small suggestions, NOT a redesign): two Amit Preview pages in AmitCoder\Previews (AmitCoder_code_browser_side_Preview.html 418 KB, AmitCoder_code_local_side_Preview.html 178 KB), a zip of the redacted raw files (AmitCoder_code_for_review_2026-12-26.zip), briefs saved in AmitLive\Briefs\2026-12-26_amit_coder_code_review_brief_*.md. Our own findings were deliberately NOT put in the brief (blind first).
-- My findings, measured/read, not yet acted on: (1) root CLAUDE.md is 145 KB (~36k tokens) + AmitCoder CLAUDE.md 23 KB + memory index 22 KB loaded into every Coder session, while the engine's own additions are only ~4 KB: the main per-answer cost and first-answer delay (changing the root CLAUDE.md needs the owner's authorization). (2) amit_coder_routes.ps1 Ac-NewEvents re-reads and re-scans the WHOLE events file on every poll: measured ~150 ms for 2-10 new lines at 4.2 MB; a page that just opened needs ~18 requests to catch up (it returns the OLDEST 400 events first). Fix: remember last line + byte offset per bench. (3) engine blocking calls: ruleText (execFileSync powershell, up to 12 s, on a button) and closeOthers (tasklist, 8 s each) freeze the engine; the Helper treats a heartbeat older than 15 s as dead and would start a second engine for the same bench. (4) --include-partial-messages sends every text/thinking/tool-input fragment as its own ~600-byte event through disk, Helper and browser; could be coalesced. (5) Ac-EngineAlive costs ~21 ms per request (read + Get-Process); cache 2-3 s. (6) dead: openIdeasModal and codingHead/codingBenchName stubs in AmitCoder.html; hidden camera/Send/meter leftovers kept "so code does not break" (capture() and capTimer); the same reset sequence repeated in fresh, continueLast and the sessions list. (7) a product question for the owner: 12 Setup tabs and the page-builder / layout importer (~250 lines) may no longer be wanted. Page download is small (about 115 KB gzip); comments are 14-34% of the scripts but only ~7 KB gzip: leave them.
-- Retracted after checking: engine events 'setting'/'unclear' are card labels, not events; the m-five_hour/m-seven_day rows are used dynamically.
-
-## 2026-12-26: AUDIT FIXES RELEASED (Helper 3.28 / installer 6.33 / engine 0.24 / routes 0.04 / page v7.70)
-- Fixed from my audit: (2) Ac-NewEvents now reads only the new part of the events file (checkpoint every 100 lines; rebuilt if the engine trims or replaces the file): 6.4 ms against 130.8 ms on a 4.2 MB file, identical lines (test_benches.ps1, 22 checks). (5) Ac-EngineAlive remembers a yes for 2 s. (3) the engine writes holdAlive() before its two blocking calls (ruleText, closeOthers) so the Helper cannot take it for dead and start a second copy; the freeze itself (up to 12 s on a button press) is NOT removed. (6) page: removed the orphaned Future Ideas pop-up, its functions and the Supabase query it ran on EVERY page load (amit_coder_ideas), plus the codingHead/codingBenchName stubs.
-- NOT done, by design: (1) the root CLAUDE.md size (needs the owner's approval of a section list); (4) coalescing the partial-message events (medium risk, not measured per reply); the hidden camera/Send code and the three similar reset sequences in the screen script (low value); the 12 Setup tabs and page-builder (a product decision).
-- Still open: the Enter key while a question is open (typed words in the message box should answer it); waiting on the owner's yes.

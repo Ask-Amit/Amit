@@ -93,6 +93,8 @@
     ok('The steps are not in the conversation itself', all('#cd-log details').length === 0);
     if (dbtn) dbtn.click(); await wait(200);
     ok('Clicking Details opens the Details window with the steps', !$('cd-details').hidden && $('cd-details-body').querySelectorAll('details').length >= 3, $('cd-details-body').querySelectorAll('details').length);
+    var dr = $('cd-details').getBoundingClientRect(), rr = $('cd').getBoundingClientRect();
+    ok('The Details window is full height: it starts near the top of the conversation and reaches down to just above the message box', dr.top - rr.top <= 24 && rr.bottom - dr.bottom <= 130 && dr.height > 0, 'top gap ' + Math.round(dr.top - rr.top) + ' px, bottom gap ' + Math.round(rr.bottom - dr.bottom) + ' px, height ' + Math.round(dr.height) + '');
     $('cd-details-min').click(); await wait(100);
     ok('Minimize puts the Details window away', $('cd-details').hidden);
     ok('Your message bubble is the darker blue', mine.length && rgb(mine[0].querySelector('.you'), 'backgroundColor') === 'rgb(9,20,31)');
@@ -139,11 +141,13 @@
     ok('Words still being spoken appear in the box', box.value.indexOf('hello there') >= 0, box.value);
     key(box, 'Enter');
     await wait(120);
-    ok('While a phrase is being spoken, Enter does not send before the last words are collected', window.__t.sent === sentBefore, 'sent=' + window.__t.sent);
-    await wait(900);
-    ok('Then it sends once', window.__t.sent === sentBefore + 1, 'sent=' + window.__t.sent);
-    ok('The message was sent with the last words and the box is empty afterwards', box.value === '', JSON.stringify(box.value));
-    window.__cutAnswers = false;
+    ok('Enter sends AT ONCE even while a phrase is still being spoken (within 0.12 s, the words shown in the box go with it)', window.__t.sent === sentBefore + 1 && box.value === '', 'sent=' + window.__t.sent + ' box=' + JSON.stringify(box.value));
+    await wait(700);   // the Helper then finishes that phrase in the background and its late words arrive
+    ok('The late words of that phrase do not come back into the box', box.value === '', JSON.stringify(box.value));
+    ok('It was sent exactly once', window.__t.sent === sentBefore + 1, 'sent=' + window.__t.sent);
+    window.__micPoke([{ k: 'interim', t: 'next one' }]); await wait(300);
+    ok('The next phrase you speak appears normally afterwards', box.value.indexOf('next one') >= 0, JSON.stringify(box.value));
+    window.__cutAnswers = false; box.value = '';
     $('cd-mic').click(); await wait(500);
 
     // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
