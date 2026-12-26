@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.28",
+    "helperVersion":  "3.29",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-26T13:33:52Z",
-    "notes":  "3.28: Amit Coder - faster and steadier. The Helper reads only the new part of a bench's events instead of the whole file each time (about 20 times faster on a large file), and an engine that is busy waiting on another program is no longer mistaken for a dead one.",
+    "generated":  "2026-12-26T14:32:45Z",
+    "notes":  "3.29: Dictation recovery no longer cycles. When the listening page hears sound but no words (music, noise), each restart waits twice as long as the last, the on-screen warnings show at most once a minute, and the fresh listening window opens at most once a minute.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,13 +57,13 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "4d220edbcd9726f6eaeae28923bdab4453ad51e6c0118d5db3088705217cd70b",
-                      "bytes":  966718
+                      "sha256":  "8fd11ffcdaf2e87095f7badf59220ec2beff39f18e7eac20a6795ee9b16b63d3",
+                      "bytes":  967763
                   },
                   {
                       "name":  "amit_whisper.html",
-                      "sha256":  "7cec2e43b0c924bae1e6eb149277f006e98b6d4980fc320dadf90779013a1f77",
-                      "bytes":  45421
+                      "sha256":  "6ec130a2d03399d00e6900b87d6d516d858ac302f44e152e113d4a2c1eca0df5",
+                      "bytes":  46264
                   },
                   {
                       "name":  "amit_dictate.html",

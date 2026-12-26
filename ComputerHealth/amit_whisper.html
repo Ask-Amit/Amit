@@ -94,7 +94,7 @@
   var restartBusy = false, restartAgain = '', failStreak = 0, runStart = 0, runHeard = false;
   // v2.12 (Ryan, 2026-11-20): tell the person at once when sound is heard but no words come back. speechOnsetAt = when the current burst of
   // speech began; noticeSent = the 2-second warning has been sent for this stall; stallStreak = restarts in a row with no words in between.
-  var speechOnsetAt = 0, noticeSent = false, stallStreak = 0;
+  var speechOnsetAt = 0, noticeSent = false, stallStreak = 0, lastNoticeAt = 0;   // lastNoticeAt: when the 2-second warning was last sent (v3.29: at most once a minute)
   var BTN = { right: 'right mouse button', middle: 'middle button (wheel click)', x1: 'back side button', x2: 'forward side button' };
 
   document.title = isHost ? 'Amit Live (listening)' : 'Amit Live settings';
@@ -254,14 +254,18 @@
         // so the first words of a sentence (which take a moment) do not raise a false alarm.
         var sinceWords = now - Math.max(lastResultAt, speechOnsetAt);
         if (active && !stopping && speechAt && now - speechAt < 1500) {
-          if (sinceWords > 2000 && !noticeSent) {
-            noticeSent = true;
+          if (sinceWords > 2000 && !noticeSent && now - lastNoticeAt > 60000) {   // v3.29: the warning at most once a minute, so music or noise cannot make it flash again and again
+            noticeSent = true; lastNoticeAt = now;
             post('diag', 'watchdog: speech heard but no words for 2 s, telling the person');
             post('stalled', 'notice');
           }
-          if (sinceWords > 3500) {
+          // v3.29 BACK-OFF: a real stall (the speech service went silent while you talk) is cured by the first restart, so that one still comes after 3.5 s.
+          // If words STILL do not come back, the sound is probably not speech (music, noise): each further restart waits twice as long, up to 60 s,
+          // so it stops cycling. The first words that come back reset all of it (onresult).
+          var needSilence = Math.min(60000, 3500 * Math.pow(2, stallStreak));
+          if (sinceWords > needSilence) {
             stallStreak++;
-            post('diag', 'watchdog: speech heard but no words for ' + Math.round(sinceWords / 1000) + ' s, restarting the recognizer (' + stallStreak + ' in a row)');
+            post('diag', 'watchdog: speech heard but no words for ' + Math.round(sinceWords / 1000) + ' s, restarting the recognizer (' + stallStreak + ' in a row; the next one waits ' + Math.round(Math.min(60000, 3500 * Math.pow(2, stallStreak)) / 1000) + ' s)');
             post('stalled', 'restart:' + stallStreak);
             lastResultAt = now; speechOnsetAt = now; noticeSent = false;
             restartRec('watchdog');
