@@ -1,4 +1,4 @@
-/* amit_coder_link.js v0.13 (2026-12-25, Ryan): BENCHES. AmitCoderLink.forBench(name) gives the same set of calls bound to one bench (its own engine, its own event stream); '' or no name is the main bench, which is AmitCoderLink itself. ONE file serves every bench: the connection, sign-in and session key are shared; only the bench name travels with each call (?b=name). setBackground(name, true) makes a bench in the background ask for news quickly instead of holding the request, so a few benches never use up the Helper's request threads. Was v0.12 (2026-12-25): answer(id, answers) added, for questions asked inside the Coder page's own split.
+/* amit_coder_link.js v0.14 (2026-12-26): from the outside code review. (1) A named bench whose event stream stopped (a failed connection) is now reopened after 2 seconds; before, only the main bench’s stream was brought back, so that bench could keep running while its page stopped hearing from it. (2) The attachment check no longer uses one shared “last reply”: each send checks its OWN reply, so two benches sending at once cannot confuse each other. (3) onState() returns a function that removes the listener, so a closed bench stops receiving connection news. Was v0.13 (2026-12-25, Ryan): BENCHES. AmitCoderLink.forBench(name) gives the same set of calls bound to one bench (its own engine, its own event stream); '' or no name is the main bench, which is AmitCoderLink itself. ONE file serves every bench: the connection, sign-in and session key are shared; only the bench name travels with each call (?b=name). setBackground(name, true) makes a bench in the background ask for news quickly instead of holding the request, so a few benches never use up the Helper's request threads. Was v0.12 (2026-12-25): answer(id, answers) added, for questions asked inside the Coder page's own split.
    Was v0.11 (2026-12-02): owner-only gate switched OFF (OWNER_ONLY = false; reasons and how to restore are written beside it).
    v0.10 (2026-11-28): permissions() sends the session's permission set.
    Was v0.08 (2026-11-27: a message can carry attachments) - the ONE connection layer of Amit Coder.
@@ -28,7 +28,7 @@
   var HELPER = 'http://localhost:8710';
   var stateNow = { code: 'signed-out', route: null, computer: '', missing: [], text: '' };
   var benchesOk = false;   // does the Helper on this computer run benches (several engines at once)? An older one ignores the bench name, so the page must not pretend.
-  var lastReply = null, stateFns = [], eventFns = [], lastError = '', waitUntil = 0, held = null, session = null, route = null, streamStop = null, looking = null;
+  var stateFns = [], eventFns = [], lastError = '', waitUntil = 0, held = null, session = null, route = null, streamStop = null, looking = null;
 
   async function call(url, opts, ms) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms || 6000);
@@ -98,9 +98,9 @@
       held = { ready: false, computer: computer, missing: d.missing && d.missing.length ? d.missing : ['The Helper could not confirm the coding connection.'] }; waitUntil = Date.now() + 120000;
       return held;
     },
-    post: async function (what, body, bench) {
+    post: async function (what, body, bench, keep) {   // keep: an object that receives THIS call's reply (keep.data)
       var r = await call(HELPER + '/api/coder/' + what + '?s=' + session + (bench ? '&b=' + bench : ''), { method: 'POST', body: JSON.stringify(body || {}) }, 45000);
-      lastError = r.data && r.data.error ? r.data.error : ''; if (what === 'send') lastReply = r.data;
+      lastError = r.data && r.data.error ? r.data.error : ''; if (keep) keep.data = r.data;
       return !!(r.ok && r.data && r.data.ok !== false);
     },
     get: async function (what, more, bench) { var r = await call(HELPER + '/api/coder/' + what + '?s=' + session + (bench ? '&b=' + bench : '') + (more || ''), {}, 35000); return r.ok && r.data && r.data.ok ? r.data.data : null; },
@@ -128,7 +128,7 @@
   function benchStreamsStop() { Object.keys(benchState).forEach(function (n) { if (benchState[n].stop) benchState[n].stop(); benchState[n].stop = null; }); }
   function benchStreamOpen(n) {
     var b = benchState[n]; if (!b || b.stop || !route || !session || !b.fns.length) return;
-    b.stop = route.listen(function (e) { b.fns.forEach(function (f) { try { f(e); } catch (x) {} }); }, function () { b.stop = null; }, n, function () { return b.bg; });
+    b.stop = route.listen(function (e) { b.fns.forEach(function (f) { try { f(e); } catch (x) {} }); }, function () { b.stop = null; setTimeout(function () { if (benchState[n] === b) benchStreamOpen(n); }, 2000); }, n, function () { return b.bg; });   // v0.14: a stream that ended is reopened
   }
   function disconnect() { if (streamStop) streamStop(); streamStop = null; benchStreamsStop(); session = null; route = null; }
   async function lookNow() {
@@ -171,15 +171,15 @@
     el.appendChild(d); el.appendChild(document.createTextNode(x.text)); el.title = x.missing.join(' ');
   }
 
-  async function post(what, body, bench) { return route && session ? route.post(what, body, bench) : false; }
+  async function post(what, body, bench, keep) { return route && session ? route.post(what, body, bench, keep) : false; }
   async function get(what, more, bench) { return route && session ? route.get(what, more, bench) : null; }
   /* The calls of one bench. The main bench ('') is AmitCoderLink itself; forBench(name) gives the same calls for another bench. */
   function calls(bench) {
     return {
       newSession: function (o) { return post('new', o, bench); },
       send: async function (text, o) {                 // true, false, or 'no-attachments' when an older Helper took the words only
-        var body = Object.assign({ text: text }, o || {}), ok = await post('send', body, bench);
-        if (ok && body.files && !(lastReply && lastReply.data && lastReply.data.files === body.files.length)) return 'no-attachments';
+        var body = Object.assign({ text: text }, o || {}), keep = {}, ok = await post('send', body, bench, keep);
+        if (ok && body.files && !(keep.data && keep.data.data && keep.data.data.files === body.files.length)) return 'no-attachments';
         return ok;
       },
       permission: function (id, allow) { return post('permission', { id: id, allow: !!allow }, bench); },
@@ -193,7 +193,7 @@
       sessions: function () { return get('sessions', '', bench); },
       projects: function () { return get('projects', '', bench); },
       // the shared parts, the same for every bench: how the page is connected, and the one microphone and speaker
-      refresh: refresh, state: function () { return stateNow; }, lastError: function () { return lastError; }, onState: function (f) { stateFns.push(f); },
+      refresh: refresh, state: function () { return stateNow; }, lastError: function () { return lastError; }, onState: function (f) { stateFns.push(f); return function () { var k = stateFns.indexOf(f); if (k >= 0) stateFns.splice(k, 1); }; },
       mic: function (action) { return post('mic', { action: action }); },
       micWords: function (after) { return get('mic-words', '&after=' + after); },
       say: function (text) { return post('say', { text: text }); },
@@ -208,7 +208,7 @@
   }
   var benchLinks = {};
   window.AmitCoderLink = Object.assign(calls(''), {
-    version: '0.13', client: null,
+    version: '0.14', client: null,
     onEvent: function (f) { eventFns.push(f); },
     benches: function () { return benchesOk; },
     /* a link for one named bench (letters and digits); the same name always gives the same link. Its engine starts the first time it is used. */

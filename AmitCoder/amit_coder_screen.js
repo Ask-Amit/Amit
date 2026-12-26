@@ -1,4 +1,4 @@
-/* amit_coder_screen.js v0.57 (2026-12-26, the owner): the Details panel now runs the FULL height of the right side of the conversation (from the top down to just above the message box) instead of a box capped at 62% of it, so far more of the steps can be read at once; it still scrolls inside and Minimize still puts it away. Was v0.56 (2026-12-26): ENTER SENDS AT ONCE with the microphone on. Before, if a phrase was still being spoken Enter first asked the Helper to finish it and waited (0.4 s plus the Helper’s answer, up to 3 s) so the last words would not be left behind. Now Enter sends whatever is in the box right away (the words still being spoken are already shown in it), asks the Helper to finish the phrase in the background, and drops that phrase’s late words so they cannot appear in the next message. The cost: the last half-second of speech may be missing from the message just sent. Was v0.34 (2026-12-26, the owner): the Workshop’s second header is now the same height as the Setup page’s: the Project and Focus words are 14 px and 13 px (were 28 and 20) and the two buttons are smaller, so the header no longer grows taller than the other page’s. Was v0.33 (2026-12-26): closing the open bench left its Project and Focus boxes behind in the page header, so the next bench’s boxes showed under them (a double header). destroy() now takes them out too, and the header keeps only the open bench’s boxes. Was v0.32 (2026-12-25, Ryan): PARALLEL BENCHES. build(name) is now a FACTORY: every bench is one instance made from this one builder, with its own conversation, boxes, question panel and engine (the Helper runs a copy of the same engine file per bench, asked with ?b=name); the main bench is name ''. A small manager at the bottom keeps the tabs (add, close, switch). Switching a tab only shows or hides an instance: nothing stops, so a bench keeps working in the background. The preferences, the microphone and the usage ring are shared. Was v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
+/* amit_coder_screen.js v0.58 (2026-12-26): from the outside code review. (1) The Action Needed panel looked its parts up with document.getElementById, so two benches showing a card at the same time wrote into the first one's elements: aq() now looks inside THIS bench. (2) Closing a bench now also stops its working-status timer and any screen-capture polling, removes the keyboard and page-hide listeners it added to the page, and unsubscribes from the connection state, so nothing of a closed bench keeps running. (3) A bench in the background no longer runs its display timers (meter, session line, message-box size check); they refresh when it becomes the open bench again. Was v0.57 (2026-12-26, the owner): the Details panel now runs the FULL height of the right side of the conversation (from the top down to just above the message box) instead of a box capped at 62% of it, so far more of the steps can be read at once; it still scrolls inside and Minimize still puts it away. Was v0.56 (2026-12-26): ENTER SENDS AT ONCE with the microphone on. Before, if a phrase was still being spoken Enter first asked the Helper to finish it and waited (0.4 s plus the Helper’s answer, up to 3 s) so the last words would not be left behind. Now Enter sends whatever is in the box right away (the words still being spoken are already shown in it), asks the Helper to finish the phrase in the background, and drops that phrase’s late words so they cannot appear in the next message. The cost: the last half-second of speech may be missing from the message just sent. Was v0.34 (2026-12-26, the owner): the Workshop’s second header is now the same height as the Setup page’s: the Project and Focus words are 14 px and 13 px (were 28 and 20) and the two buttons are smaller, so the header no longer grows taller than the other page’s. Was v0.33 (2026-12-26): closing the open bench left its Project and Focus boxes behind in the page header, so the next bench’s boxes showed under them (a double header). destroy() now takes them out too, and the header keeps only the open bench’s boxes. Was v0.32 (2026-12-25, Ryan): PARALLEL BENCHES. build(name) is now a FACTORY: every bench is one instance made from this one builder, with its own conversation, boxes, question panel and engine (the Helper runs a copy of the same engine file per bench, asked with ?b=name); the main bench is name ''. A small manager at the bottom keeps the tabs (add, close, switch). Switching a tab only shows or hides an instance: nothing stops, so a bench keeps working in the background. The preferences, the microphone and the usage ring are shared. Was v0.31 (2026-12-25, Ryan): in the answer panel Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Was v0.30 (2026-12-25, Ryan): benches in tabs like VS Code sessions - choose a tab to open that bench’s conversation, + adds a blank bench, the cross closes one; each tab is named by its focus. One conversation runs at a time. Was v0.29 (2026-12-25, Ryan): the Focus box no longer goes blank when you speak or click away after typing it: the focus is saved to the bench when you leave the box or pause typing, and an update from the engine that has no focus yet can no longer clear words you typed. Was v0.28 (2026-12-25, Ryan): the question panel on the right uses the same font as the chat (the page font, not Georgia) and smaller sizes and spacing so more fits. Was v0.27 (2026-12-25): while a question is asked in the split on the right, the separate "Waiting for you" box is hidden (it was a second place saying the same thing), and the microphone note no longer says "question window".
    Was v0.26 (2026-12-25): Enter with the microphone on sends at once only when no phrase is still being spoken (v0.25 tested a variable that is never filled, so a phrase still being spoken was sent early and its last words reappeared unsent); otherwise it collects the last words first and waits 0.4 s.
    Was v0.25 (2026-12-25): questions are asked inside the page's own split (right half), not in a separate window; the window only opens if this page is not open. The Enter key no longer waits: with the microphone on it sends at once when words are typed and none are being spoken (otherwise it waits about 0.25 s, not 0.7 s).
    Was v0.24 (2026-12-25): the Project list opens from the LEFT edge of the Project box (it was pinned to the right edge, so on a narrow box it ran behind the sidebar and could not be seen or chosen from, and the typed words were wiped when the box lost focus). The Project and Focus boxes no longer shrink to a sliver on a narrow window: they keep their size and the header wraps the buttons below instead.
@@ -285,7 +285,7 @@
     var partPrefs = root.querySelector('#cd-prefs'), partWhere = root.querySelector('#cd-where'), actAPI = null, dead = false, active = (name === ACTIVE), timers = [];
     var inst = { name: name, root: root, partPrefs: partPrefs, partWhere: partWhere };
     var LINK = name ? window.AmitCoderLink.forBench(name) : window.AmitCoderLink;
-    var repeat = function (fn, ms) { var id = setInterval(function () { if (!dead) fn(); }, ms); timers.push(id); return id; };   /* cleared when the bench is closed */
+    var repeat = function (fn, ms) { var id = setInterval(function () { if (!dead && active) fn(); }, ms); timers.push(id); return id; };   /* cleared when the bench is closed; only the OPEN bench runs these display timers (setActive refreshes them when a bench is opened again) */
     var q = function (id) {   /* this bench's own part first; the preferences are shared (the main bench's); the Project and Focus boxes may be moved into the page header */
       if (id === 'where') return partWhere;
       return root.querySelector('#cd-' + id) || (partWhere && partWhere.querySelector('#cd-' + id)) || document.getElementById('cd-' + id);
@@ -335,11 +335,9 @@
        person must do outside AmitCoder (paste SQL, change a setting elsewhere), at
        the help level THAT PERSON saved, read/written to cod_action_prefs under
        their own login.
-       NOT YET WIRED (honest limit): nothing in amit_coder_engine.js calls
-       actShow() yet — that is its own deliberate next step, not done here. This
-       builds the real, working front-end half: the split, the card, the
-       walkthrough, and the real Supabase read/write for the help level. */
-    function aq(id) { return document.getElementById('act-' + id); }
+       WIRED since v0.16 of the engine (2026-12-06): the engine tells Claude to end a reply with an amit-action block and actTake() below turns it into this panel.
+       Its parts are found inside THIS bench's own screen (root), never document-wide, because every bench has its own copy of the same ids. */
+    function aq(id) { return root.querySelector('#act-' + id); }
     var actState = { idx: 0, help: 'little', showAttempt: 0, lineAttempt: {}, cfg: null, userId: null };
     var ACT_EYE = '<svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-6px" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>';
     var ACT_EYE_SMALL = '<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -884,13 +882,15 @@
     q('spk').onclick = function () { spkOn = !spkOn; if (!spkOn) hush(); voiceLine(); };
     q('hush').onclick = hush;
     var showing = function () { return root.offsetParent !== null; };
-    document.addEventListener('keydown', function (e) {
+    var onDocKey = function (e) {
       if (!micOn || !showing() || e.key !== 'Enter' || e.shiftKey) return;
       var el = e.target; if (el !== q('box') && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;   // other boxes keep their own Enter
       e.preventDefault(); e.stopPropagation(); voiceSend();
-    }, true);
+    };
+    document.addEventListener('keydown', onDocKey, true);
     root.addEventListener('contextmenu', function (e) { if (micOn) { e.preventDefault(); voiceSend(); } });
-    window.addEventListener('pagehide', function () { if (micOn || speaking) link().leaving(micOn, speaking); });
+    var onPageHide = function () { if (micOn || speaking) link().leaving(micOn, speaking); };
+    window.addEventListener('pagehide', onPageHide);
 
     /* ── approval cards. The Helper's engine writes the card and decides what needs one; this only shows it ── */
     function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1589,7 +1589,7 @@
     }
     // permission sets (Helper 2.46 and newer); until the computer answers, the older three choices stay
     if (perms() && !name) perms().mountSession(q('perm'), { supported: function () { q('levels').style.display = 'none'; } });
-    link().onState(connection); link().onEvent(onEvent);
+    var offState = link().onState(connection); link().onEvent(onEvent);
     showWhere(null); drawSession(); drawMeter(); connection(link().state()); link().refresh();
     /* what the manager may do with this bench */
     inst.actAPI = function () { return actAPI; };
@@ -1601,7 +1601,12 @@
       if (!on) { if (micOn) micStop(); if (speaking) { try { link().sayStop(); } catch (e) {} speaking = false; } }
       else { controls(); voiceLine(); drawMeter(); drawSession(); growBox(); }
     };
-    inst.destroy = function () { dead = true; timers.forEach(clearInterval); if (micOn) micStop(); if (partWhere && partWhere.parentNode) partWhere.parentNode.removeChild(partWhere); if (root.parentNode) root.parentNode.removeChild(root); };
+    inst.destroy = function () {
+      dead = true; timers.forEach(clearInterval); watchHide(); clearInterval(capTimer);   /* the work-status timer and any screen-capture polling */
+      try { document.removeEventListener('keydown', onDocKey, true); window.removeEventListener('pagehide', onPageHide); } catch (e) {}
+      if (offState) { try { offState(); } catch (e) {} }   /* no more connection news for a closed bench */
+      if (micOn) micStop(); if (partWhere && partWhere.parentNode) partWhere.parentNode.removeChild(partWhere); if (root.parentNode) root.parentNode.removeChild(root);
+    };
     return inst;
   }
 
@@ -1687,7 +1692,7 @@
   var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
 
   window.AmitCoderScreen = {
-    version: '0.57',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
+    version: '0.58',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */

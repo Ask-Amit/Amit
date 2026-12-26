@@ -97,11 +97,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../Amit_Ask_Live.js?v=6.23"></script>
 <script src="../amit_master.js?v=0.01"></script>
-<script src="amit_coder_link.js?v=0.13" defer></script>
+<script src="amit_coder_link.js?v=0.14" defer></script>
 <script src="amit_coder_permissions.js?v=0.02" defer></script>
 <script src="amit_coder_permissions_page.js?v=0.03" defer></script>
 <script src="amit_coder_gauge.js?v=0.06" defer></script>
-<script src="amit_coder_screen.js?v=0.57" defer></script>
+<script src="amit_coder_screen.js?v=0.58" defer></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -445,7 +445,7 @@ select option{background:#132844;color:#fff;}
     <img src="../amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Amit’s Workshop</div>
-      <div class="page-version" id="pageVersion">v7.72</div>
+      <div class="page-version" id="pageVersion">v7.73</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -994,7 +994,7 @@ function renderShortcuts(){
         ${canEdit?`<button class="btn btn-sm" onclick="event.stopPropagation();deleteShortcut('${m.id}')" style="color:#e08080;border-color:rgba(224,128,128,.4)">🗑 delete</button>`:''}
         ${canLink?`<button class="btn btn-sm" onclick="event.stopPropagation();toggleLinkPicker('${m.id}')">${aliasTarget?'unlink':'🔗 link'}</button>`:''}
         <label class="toggle" onclick="event.stopPropagation()">
-          <input type="checkbox" ${m.is_active?'checked':''} ${m.is_builtin?'disabled':''} onchange="toggleActive('${m.id}',this.checked)">
+          <input type="checkbox" ${m.is_active?'checked':''} ${m.is_builtin?'disabled':''} onchange="toggleActive('${m.id}',this.checked,this)">
           <span class="toggle-track"></span>
         </label>
       </div>
@@ -1045,9 +1045,14 @@ async function setAlias(id,targetId){
   const row=scAllRows.find(r=>r.id===id);if(row)row.alias_of=targetId||null;
   renderShortcuts();
 }
-async function toggleActive(id,val){
+async function toggleActive(id,val,box){
   if(!db)return;
-  await db.from('amit_shortcuts').update({is_active:val}).eq('id',id);
+  const{error}=await db.from('amit_shortcuts').update({is_active:val}).eq('id',id);
+  if(error){   // v7.73: the save failed - put the switch back and say so, instead of showing a change that was never saved
+    if(box)box.checked=!val;
+    try{alert('That change could not be saved'+(error.message?' ('+error.message+')':'')+'. The switch was put back.');}catch(e){}
+    return;
+  }
   const row=scAllRows.find(r=>r.id===id);if(row)row.is_active=val;
 }
 function escapeHtml(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -1775,7 +1780,6 @@ function mountPermissionsPage(){
 // The usage gauge loads from its own file; this waits for it, then puts it back at the bottom of the side bar after any rebuild.
 function mountGauge(nav){
   return;   // the usage ring now lives at the bottom of the right menu on every page (amit_usage_widget.js); the old left ring is gone (Ryan, 2026-12-07)
-  setTimeout(function(){ mountGauge(nav); },200);
 }
 function mountCodingScreen(){
   if(!document.getElementById('cd-mount'))return;

@@ -24,7 +24,7 @@ window.__tb = {};
     fires[bench] = function (kind, data) { if (onEv) onEv({ n: ++n, t: Date.now(), kind: kind, data: data }); };
     var over = {
       state: function () { return { code: 'local-ready', computer: 'TEST-COMPUTER' }; },
-      onState: function (f) { f({ code: 'local-ready', computer: 'TEST-COMPUTER' }); },
+      onState: function (f) { f({ code: 'local-ready', computer: 'TEST-COMPUTER' }); return function () { T.unsub = (T.unsub || 0) + 1; }; },   // returns the unsubscribe the real link now gives (link v0.14)
       onEvent: function (f) { onEv = f; },
       lastError: function () { return ''; },
       projects: function () { return Promise.resolve(['AmitBooks']); },

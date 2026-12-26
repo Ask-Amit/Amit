@@ -216,6 +216,22 @@
     ok('After closing the open bench the header holds exactly ONE set of Project and Focus boxes (no double header)', document.querySelectorAll('#cd-where-mount #cd-where').length === 1 && document.querySelectorAll('#cd-where').length === Object.keys(window.__tb).filter(function (k) { return window.__tb[k].quit === 0; }).length + 1, document.querySelectorAll('#cd-where-mount #cd-where').length + ' in the header, ' + document.querySelectorAll('#cd-where').length + ' in all');
     ok('Back to the main bench with its conversation', activeName() === 'Christmas' && hostSel('#cd-logmsgs').textContent.indexOf('main job') >= 0, activeName());
 
+    // ---- code review 1.3 and 1.4: an Action Needed card in each of two benches fills ITS OWN parts, and a closed bench is unsubscribed
+    var cardOf = function (code) { return { why: 'w', ask: 'ask', code: code, title: 't', walkTitle: 'wt', steps: [{ label: 'a', little: 'a', some: 'a', further: 'a', lot: ['a'] }] }; };
+    all('#ch-tab-nav-7 .bench-tab')[0].click(); await wait(400);
+    window.AmitCoderScreen.showAction(cardOf('CODE-MAIN-ONE')); await wait(700);
+    document.querySelector('#ch-tab-nav-7 .bench-add').click(); await wait(900);
+    window.AmitCoderScreen.showAction(cardOf('CODE-SECOND-TWO')); await wait(700);
+    var benchNames = Array.prototype.map.call(document.querySelectorAll('.cd-bench-host'), function (h) { return h.getAttribute('data-bench'); });
+    var second = benchNames.filter(function (n) { return n !== ''; }).pop();
+    var hostOf = function (n) { return document.querySelector('.cd-bench-host[data-bench="' + n + '"]'); };
+    var boxMain = hostOf('') && hostOf('').querySelector('#act-sqlBox'), boxSecond = hostOf(second) && hostOf(second).querySelector('#act-sqlBox');
+    ok('Two benches can each show an Action Needed card without touching each other', !!boxMain && !!boxSecond && boxMain.innerHTML.indexOf('CODE-MAIN-ONE') >= 0 && boxMain.innerHTML.indexOf('CODE-SECOND-TWO') < 0 && boxSecond.innerHTML.indexOf('CODE-SECOND-TWO') >= 0, 'main: ' + (boxMain ? boxMain.innerHTML.slice(0, 40) : 'none') + ' | second: ' + (boxSecond ? boxSecond.innerHTML.slice(0, 40) : 'none'));
+    window.AmitCoderScreen.hideAction();
+    document.querySelector('#ch-tab-nav-7 .bench-tab:nth-last-child(2) .bx').click(); await wait(600);
+    ok('A closed bench is unsubscribed from the connection news (no listener left behind)', !!window.__tb[second] && window.__tb[second].unsub >= 1, 'unsub=' + (window.__tb[second] && window.__tb[second].unsub));
+    window.AmitCoderScreen.hideAction();
+
     // ---- a refresh comes back to the page and tab that were open (v7.66), run last so it cannot disturb the checks above
     var tabBtn = document.querySelector('#ch-tab-nav-4 [data-ovtab]:nth-child(3)'); var wantTab = tabBtn ? tabBtn.getAttribute('data-ovtab') : null;
     if (tabBtn) { $('page-4').click(); await wait(200); tabBtn.click(); await wait(200); }
