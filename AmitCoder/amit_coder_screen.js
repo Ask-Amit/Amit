@@ -1367,7 +1367,7 @@
       }
       if (o.type === 'control_request' && o.request.subtype === 'can_use_tool') { permission(o, t); return; }
       if (o.type === 'result') {
-        replyFinished();
+        replyFinished(); if (!o.is_error) remember();
         end(); var u = o.usage || {};
         row('done', (o.is_error ? 'Ended with a problem (' + o.subtype + ')' : 'Finished') + ' · your stopwatch ' + (run ? secs(run.done) : '–') + 's · Claude Code\'s own count ' + secs(o.duration_ms || 0) + 's · ' + o.num_turns + ' turn(s)\nTokens: new input ' + (u.input_tokens || 0) + ', written to cache ' + (u.cache_creation_input_tokens || 0) + ', read from cache ' + (u.cache_read_input_tokens || 0) + ', output ' + (u.output_tokens || 0), t);
         var fill = function (cls, text) { if (run && run.reply) { run.reply.textContent = text; run.reply.className = 'what ' + cls; q('logmsgs').appendChild(run.reply.parentNode); } else row(cls, text, t, true); };
@@ -1380,7 +1380,14 @@
       }
     }
 
+    /* 2026-12-27: what was worked on, for the welcome back. Only the project and focus name, never the conversation itself. */
+    var workedOn = '';
+    function remember() {
+      if (workedOn && window.amitRemember) window.amitRemember(actDb(), { app: 'AmitCoder', area: 'Craft', text: 'Worked on ' + workedOn, topic: workedOn, leftOff: workedOn, ref: workedOn });
+    }
+
     function showWhere(d) {
+      workedOn = (d && d.title) || workedOn;
       /* the boxes in the header already say project and focus, so the old "Working on" note is gone: the folder it saves to is the boxes' hover note, and only the "which project?" question still shows */
       q('where-text').textContent = (d && d.ask) ? 'Which project is this? Choose it so it saves in the right place.' : '';
       var whoBox = q('where').querySelector('.who'); if (whoBox) whoBox.title = d && d.title ? 'Saving to: ' + d.folder : '';
@@ -1705,7 +1712,7 @@
   var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
 
   window.AmitCoderScreen = {
-    version: '0.60',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
+    version: '0.61',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */
