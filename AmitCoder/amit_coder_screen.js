@@ -34,6 +34,9 @@
 
   var CSS = `
 #cd{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;font-size:15px;line-height:1.5;color:var(--amit-text,#f0e8d0)}
+/* each bench sits in its own wrapper; it must fill the panel, or the conversation stays at its minimum height and the message box floats near the top */
+.cd-bench-host{flex:1;min-height:0;display:flex;flex-direction:column}
+.cd-bench-host[hidden]{display:none}
 #cd button,#cd select,#cd textarea,#cd input,#cd-prefs button,#cd-prefs select,#cd-where button,#cd-where input{font:inherit;color:inherit}
 #cd button,#cd select,#cd-prefs button,#cd-prefs select{background:#0f2338;border:1px solid rgba(201,168,76,.55);border-radius:6px;padding:4px 11px;cursor:pointer}
 #cd button:disabled,#cd-prefs button:disabled{opacity:.4;cursor:default}
@@ -69,9 +72,9 @@
 .detail-head #cd-where-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cd-where.ask-name{color:#ffd36b}
 #cd .combo,#cd-where .combo{position:relative}
-#cd-where .acts #cd-contvis,#cd-where .acts #cd-newvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-#cd-where .acts #cd-contvis:hover,#cd-where .acts #cd-newvis:hover{background:#e8c56a}
-#cd-where .acts #cd-contvis:disabled,#cd-where .acts #cd-newvis:disabled{opacity:.45;cursor:default}
+#cd-where .acts #cd-contvis{background:#c9a84c;color:#09141f;font-weight:700;border:1px solid #e8c56a;border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+#cd-where .acts #cd-contvis:hover{background:#e8c56a}
+#cd-where .acts #cd-contvis:disabled{opacity:.45;cursor:default}
 #cd-drop{position:absolute;left:0;top:100%;z-index:30;min-width:240px;max-height:300px;overflow:auto;background:#0f2338;border:1px solid #c9a84c;border-radius:6px;color:#f0e8d0}
 #cd-drop div{padding:4px 10px;cursor:pointer}
 #cd-drop div.on,#cd-drop div:hover{background:#2a4a6e}
@@ -253,8 +256,8 @@
   <div id="cd-understand"><b>How should Amit explain things to you?</b><button data-un="0" disabled>Plain words</button><button data-un="1" disabled>Some experience</button><button data-un="2" disabled>Technical / coder</button></div>
 </div>
 <div class="cd-top">
-  <div id="cd-held" hidden><button id="cd-new">New session</button><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button><button id="cd-send" class="gold">Send</button><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
-  <div id="cd-where"><span class="who"><span class="combo"><input id="cd-project" placeholder="Project" title="The project of this bench. Type to find it, then choose it." autocomplete="off"><div id="cd-drop" hidden></div></span><span class="dash">–</span><input id="cd-topic" placeholder="Focus" title="The part of the project this bench is working on, then Enter. It is added to the session name and the tab."></span><span class="acts"><button id="cd-contvis" class="gold" title="Pick up the most recent earlier bench: its project and focus come back by themselves, with its conversation, so you carry on where you left off.">Continue from last bench</button><button id="cd-newvis" class="gold" title="Start a completely new conversation with a clean history. A long conversation uses up your 5-hour and weekly allowance faster, because every message re-reads it. The old one is kept under Sessions, so nothing is lost.">New session</button><span id="cd-where-text"></span></span></div>
+  <div id="cd-held" hidden><button id="cd-past-open" title="Open or continue an earlier session">📂 Sessions</button><button id="cd-resume">Resume last</button><div id="cd-perm"></div><button id="cd-cap" class="round" title="Screen capture: opens Show Amit. Press Capture, mark it up, then Send to Amit. The picture lands here." aria-label="Screen capture">📷</button><button id="cd-send" class="gold">Send</button><div id="cd-meter"><span class="m" id="cd-m-five_hour"><b>5-hour</b><u><i></i></u><span>waiting for the first message</span><small></small></span><span class="m" id="cd-m-seven_day"><b>Week</b><u><i></i></u><span>waiting</span><small></small></span><span id="cd-age"></span></div><div id="cd-sess"></div></div>
+  <div id="cd-where"><span class="who"><span class="combo"><input id="cd-project" placeholder="Project" title="The project of this bench. Type to find it, then choose it." autocomplete="off"><div id="cd-drop" hidden></div></span><span class="dash">–</span><input id="cd-topic" placeholder="Focus" title="The part of the project this bench is working on, then Enter. It is added to the session name and the tab."></span><span class="acts"><button id="cd-contvis" class="gold" title="Pick up the most recent earlier bench: its project and focus come back by themselves, with its conversation, so you carry on where you left off.">Continue from last bench</button><span id="cd-where-text"></span></span></div>
   <div id="cd-tip"><span></span><button id="cd-tip-new" class="gold" title="Saves and wraps up (this uses Claude), then opens a new session">Save and start new session</button></div>
   <div id="cd-info">Looking for your computer…</div>
 </div>
@@ -302,7 +305,7 @@
       var busy = !!(run && !run.over);
       q('send').disabled = !ready; q('stop').disabled = !busy;
       extras().forEach(function (b) { b.disabled = !ready || busy; });
-      ['new', 'newvis', 'contvis', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
+      ['contvis', 'resume', 'past-open'].forEach(function (id) { q(id).disabled = !ready; });
     }
     function row(cls, text, t, onForm) {
       var l = q('logmsgs'), into = (!onForm && run && run.panel) ? run.panel : l, stick = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
@@ -1549,12 +1552,10 @@
       var mine = run; row('quiet', '■ Stop pressed', 0, true); link().stop();
       setTimeout(function () { if (mine && run === mine && !mine.over) { watchStopped('Stopped', 'Nothing answered the Stop, so this page has let that job go. You can type again.', S.id); end(); } }, 5000);
     };
-    q('new').onclick = function () { fresh(false); };
-    /* the visible New session button (2026-12-07): same as the hidden one, but it asks first if Amit is still working */
     q('contvis').onclick = continueLast;
-    q('newvis').onclick = function () { if (run && !run.over && !window.confirm('Amit is still working. Stop and start a new session?')) return; fresh(false); }; q('resume').onclick = function () { fresh(true); };
+    q('resume').onclick = function () { fresh(true); };
     q('tip-new').onclick = function () { if (run && !run.over) return; wantNew = true; send(barBtn('save')); };
-    q('model').onchange = q('effort').onchange = q('hooks').onchange = function () { row('quiet', 'The new setting applies after New session or Resume last.', 0, true); };
+    q('model').onchange = q('effort').onchange = q('hooks').onchange = function () { row('quiet', 'The new setting applies in a new bench or after Resume last.', 0, true); };
 
     /* ── the connection ── */
     function connection(x) {
@@ -1704,7 +1705,7 @@
   var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
 
   window.AmitCoderScreen = {
-    version: '0.59',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
+    version: '0.60',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */

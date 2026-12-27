@@ -55,7 +55,7 @@
 
     // ---- what is NOT on the bench any more
     ok('No usage rows on the bench (5-hour, week, session line)', !vis($('cd-meter')) && !vis($('cd-sess')));
-    ok('No camera button, no Send button, no New/Sessions/Resume buttons on the bench', !vis($('cd-cap')) && !vis($('cd-send')) && !vis($('cd-new')) && !vis($('cd-resume')) && !vis($('cd-past-open')));
+    ok('No camera button, no Send button, no New/Sessions/Resume buttons on the bench', !vis($('cd-cap')) && !vis($('cd-send')) && !$('cd-new') && !$('cd-newvis') && !vis($('cd-resume')) && !vis($('cd-past-open')));
     ok('No floating "+" Future Ideas button', !$('ideasFab'));
     var top = document.querySelector('#cd .cd-top');
     ok('No thin bar above the conversation', !top || top.offsetHeight === 0, top ? top.offsetHeight : 'gone');
@@ -65,6 +65,10 @@
     // ---- colours
     ok('Conversation area is the lighter blue (#0F2338)', rgb($('cd-logmsgs'), 'backgroundColor') === 'rgb(15,35,56)', rgb($('cd-logmsgs'), 'backgroundColor'));
     ok('Message box is the darker blue (#09141F)', rgb($('cd-box'), 'backgroundColor') === 'rgb(9,20,31)', rgb($('cd-box'), 'backgroundColor'));
+
+    // ---- the bench fills the panel (2026-12-27): no dead space, the message box sits at the bottom
+    var mountR = $('cd-mount').getBoundingClientRect(), compR = document.querySelector('.cd-bench-host:not([hidden]) .compose').getBoundingClientRect();
+    ok('The message box sits at the bottom of the bench (within 6 px)', mountR.height > 300 && Math.abs(mountR.bottom - compR.bottom) <= 6, 'panel bottom ' + Math.round(mountR.bottom) + ', box row bottom ' + Math.round(compR.bottom) + ', panel height ' + Math.round(mountR.height));
 
     // ---- the message box
     var box = $('cd-box');
