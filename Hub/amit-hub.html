@@ -1406,7 +1406,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.48</div>
+      <div class="page-version" id="hubVersionBadge">v9.49</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -3823,6 +3823,10 @@ const RECUR_MAP={'none':'none','does not repeat':'none','no repeat':'none','dail
 // ══════════════════════════════════════════════
 const SB_URL='https://hleqtjqojksurvkyqixt.supabase.co';
 const SB_KEY='sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF';
+// GUEST LOOK-AROUND (2026-12-27): amit-hub.html?guest=1, from the welcome page. Straight in as "Guest", no sign-in and no questions.
+// The guest sees Amit's own entries (Ryan and Robin, 2026-12-27: anyone should be able to see Amit). Not remembered: the address is cleaned, so coming back shows the sign-in screen.
+const HUB_GUEST=new URLSearchParams(location.search).has('guest');
+if(HUB_GUEST)history.replaceState(null,'',location.pathname);
 const AMIT_DEMO_UID='8b95d057-fd6b-44ec-abe7-658e08872d1a';
 const db=(typeof supabase!=='undefined')?supabase.createClient(SB_URL,SB_KEY):null;
 let currentUser=null;
@@ -3872,8 +3876,15 @@ if(amitHubFocusChannel){
   };
 }
 
-let demoModeHub=localStorage.getItem('amit_demo_hub')!=='off';
+let demoModeHub=HUB_GUEST||localStorage.getItem('amit_demo_hub')!=='off';
 let demoPursuits=[];
+// AMIT EDITOR (2026-12-27): Robin may change Amit's entries from her own login (Ryan's login IS Amit's account). The database
+// rule "Robin edits Amit entries" is what enforces it; this only unlocks the screen. Amit's rows stay under Amit's account,
+// are never written into her own list, and what she adds new is still hers.
+const AMIT_EDITOR_EMAIL='bossconstruct@yahoo.com';
+function isAmitEditor(){return !!(currentUser&&(currentUser.email||'').toLowerCase()===AMIT_EDITOR_EMAIL);}
+let _amitAsEditor=false;
+const _amitSnap=new Map(); // id -> the entry as last saved
 
 // ══════════════════════════════════════════════
 // AMIT INBOX — visitors from any Amit surface (Amit_Contact.html, or an
@@ -4054,7 +4065,10 @@ if(db){
     if(event==='PASSWORD_RECOVERY') setTimeout(amShowRecoveryPassword,400);
     if(session&&!window._avmOpenCheck){ window._avmOpenCheck=true; setTimeout(function(){ try{ avmCheckUpdate(); }catch(e){} },6000); }   // Hub v9.37: check this computer's Helper once per Hub open and update it by itself (unless switched off for this browser)
     const wasSignedIn=!!currentUser;
+    // someone who is (or just became) signed in gets the normal Hub, not the guest one; the address is already clean
+    if(HUB_GUEST&&session){location.reload();return;}
     currentUser=session?session.user:null;
+    if(isAmitEditor()!==_amitAsEditor){_amitAsEditor=isAmitEditor();setTimeout(loadHubDemoData,0);} // lock or unlock Amit's entries
     _updateSyncUI();
     // Yamaha tile (2026-11-02, Ryan): visible only while Ryan's own login is signed in
     (function(){ const yt=document.getElementById('tile-yamaha'); if(yt) yt.style.display=(currentUser&&currentUser.id===AMIT_DEMO_UID)?'':'none'; })();
@@ -4841,10 +4855,11 @@ async function loadHubDemoData(){
       cat:r.purpose||'',subcat:r.focus||'',program:r.program||'',pri:parseInt((r.priority||'P5').replace('P','')),
       due:r.due_date||'',done:r.done||false,completedDate:r.completed_date||'',
       completedAt:r.completed_at||null,recur:r.recur||'none',
-      starred:r.starred||false,isSample:true,tags:r.tags||[],_isDemo:true,
+      starred:r.starred||false,isSample:isAmitEditor()?!!r.is_sample:true,tags:r.tags||[],_isDemo:!isAmitEditor(),_amit:isAmitEditor(),
       parentId:r.parent_id||null,sortOrder:r.sort_order||0,
       subtasks:r.subtasks||[]
     }));
+    _amitAsEditor=isAmitEditor();_amitSnap.clear();demoPursuits.forEach(t=>_amitSnap.set(t.id,JSON.stringify(t)));
     if(demoModeHub)render();
   }catch(e){console.warn('loadHubDemoData:',e);}
 }
@@ -4907,7 +4922,7 @@ async function _syncEntry(entry){
   if(!db||!currentUser||!entry||!entry.id)return;
   try{
     await db.from('hub_entries').upsert({
-      id:entry.id,user_id:currentUser.id,kind:entry.kind||'pursuit',
+      id:entry.id,user_id:entry._amit?AMIT_DEMO_UID:currentUser.id,kind:entry.kind||'pursuit',
       title:entry.title,notes:entry.notes||null,
       purpose:entry.cat||null,focus:entry.subcat||null,program:entry.program||null,
       priority:'P'+(entry.pri||5),due_date:entry.due||null,
@@ -8355,7 +8370,12 @@ function load(){
 }
 
 // v9.06: demo (_isDemo) rows are never saved into the user's own local list, so deletes/edits cannot copy them in.
-function persist(d){try{const seen=new Set();localStorage.setItem(KEY,JSON.stringify((d||[]).filter(t=>{if(t._isDemo||seen.has(t.id))return false;seen.add(t.id);return true;})))}catch{}}
+function persist(d){try{const seen=new Set();localStorage.setItem(KEY,JSON.stringify((d||[]).filter(t=>{if(t._isDemo||t._amit||seen.has(t.id))return false;seen.add(t.id);return true;})))}catch{}
+  // Amit editor: the screen's list is the truth for Amit's rows too - keep it, and save the ones that changed.
+  if(isAmitEditor()&&(d||[]).some(t=>t._amit)){
+    demoPursuits=d.filter(t=>t._amit);
+    demoPursuits.forEach(t=>{const j=JSON.stringify(t);if(_amitSnap.get(t.id)!==j){_amitSnap.set(t.id,j);_syncEntry(t);}});
+  }}
 function uid(){return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)});}
 function migrateOldPri(p){const m={'critical':1,'high':3,'normal':5,'low':8};return typeof p==='number'?p:(m[p]||5)}
 
@@ -8626,7 +8646,7 @@ function openPanel(id){
 // ══════════════════════════════════════════════
 // USER NAME
 const AMIT_NAME_KEY='amit_user_name';
-function getUserName(){return localStorage.getItem(AMIT_NAME_KEY)||'';}
+function getUserName(){return HUB_GUEST?'Guest':localStorage.getItem(AMIT_NAME_KEY)||'';}
 function setUserName(n){localStorage.setItem(AMIT_NAME_KEY,n.trim());}
 
 // ── LOCATION / WEATHER ──
@@ -9043,6 +9063,7 @@ function dismissNationalAlert(id){
 function checkAuthGate(){
   // Called after auth state is known. If no session, show appropriate panel.
   if(currentUser)return; // signed in — no gate needed
+  if(HUB_GUEST)return; // guest look-around: straight in
   // The first sign-in check can fire before this large page has finished loading, when the
   // welcome box below does not exist yet (fixed 2026-10-15). Wait for the page, then run.
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',checkAuthGate,{once:true});return;}
@@ -10498,7 +10519,7 @@ function delTask(id){
 async function _deleteFromSupabase(id){
   if(!db)return;
   const uid=(currentUser&&currentUser.id)||AMIT_DEMO_UID;
-  try{await db.from('hub_entries').delete().eq('id',id).eq('user_id',uid);}catch(e){}
+  try{await db.from('hub_entries').delete().eq('id',id).in('user_id',isAmitEditor()?[uid,AMIT_DEMO_UID]:[uid]);}catch(e){}
 }
 function modalDeleteEntry(){
   if(!editId)return;
@@ -10565,7 +10586,7 @@ function bulkCompleteSelected(){
     // sync to Supabase
     if(db){
       const uid=(currentUser&&currentUser.id)||AMIT_DEMO_UID;
-      db.from('hub_entries').update({done:true,kind:'memory',completed_date:cd}).eq('id',id).eq('user_id',uid).then(()=>{});
+      db.from('hub_entries').update({done:true,kind:'memory',completed_date:cd}).eq('id',id).in('user_id',isAmitEditor()?[uid,AMIT_DEMO_UID]:[uid]).then(()=>{});
     }
   });
   persist(data);
