@@ -12,6 +12,7 @@
 <script src="../amit_voice_prefs.js?v=1.00"></script>
 <script src="../amit_owner_contact.js?v=1.01"></script>
 <script src="../amit_pin_encryption.js?v=1.00"></script>
+<script src="../amit_memory.js?v=1.01"></script>
 <script src="../amit_speaking_indicator.js?v=4.00"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <script src="../amit_chat.js?v=0.32"></script>
@@ -1406,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.49</div>
+      <div class="page-version" id="hubVersionBadge">v9.50</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4123,9 +4124,12 @@ if(db){
       // just where they go to fill in the rest, not where the row gets
       // created. _pullCompass() above already restores their display name
       // from Supabase if this is a returning device, so it's available here.
+      // asked first, before this page saves anything of its own, so "last time" means last time
+      const _arrival=_amvArrive();
       _amvGreetingPromise=(async()=>{
+        await _arrival;
         _amvOwnerContact=await getOrCreateOwnerContact(db,currentUser.id,getUserName(),currentUser.email);
-        await amvMaybeSpeakGreeting(_amvOwnerContact);
+        await amvMaybeSpeakGreeting(_amvOwnerContact,_arrival);
       })();
       if(!wasSignedIn){
         _migrateGuestDataThenPull();
@@ -5826,7 +5830,37 @@ async function _amvFetchAlertForGreeting(){
 // is only true for the real once-a-day greeting — the refocus/return
 // greeting (see the visibilitychange listener below) deliberately skips
 // re-checking alerts, since it would already have been said once that day.
-async function _amvGreetingText(contact,firstTime,includeAlert){
+// What happened last time (2026-12-27): comes from the signed-in person's own record (amit_arrive), so it follows
+// them to any computer. Only what is recorded is said. Guests get null and the greeting stays as it was.
+function _amvArrive(){
+  if(typeof amitArrive!=='function'||!db||!currentUser) return Promise.resolve(null);
+  return Promise.race([amitArrive(db,'Hub'),new Promise(r=>setTimeout(()=>r(null),5000))]);
+}
+function _amvWhen(iso){
+  const d=new Date(iso), days=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/86400000);
+  if(days<=0) return 'earlier today';
+  if(days===1) return 'yesterday';
+  if(days<7) return 'on '+d.toLocaleDateString('en-US',{weekday:'long'});
+  return 'on '+d.toLocaleDateString('en-US',{month:'long',day:'numeric'});
+}
+function _amvMemoryLines(m){
+  if(!m||!m.returning||!m.last_time) return '';
+  const clip=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,140).replace(/[.\s]+$/,'');
+  const out=[];
+  // 'Amit' and 'Contacts' are what background saves are filed under, not somewhere a person went
+  const app=(m.last_app&&!['Amit','Contacts','Hub'].includes(m.last_app))?m.last_app:'';
+  out.push(app?`Last time, ${_amvWhen(m.last_time)}, you were in ${app}.`:`You were last here ${_amvWhen(m.last_time)}.`);
+  if(m.left_off) out.push(`We left off with ${clip(m.left_off)}.`);
+  const done=(m.recent||[]).find(r=>/^Completed: /.test(r.text));
+  if(done) out.push(`You finished ${clip(done.text.slice(11))}.`);
+  if(m.last_prayer&&m.last_prayer.text) out.push(`The last prayer on record, ${_amvWhen(m.last_prayer.when)}: ${clip(m.last_prayer.text)}.`);
+  const open=(m.open_items||[]).slice(0,3).map(t=>clip(String(t).replace(/^Added: /,''))).filter(Boolean);
+  if(open.length) out.push(`Still open: ${open.join('; ')}.`);
+  if(out.length>1) out.push('Want to pick up there, or go somewhere else?');
+  return out.join(' ');
+}
+
+async function _amvGreetingText(contact,firstTime,includeAlert,memory){
   // Deliberately a plain space, not ", " — Ryan caught a real TTS artifact
   // live 2026-09-06: a comma right before an inserted name makes most
   // speech engines insert a distinct pause, so "Good morning, Amit" comes
@@ -5841,18 +5875,22 @@ async function _amvGreetingText(contact,firstTime,includeAlert){
     const alertLine=await _amvFetchAlertForGreeting();
     if(alertLine) text+=' '+alertLine;
   }
+  const memoryLines=_amvMemoryLines(memory);
+  if(memoryLines) text+=' '+memoryLines;
   return text;
 }
 
-async function amvMaybeSpeakGreeting(contact){
+async function amvMaybeSpeakGreeting(contact,arrival){
+  const memory=await arrival;
   if(!('speechSynthesis' in window)||!contact) return;
   if(contact.greeting_enabled===false) return; // turned off — respected silently, no toast, nothing spoken
   const today=todayStr();
   const alreadyToday=localStorage.getItem(AMV_LAST_GREETED_KEY)===today;
-  if(alreadyToday && !contact._justCreated) return; // already said hello today — first-ever intro still fires regardless
+  // said hello today already: speak again only when they are coming back after a real break (30 minutes, from their record)
+  if(alreadyToday && !contact._justCreated && !(memory&&memory.returning&&memory.greet)) return;
   localStorage.setItem(AMV_LAST_GREETED_KEY,today);
   localStorage.setItem(AMV_LAST_ACTIVE_KEY,String(Date.now()));
-  const text=await _amvGreetingText(contact,contact._justCreated,true);
+  const text=await _amvGreetingText(contact,contact._justCreated,true,memory);
   const voices=await _amvGetVoicesReady();
   _amvSpeakWithContact(text,contact,voices);
   _amvShowGreetingToast(contact.id);
@@ -5922,7 +5960,8 @@ document.addEventListener('visibilitychange',()=>{
   if(awayMs<AMV_RETURN_THRESHOLD_MS) return;
   if(!_amvOwnerContact||_amvOwnerContact.greeting_enabled===false) return;
   (async()=>{
-    const text=await _amvGreetingText(_amvOwnerContact,false,false);
+    const memory=await _amvArrive();
+    const text=await _amvGreetingText(_amvOwnerContact,false,true,memory);
     const voices=await _amvGetVoicesReady();
     _amvSpeakWithContact(text,_amvOwnerContact,voices);
   })();

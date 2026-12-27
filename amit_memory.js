@@ -25,6 +25,8 @@
       p_source_ref: o.ref || null, p_open: !!o.open
     });
   };
+  // call once when a page opens or someone signs in; returns what happened last time (greet === true means they are coming back)
+  window.amitArrive = function (db, app, place) { return call(db, 'amit_arrive', { p_app: app, p_place: place || null }); };
   window.amitWelcome = function (db, spiritual) { return call(db, 'amit_welcome', { p_spiritual: !!spiritual }); };
   window.amitRecall = function (db, search, spiritual) {
     return call(db, 'amit_recall', { p_search: search || null, p_spiritual: spiritual === undefined ? null : spiritual, p_limit: 20 });
