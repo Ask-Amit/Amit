@@ -514,7 +514,7 @@ h3 .rn-mark,h2 .rn-mark{font-size:.8em;vertical-align:middle;margin-left:10px;op
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Devotions</div>
-      <div class="page-version" id="pageVersion">v1.46</div>
+      <div class="page-version" id="pageVersion">v1.47</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1150,7 +1150,7 @@ function showChTab(detailNum,n){
   // 2026-09-11, Ryan's direct instruction, replacing the earlier plain
   // round icon. Label reads "Play <Feast>" for whichever tab is active.
   // FEASTS_WITH_SPEAKER decides which tabs get it; only Trumpets right now.
-  updateFeastHeader(detailNum,FEAST_ORDER[n-1]);
+  updateFeastHeader(detailNum,FEAST_ORDER[n-1]||(n===FEAST_ORDER.length+2?EXTRA_FEAST_TAB:undefined));
   // Deep link down to the exact tab, not just the page — added 2026-09-11,
   // Ryan's direct instruction, so a Facebook (or any) link can land
   // straight on one specific tab (e.g. #page=2&tab=5 = Feasts of the Lord,
@@ -1220,6 +1220,31 @@ function buildTabbedViewHtml(detailNum){
 // of Trumpets' tab, not left in, so every tab starts from the same blank
 // state until real study+song pairs are built for each) — only the
 // numbering/naming was asked for in this pass.
+// Eighth study tab, after the seven appointed times (2026-12-26). Not an appointed time, so it is kept out of FEAST_ORDER and the old #page=2&tab=N links do not move.
+const EXTRA_FEAST_TAB='Hanukkah and His Days';
+const HANUKKAH_FULL_TEXT=`This one is different, and I want to say so at the start. Hanukkah is not one of the appointed times of Leviticus 23. It sits here after them because it opens a question every one of us has to answer: which days are His, which days are ours, and what happens when ours push His aside.
+
+First the story. It comes from First Maccabees, chapter four. The nations had taken the Temple and defiled the altar. When Judah and his brothers went up the mountain, they found the sanctuary desolate, the gates burned, and shrubs growing in the courts like a forest. They tore their clothes and wept. Then they went to work. They carried out the defiled stones. They built a new altar of whole stones, the way the Torah says. They made new holy vessels and lit the lamps again. On the twenty-fifth day of the ninth month they offered on the new altar, and they kept the dedication eight days with great gladness. Then they ordained that it be kept every year. God had given a few people back what a great power had taken. The well known story of one jar of oil lasting eight days is not in First Maccabees.
+
+Now Yeshua. John chapter ten says it was the Feast of Dedication in Jerusalem, it was winter, and Yeshua was walking in the Temple, in Solomon's porch. It does not say how He kept it. It does say what He said there: My sheep hear my voice, and I know them, and they follow me.
+
+So a day people set apart to remember what God did is not wrong because people set it apart. Purim is another. Esther chapter nine says the Jews took it on themselves to keep it year by year. But neither one took the place of a day Yahweh commanded. That is the line.
+
+Here is the harder part. Much of the church in the West keeps Christmas and Easter, and does not keep the days Yahweh called My appointed times. Yeshua spoke to this pattern. In Mark seven He said, leaving the commandment of God, you hold fast the tradition of men. He said worship built on men's commands is offered in vain. When our traditions take the place of what He commanded, that is sin, even when they were handed to us with love and kept with a sincere heart.
+
+Aaron learned that a good name on the day does not fix it. He announced a feast to Yahweh, with a golden calf standing there, and Yahweh did not receive it. And Moses told Israel not to add to what Yahweh commanded and not to take from it.
+
+There are consequences. Yeshua said that whoever sets aside one of the least commandments and teaches others to do so will be called least in the Kingdom. He said the servant who knew his master's will and did not do it receives many stripes, and the one who did not know receives few. Few is not none. Teachers carry the greater weight.
+
+Hear the rest of it too, because it is true. The one called least is still in the Kingdom. When Hezekiah's people ate the Passover in a way that was not written, Hezekiah prayed for them, and Yahweh heard and healed them. He sees a heart that is seeking Him. And Proverbs three says that whom Yahweh loves He corrects, as a father the son he delights in. Correction is not Him pushing you away. It is Him calling you home.
+
+So this is not a page for judging anyone. Paul wrote, let no one judge you over a feast or a sabbath. The first person this question is for is the one reading it.
+
+But coming home to His days is where it starts, not where it ends. A person can keep every date and still be far from Him. His days are meant to lead us into His ways, which is a heart that obeys Him. His ways lead into His wisdom, which He gives openhandedly to the one who asks. And His wisdom brings understanding, the kind that does not lean on itself. Psalm twenty-five prays it simply: Show me Your ways, Yahweh, teach me Your paths.
+
+How do you come home to His days? Start with the next one that comes, and it comes every week. Keep the Sabbath. Open the Word with your family. Then learn the feasts one at a time, beginning with Passover, using the studies in the tabs before this one. If you light lamps at Hanukkah, let it be a prayer: cleanse this house in me. And speak to the people you love the way James says, quick to hear, slow to speak, slow to anger.
+
+Do not lean on your own understanding. Ask Him for wisdom. He gives to everyone openhandedly, and He does not scold you for asking.`;
 const FEAST_ORDER=['Passover','Unleavened Bread','Firstfruits','Shavuot (Pentecost)','Trumpets (Yom Teruah)','Atonement (Yom Kippur)','Tabernacles (Sukkot)'];
 
 // FEASTS_WITH_SPEAKER — 2026-09-11, Ryan's direct instruction. Started as
@@ -1230,7 +1255,7 @@ const FEAST_ORDER=['Passover','Unleavened Bread','Firstfruits','Shavuot (Penteco
 // wanted. Opens the existing compact SpeakToMe.html via its PREFILL_KEY
 // handoff, copying whatever devotion text is in the currently active tab —
 // see openFeastSpeaker() below.
-const FEASTS_WITH_SPEAKER=new Set(FEAST_ORDER);
+const FEASTS_WITH_SPEAKER=new Set(FEAST_ORDER.concat(EXTRA_FEAST_TAB));
 
 // SONGS_BY_FEAST — 2026-09-11, Ryan's direct instruction. One icon button
 // per available song, header row, to the LEFT of the speaker button.
@@ -2270,6 +2295,9 @@ function buildFeastTabsHtml(detailNum){
   // The Appointed Times introduction (added 2026-10-15, Ryan's direction: Leviticus 23 calls these "my appointed times", so they belong here as the
   // introduction to the feasts). It takes the next free tab NUMBER (so every existing #page=2&tab=N feast link keeps landing on the same feast)
   // but is shown FIRST (order:-1) and opens by default. Its text is moved from who_is_god (whoisgod/appointed.html), filled by wigHydrate().
+  const extraNum=FEAST_ORDER.length+2;
+  tabNavHtml+=`<button class="ch-tab-btn" data-tabnum="${extraNum}" onclick="showChTab(${detailNum},${extraNum})">${EXTRA_FEAST_TAB}</button>`;
+  tabContentHtml+=`<div class="ch-tab-content is-reader" id="ch-tab-${detailNum}-${extraNum}"><div style="flex:1;min-height:0;overflow-y:auto;padding:20px;box-sizing:border-box;background:var(--card-head);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.2);border-radius:8px">${buildPlainStudyHtml(HANUKKAH_FULL_TEXT)}<p>Research on this study${colxEye('R21')}</p></div></div>`;
   const introNum=FEAST_ORDER.length+1;
   tabNavHtml+=`<button class="ch-tab-btn active" data-tabnum="${introNum}" style="order:-1" onclick="showChTab(${detailNum},${introNum})">The Appointed Times</button>`;
   tabContentHtml+=`<div class="ch-tab-content active" id="ch-tab-${detailNum}-${introNum}"><div class="wig-content" data-wig-tab="appointed"><div class="wig-loading">Loading&hellip;</div></div></div>`;
@@ -2292,7 +2320,7 @@ function buildFeastTabsHtml(detailNum){
 function openFeastSpeaker(){
   const activeBtn=document.querySelector('#ch-tab-nav-2 .ch-tab-btn.active');
   const name=activeBtn?activeBtn.textContent:FEAST_ORDER[0];
-  const text=(name==='Trumpets (Yom Teruah)')?TRUMPETS_FULL_TEXT:(name==='Atonement (Yom Kippur)')?ATONEMENT_FULL_TEXT:(name==='Tabernacles (Sukkot)')?TABERNACLES_FULL_TEXT:(SPRING_FULL_TEXT[name]||FEAST_SUMMARY[name]||'');
+  const text=(name===EXTRA_FEAST_TAB)?HANUKKAH_FULL_TEXT:(name==='Trumpets (Yom Teruah)')?TRUMPETS_FULL_TEXT:(name==='Atonement (Yom Kippur)')?ATONEMENT_FULL_TEXT:(name==='Tabernacles (Sukkot)')?TABERNACLES_FULL_TEXT:(SPRING_FULL_TEXT[name]||FEAST_SUMMARY[name]||'');
   try{ localStorage.setItem('amit_speaktome_prefill', JSON.stringify({text})); }catch(e){}
   const win=window.open('../SpeakToMe.html','amit_speak_to_me');
   if(win){ try{ win.location.reload(); }catch(e){} }
