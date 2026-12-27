@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.52</div>
+      <div class="page-version" id="hubVersionBadge">v9.53</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4124,13 +4124,12 @@ if(db){
       // just where they go to fill in the rest, not where the row gets
       // created. _pullCompass() above already restores their display name
       // from Supabase if this is a returning device, so it's available here.
-      // asked first, before this page saves anything of its own, so "last time" means last time
-      const _arrival=_amvArriveOnLoad();
+      const _arrival=_amvArriveOnLoad(); // asked before this page saves anything of its own
       _amvGreetingPromise=(async()=>{
-        await _arrival;
         _amvOwnerContact=await getOrCreateOwnerContact(db,currentUser.id,getUserName(),currentUser.email);
-        await amvMaybeSpeakGreeting(_amvOwnerContact,_arrival);
+        await amvMaybeSpeakGreeting(_amvOwnerContact);
       })();
+      amvWelcomeMemory(_arrival);
       if(!wasSignedIn){
         _migrateGuestDataThenPull();
         _syncCompass(getCompass());
@@ -5890,7 +5889,29 @@ function _amvShowWelcomeBox(memory,text){
   return true;
 }
 
-async function _amvGreetingText(contact,firstTime,includeAlert,memory){
+function _amvWhenQuiet(){
+  return new Promise(done=>{ let n=0,quiet=0; // several quiet checks in a row: the voice pauses between sentences
+    const t=setInterval(()=>{ quiet=window.speechSynthesis.speaking?0:quiet+1; if(quiet>=8||++n>300){ clearInterval(t); done(); } },300); });
+}
+let _amvToldThisLoad=false;
+// Added AFTER the greeting, which is left exactly as it was: waits for it to finish, then says what happened last time.
+async function amvWelcomeMemory(arrival){
+  try{
+    await _amvGreetingPromise;
+    const memory=await arrival;
+    const contact=_amvOwnerContact;
+    if(_amvToldThisLoad||!contact||contact.greeting_enabled===false||contact._justCreated||!('speechSynthesis' in window)) return;
+    if(!(memory&&memory.returning&&memory.greet)) return;
+    _amvToldThisLoad=true;
+    let lines=_amvMemoryLines(memory);
+    if(_amvShowWelcomeBox(memory,lines)) lines+=' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' ');
+    const voices=await _amvGetVoicesReady();
+    await _amvWhenQuiet();
+    _amvSpeakWithContact(lines,contact,voices);
+  }catch(e){ console.warn('amit welcome memory:',e); }
+}
+
+async function _amvGreetingText(contact,firstTime,includeAlert){
   // Deliberately a plain space, not ", " — Ryan caught a real TTS artifact
   // live 2026-09-06: a comma right before an inserted name makes most
   // speech engines insert a distinct pause, so "Good morning, Amit" comes
@@ -5905,27 +5926,20 @@ async function _amvGreetingText(contact,firstTime,includeAlert,memory){
     const alertLine=await _amvFetchAlertForGreeting();
     if(alertLine) text+=' '+alertLine;
   }
-  const memoryLines=_amvMemoryLines(memory);
-  if(memoryLines) text+=' '+memoryLines;
   return text;
 }
 
-let _amvGreetedThisLoad=false; // sign-in fires more than once per load; greet once
-async function amvMaybeSpeakGreeting(contact,arrival){
-  const memory=await arrival;
+async function amvMaybeSpeakGreeting(contact){
   if(!('speechSynthesis' in window)||!contact) return;
   if(contact.greeting_enabled===false) return; // turned off — respected silently, no toast, nothing spoken
   const today=todayStr();
   const alreadyToday=localStorage.getItem(AMV_LAST_GREETED_KEY)===today;
-  // said hello today already: speak again only when they are coming back after a real break (30 minutes, from their record)
-  if(alreadyToday && !contact._justCreated && !(memory&&memory.returning&&memory.greet)) return;
+  if(alreadyToday && !contact._justCreated) return; // already said hello today — first-ever intro still fires regardless
   localStorage.setItem(AMV_LAST_GREETED_KEY,today);
   localStorage.setItem(AMV_LAST_ACTIVE_KEY,String(Date.now()));
-  const text=await _amvGreetingText(contact,contact._justCreated,true,memory);
+  const text=await _amvGreetingText(contact,contact._justCreated,true);
   const voices=await _amvGetVoicesReady();
-  if(arrival){ if(_amvGreetedThisLoad) return; _amvGreetedThisLoad=true; }
-  const boxed=!contact._justCreated&&_amvShowWelcomeBox(memory,text);
-  _amvSpeakWithContact(boxed?text+' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' '):text,contact,voices);
+  _amvSpeakWithContact(text,contact,voices);
   _amvShowGreetingToast(contact.id);
 }
 
@@ -5993,11 +6007,9 @@ document.addEventListener('visibilitychange',()=>{
   if(awayMs<AMV_RETURN_THRESHOLD_MS) return;
   if(!_amvOwnerContact||_amvOwnerContact.greeting_enabled===false) return;
   (async()=>{
-    const memory=await _amvArrive();
-    const text=await _amvGreetingText(_amvOwnerContact,false,true,memory);
+    const text=await _amvGreetingText(_amvOwnerContact,false,false);
     const voices=await _amvGetVoicesReady();
-    const boxed=_amvShowWelcomeBox(memory,text);
-    _amvSpeakWithContact(boxed?text+' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' '):text,_amvOwnerContact,voices);
+    _amvSpeakWithContact(text,_amvOwnerContact,voices);
   })();
 });
 
