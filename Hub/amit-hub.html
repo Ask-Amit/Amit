@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.51</div>
+      <div class="page-version" id="hubVersionBadge">v9.52</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4125,7 +4125,7 @@ if(db){
       // created. _pullCompass() above already restores their display name
       // from Supabase if this is a returning device, so it's available here.
       // asked first, before this page saves anything of its own, so "last time" means last time
-      const _arrival=_amvArrive();
+      const _arrival=_amvArriveOnLoad();
       _amvGreetingPromise=(async()=>{
         await _arrival;
         _amvOwnerContact=await getOrCreateOwnerContact(db,currentUser.id,getUserName(),currentUser.email);
@@ -5834,7 +5834,13 @@ async function _amvFetchAlertForGreeting(){
 // them to any computer. Only what is recorded is said. Guests get null and the greeting stays as it was.
 function _amvArrive(){
   if(typeof amitArrive!=='function'||!db||!currentUser) return Promise.resolve(null);
-  return Promise.race([amitArrive(db,'Hub'),new Promise(r=>setTimeout(()=>r(null),5000))]);
+  // a busy first load can hold this up well past 5 seconds; giving up early meant silence
+  return Promise.race([amitArrive(db,'Hub'),new Promise(r=>setTimeout(()=>r(null),30000))]);
+}
+let _amvFirstArrival=null;
+function _amvArriveOnLoad(){
+  if(!_amvFirstArrival) _amvFirstArrival=_amvArrive().then(m=>{ if(m&&/[?&]welcome=1/.test(location.search)) m.greet=true; return m; }); // ?welcome=1 replays it
+  return _amvFirstArrival;
 }
 function _amvWhen(iso){
   const d=new Date(iso), days=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/86400000);
@@ -5854,7 +5860,7 @@ function _amvMemoryLines(m){
   const done=(m.recent||[]).find(r=>/^Completed: /.test(r.text));
   if(done) out.push(`You finished ${clip(done.text.slice(11))}.`);
   if(m.last_prayer&&m.last_prayer.text) out.push(`The last prayer on record, ${_amvWhen(m.last_prayer.when)}: ${clip(m.last_prayer.text)}.`);
-  const open=(m.open_items||[]).slice(0,3).map(t=>clip(String(t).replace(/^Added: /,''))).filter(Boolean);
+  const open=[...new Set((m.open_items||[]).map(t=>clip(String(t).replace(/^Added: /,''))).filter(Boolean))].slice(0,3);
   if(open.length) out.push(`Still open: ${open.join('; ')}.`);
   return out.join(' ');
 }
@@ -5864,10 +5870,10 @@ const AMV_APP_PAGES={'AmitBooks':'../AmitBooks/AmitBooks.html','AmitCoder':'../A
 function _amvChoices(m){
   const clip=t=>String(t||'').replace(/^(Added|Completed): /,'').replace(/\s+/g,' ').trim().slice(0,70);
   const out=[], seen={};
-  const add=(key,label,run)=>{ if(!seen[key]&&out.length<3){ seen[key]=1; out.push({label:label,run:run}); } };
+  const add=(key,label,run)=>{ if(!seen[key]&&!out.some(o=>o.label===label)&&out.length<3){ seen[key]=1; out.push({label:label,run:run}); } };
   (m.places||[]).forEach(p=>{
     const at=p.place||{};
-    if(at.table==='hub_entries'&&at.id){
+    if(at.table==='hub_entries'&&at.id&&!/^Worked in /.test(p.text)){
       add('h'+at.id,"I'll open your pursuit: "+clip(p.text),()=>openEdit(String(at.id)));
     }else if(p.app==='AmitBooks'&&at.book_id){
       add('books',"I'll take you back to the set of books you were working in",()=>{ location.href=AMV_APP_PAGES.AmitBooks+'?book='+encodeURIComponent(at.book_id)+'&go='+encodeURIComponent(at.table||''); });
@@ -5904,6 +5910,7 @@ async function _amvGreetingText(contact,firstTime,includeAlert,memory){
   return text;
 }
 
+let _amvGreetedThisLoad=false; // sign-in fires more than once per load; greet once
 async function amvMaybeSpeakGreeting(contact,arrival){
   const memory=await arrival;
   if(!('speechSynthesis' in window)||!contact) return;
@@ -5916,6 +5923,7 @@ async function amvMaybeSpeakGreeting(contact,arrival){
   localStorage.setItem(AMV_LAST_ACTIVE_KEY,String(Date.now()));
   const text=await _amvGreetingText(contact,contact._justCreated,true,memory);
   const voices=await _amvGetVoicesReady();
+  if(arrival){ if(_amvGreetedThisLoad) return; _amvGreetedThisLoad=true; }
   const boxed=!contact._justCreated&&_amvShowWelcomeBox(memory,text);
   _amvSpeakWithContact(boxed?text+' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' '):text,contact,voices);
   _amvShowGreetingToast(contact.id);
