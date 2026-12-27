@@ -15,7 +15,7 @@
 <script src="../amit_memory.js?v=1.01"></script>
 <script src="../amit_speaking_indicator.js?v=4.00"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
-<script src="../amit_chat.js?v=0.33"></script>
+<script src="../amit_chat.js?v=0.34"></script>
 <script src="../amit_data_tools.js?v=1.01"></script>
 <script src="../amit_ch_sync.js?v=1.04"></script>
 <script src="../amit_usage_widget.js?v=1.00"></script>
@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.53</div>
+      <div class="page-version" id="hubVersionBadge">v9.54</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5748,7 +5748,7 @@ function _amvShowGreetingToast(contactId){
     t.style.cssText='position:fixed;top:62px;left:50%;transform:translateX(-50%);background:var(--amit-tooltip-bg,#1a3352);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.4);border-radius:9px;padding:10px 16px;font-size:12px;color:rgba(var(--amit-text-rgb,240,232,208),.85);z-index:9500;font-family:inherit;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.4);transition:opacity .4s;display:flex;align-items:center;gap:12px';
     document.body.appendChild(t);
   }
-  t.innerHTML=`<span>🔊 Amit just said hello</span><span onclick="amvTurnOffGreeting('${contactId}')" style="cursor:pointer;text-decoration:underline;color:rgba(var(--amit-accent-rgb,201,168,76),.9)">Turn off daily greeting</span><span onclick="document.getElementById('amvGreetingToast').style.opacity='0'" style="cursor:pointer;opacity:.6">×</span>`;
+  t.innerHTML=`<span>🔊 Amit just said hello</span><span onclick="amvHush()" style="cursor:pointer;text-decoration:underline">Quiet</span><span onclick="amvTurnOffGreeting('${contactId}')" style="cursor:pointer;text-decoration:underline;color:rgba(var(--amit-accent-rgb,201,168,76),.9)">Turn off daily greeting</span><span onclick="document.getElementById('amvGreetingToast').style.opacity='0'" style="cursor:pointer;opacity:.6">×</span>`;
   t.style.opacity='1';
   setTimeout(()=>{if(t)t.style.opacity='0';},12000);
 }
@@ -5885,7 +5885,7 @@ function _amvChoices(m){
 }
 function _amvShowWelcomeBox(memory,text){
   if(!memory||!memory.returning||!window.AmitChat||!AmitChat.showWelcome) return false;
-  AmitChat.showWelcome({title:'Ask Amit · '+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),text:text,choices:_amvChoices(memory)});
+  AmitChat.showWelcome({onQuiet:amvHush,title:'Ask Amit · '+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),text:text,choices:_amvChoices(memory)});
   return true;
 }
 
@@ -5894,6 +5894,15 @@ function _amvWhenQuiet(){
     const t=setInterval(()=>{ quiet=window.speechSynthesis.speaking?0:quiet+1; if(quiet>=8||++n>300){ clearInterval(t); done(); } },300); });
 }
 let _amvToldThisLoad=false;
+// Silences Amit for this visit only; nothing is turned off. The voice goes sentence by sentence, so a press that lands
+// in the gap between two sentences has to keep watch for a moment and stop the next one as it starts.
+let _amvHushed=false;
+function amvHush(){
+  _amvHushed=true;
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  let n=0; const t=setInterval(()=>{ if(window.speechSynthesis.speaking||window.speechSynthesis.pending) window.speechSynthesis.cancel(); if(++n>20) clearInterval(t); },100);
+}
 // Added AFTER the greeting, which is left exactly as it was: waits for it to finish, then says what happened last time.
 async function amvWelcomeMemory(arrival){
   try{
@@ -5907,7 +5916,7 @@ async function amvWelcomeMemory(arrival){
     if(_amvShowWelcomeBox(memory,lines)) lines+=' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' ');
     const voices=await _amvGetVoicesReady();
     await _amvWhenQuiet();
-    _amvSpeakWithContact(lines,contact,voices);
+    if(!_amvHushed) _amvSpeakWithContact(lines,contact,voices);
   }catch(e){ console.warn('amit welcome memory:',e); }
 }
 

@@ -91,7 +91,7 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
   'use strict';
   if (window.AmitChat) return;
 
-  var VERSION = 'v0.33';
+  var VERSION = 'v0.34';
   var PAGE = 50, NAV_THROTTLE_MS = 30000;
   var SCRIPT_BASE = (function () { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/[^\/?#]*([?#].*)?$/, '') : ''; })();
 
@@ -2350,7 +2350,7 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
     pop.classList.add('anchored');
   }
   function markAnchor(on) { var a = anchorEl(); if (a) a.classList.toggle('acx-anchor-on', !!on); }
-  function closePopup() { stopLiveTx('closed', 'popup'); if (pop) pop.classList.remove('open'); markAnchor(false); if (AmitChat.stopReading) AmitChat.stopReading(); }
+  function closePopup() { if (welcome) { hush(); clearWelcome(); } stopLiveTx('closed', 'popup'); if (pop) pop.classList.remove('open'); markAnchor(false); if (AmitChat.stopReading) AmitChat.stopReading(); }
   window.addEventListener('resize', function () { if (pop && pop.classList.contains('open')) placePopup(); });
   /* hover labels for everything in the chat: above the button, roomier than the browser's own (which sits under the pointer and hides the words) */
   var tipEl = null, tipT = null, tipFor = null;
@@ -2409,9 +2409,10 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
     var w = pop.querySelector('.acx-welcome'); if (w) w.remove();
     var b = pop.querySelector('.acx-body'); if (b) b.style.display = '';
   }
+  function hush() { try { if (welcome && welcome.onQuiet) welcome.onQuiet(); } catch (e) {} }
   function choose(i) {
     var c = welcome && welcome.choices[i]; if (!c) return;
-    clearWelcome(); if (!c.stay) closePopup();
+    hush(); clearWelcome(); if (!c.stay) closePopup();
     try { if (c.run) c.run(); } catch (e) {}
   }
   function paintWelcome() {
@@ -2419,6 +2420,11 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
     var old = pop.querySelector('.acx-welcome'); if (old) old.remove();
     var body = pop.querySelector('.acx-body'); if (body) body.style.display = 'none';
     var box = el('div', 'acx-welcome'); box.style.cssText = 'flex:1;min-height:0;overflow:auto;padding:14px 16px;line-height:1.55;font-size:14px';
+    var bar = el('div'); bar.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px';
+    var mini = 'padding:7px 14px;border:1px solid rgba(201,168,76,.55);border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer';
+    var q = el('button', '', '\uD83D\uDD07 Quiet'); q.style.cssText = mini; q.onclick = function (e) { e.stopPropagation(); hush(); };
+    var cl = el('button', '', '\u2715 Close'); cl.style.cssText = mini; cl.onclick = function (e) { e.stopPropagation(); closePopup(); };
+    bar.appendChild(q); bar.appendChild(cl); box.appendChild(bar);
     var p = el('div', '', welcome.text); p.style.marginBottom = '12px'; box.appendChild(p);
     welcome.choices.forEach(function (c, i) {
       var b = el('button', '', (i + 1) + '.  ' + c.label);
@@ -2430,6 +2436,7 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
   }
   document.addEventListener('keydown', function (e) {
     if (!welcome || !pop || !pop.classList.contains('open') || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); closePopup(); return; }
     var t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     var n = Number(e.key); if (n >= 1 && n <= welcome.choices.length) { e.preventDefault(); choose(n - 1); }
   });
