@@ -15,7 +15,7 @@
 <script src="../amit_memory.js?v=1.01"></script>
 <script src="../amit_speaking_indicator.js?v=4.00"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
-<script src="../amit_chat.js?v=0.32"></script>
+<script src="../amit_chat.js?v=0.33"></script>
 <script src="../amit_data_tools.js?v=1.01"></script>
 <script src="../amit_ch_sync.js?v=1.04"></script>
 <script src="../amit_usage_widget.js?v=1.00"></script>
@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.50</div>
+      <div class="page-version" id="hubVersionBadge">v9.51</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -5856,8 +5856,32 @@ function _amvMemoryLines(m){
   if(m.last_prayer&&m.last_prayer.text) out.push(`The last prayer on record, ${_amvWhen(m.last_prayer.when)}: ${clip(m.last_prayer.text)}.`);
   const open=(m.open_items||[]).slice(0,3).map(t=>clip(String(t).replace(/^Added: /,''))).filter(Boolean);
   if(open.length) out.push(`Still open: ${open.join('; ')}.`);
-  if(out.length>1) out.push('Want to pick up there, or go somewhere else?');
   return out.join(' ');
+}
+// Choices for the welcome box. Each one only opens a place; no Claude account is needed.
+const AMV_APP_PAGES={'AmitBooks':'../AmitBooks/AmitBooks.html','AmitCoder':'../AmitCoder/AmitCoder.html','Computer Health':'../ComputerHealth/ComputerHealth_Dashboard.html',
+  'AmitLegacy':'../AmitLegacy/AmitLegacy.html','AmitHealth':'../AmitHealth/amit-health.html','The Council':'../TheCouncil/Amit_Council.html','Dog Racing':'../Games/AmitGames.html','Who Is God':'../Devotions/Devotions.html'};
+function _amvChoices(m){
+  const clip=t=>String(t||'').replace(/^(Added|Completed): /,'').replace(/\s+/g,' ').trim().slice(0,70);
+  const out=[], seen={};
+  const add=(key,label,run)=>{ if(!seen[key]&&out.length<3){ seen[key]=1; out.push({label:label,run:run}); } };
+  (m.places||[]).forEach(p=>{
+    const at=p.place||{};
+    if(at.table==='hub_entries'&&at.id){
+      add('h'+at.id,"I'll open your pursuit: "+clip(p.text),()=>openEdit(String(at.id)));
+    }else if(p.app==='AmitBooks'&&at.book_id){
+      add('books',"I'll take you back to the set of books you were working in",()=>{ location.href=AMV_APP_PAGES.AmitBooks+'?book='+encodeURIComponent(at.book_id)+'&go='+encodeURIComponent(at.table||''); });
+    }
+  });
+  if(!seen.books&&AMV_APP_PAGES[m.last_app]) add('app',"I'll open "+m.last_app+"; you'll find your spot from there",()=>{ location.href=AMV_APP_PAGES[m.last_app]; });
+  out.push({label:'Talk it over with Amit',run:()=>hubRailAskAmit()});
+  out.push({label:'Go somewhere else'});
+  return out;
+}
+function _amvShowWelcomeBox(memory,text){
+  if(!memory||!memory.returning||!window.AmitChat||!AmitChat.showWelcome) return false;
+  AmitChat.showWelcome({title:'Ask Amit · '+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),text:text,choices:_amvChoices(memory)});
+  return true;
 }
 
 async function _amvGreetingText(contact,firstTime,includeAlert,memory){
@@ -5892,7 +5916,8 @@ async function amvMaybeSpeakGreeting(contact,arrival){
   localStorage.setItem(AMV_LAST_ACTIVE_KEY,String(Date.now()));
   const text=await _amvGreetingText(contact,contact._justCreated,true,memory);
   const voices=await _amvGetVoicesReady();
-  _amvSpeakWithContact(text,contact,voices);
+  const boxed=!contact._justCreated&&_amvShowWelcomeBox(memory,text);
+  _amvSpeakWithContact(boxed?text+' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' '):text,contact,voices);
   _amvShowGreetingToast(contact.id);
 }
 
@@ -5963,7 +5988,8 @@ document.addEventListener('visibilitychange',()=>{
     const memory=await _amvArrive();
     const text=await _amvGreetingText(_amvOwnerContact,false,true,memory);
     const voices=await _amvGetVoicesReady();
-    _amvSpeakWithContact(text,_amvOwnerContact,voices);
+    const boxed=_amvShowWelcomeBox(memory,text);
+    _amvSpeakWithContact(boxed?text+' '+_amvChoices(memory).map((c,i)=>(i+1)+'. '+c.label+'.').join(' '):text,_amvOwnerContact,voices);
   })();
 });
 

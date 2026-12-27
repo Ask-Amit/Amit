@@ -91,7 +91,7 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
   'use strict';
   if (window.AmitChat) return;
 
-  var VERSION = 'v0.32';
+  var VERSION = 'v0.33';
   var PAGE = 50, NAV_THROTTLE_MS = 30000;
   var SCRIPT_BASE = (function () { var sc = document.currentScript; return sc && sc.src ? sc.src.replace(/[^\/?#]*([?#].*)?$/, '') : ''; })();
 
@@ -2400,7 +2400,39 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
     body.appendChild(popHolder); pop.appendChild(body);
     if (popView) popView.destroy();
     popView = createView(popHolder, false);
+    paintWelcome();
   }
+  /* 2026-12-27: the welcome back, inside this same box, with numbered choices. No Claude is used to show or choose. */
+  var welcome = null;
+  function clearWelcome() {
+    welcome = null; if (!pop) return;
+    var w = pop.querySelector('.acx-welcome'); if (w) w.remove();
+    var b = pop.querySelector('.acx-body'); if (b) b.style.display = '';
+  }
+  function choose(i) {
+    var c = welcome && welcome.choices[i]; if (!c) return;
+    clearWelcome(); if (!c.stay) closePopup();
+    try { if (c.run) c.run(); } catch (e) {}
+  }
+  function paintWelcome() {
+    if (!pop || !welcome) return;
+    var old = pop.querySelector('.acx-welcome'); if (old) old.remove();
+    var body = pop.querySelector('.acx-body'); if (body) body.style.display = 'none';
+    var box = el('div', 'acx-welcome'); box.style.cssText = 'flex:1;min-height:0;overflow:auto;padding:14px 16px;line-height:1.55;font-size:14px';
+    var p = el('div', '', welcome.text); p.style.marginBottom = '12px'; box.appendChild(p);
+    welcome.choices.forEach(function (c, i) {
+      var b = el('button', '', (i + 1) + '.  ' + c.label);
+      b.style.cssText = 'display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:1px solid rgba(201,168,76,.55);border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer';
+      b.onclick = function (e) { e.stopPropagation(); choose(i); };
+      box.appendChild(b);
+    });
+    pop.appendChild(box);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!welcome || !pop || !pop.classList.contains('open') || e.ctrlKey || e.altKey || e.metaKey) return;
+    var t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    var n = Number(e.key); if (n >= 1 && n <= welcome.choices.length) { e.preventDefault(); choose(n - 1); }
+  });
   function buildPopup() {
     if (pop) return pop;
     injectCss();
@@ -2500,6 +2532,11 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
         var note = meta.primer ? String(meta.primer) : 'I just sent you a Show Amit picture' + (meta.title ? ' titled "' + meta.title + '"' : '') + '.' + (meta.text ? ' Words written on it: ' + meta.text : '') + ' Please look at it and tell me what you see.';
         return AmitChat.source.ask(id, { app: AmitChat.appName || 'hub', place: place, note: note.slice(0, 500) });
       });
+    },
+    showWelcome: function (w) {
+      var p = buildPopup(); welcome = w; paintWelcome();
+      var ttl = p.querySelector('.acx-head .acx-title'); if (ttl) ttl.textContent = w.title || 'Ask Amit';
+      placePopup(); p.classList.add('open'); p.classList.remove('min'); markAnchor(true);
     },
     togglePopup: function () {
       var p = buildPopup();

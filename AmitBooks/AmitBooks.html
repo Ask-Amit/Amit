@@ -651,7 +651,7 @@ select option,select optgroup{color:var(--amit-option-text,#fff);background:var(
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.53</div>
+      <div class="page-version" id="pageVersion">v3.54</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -1634,6 +1634,15 @@ function abRefreshDropdownSources(){}
 // VIEWING SET vs DEFAULT SET (Ryan, 2026-12-04): the page always opens on the person's DEFAULT set of books. Picking another set makes it the VIEWING set,
 // and it stays that way for this visit only (a refresh keeps it; leaving and coming back opens the default again). The default is stored with the account (books.is_default).
 try{ const nt=(performance.getEntriesByType('navigation')[0]||{}).type; if(nt!=='reload') sessionStorage.removeItem('amitbooks_viewing_book_id'); }catch(e){}
+// 2026-12-27: the welcome back can send a person here with ?book=<id>&go=<what they were on>
+try{ const q=new URLSearchParams(location.search), b=q.get('book'), go=q.get('go')||'';
+  if(/^[0-9a-f-]{36}$/i.test(b||'')){
+    sessionStorage.setItem('amitbooks_viewing_book_id',b);
+    const n=/^(invoice|ab_)/.test(go)?5:/^(clients|estimates|jobs)/.test(go)?4:/^(bank_|payment)/.test(go)?6:1;
+    let tries=0; const t=setInterval(()=>{ if(document.getElementById('page-'+n)){ clearInterval(t); if(n!==1) openPage(n); } else if(++tries>50) clearInterval(t); },300);
+    history.replaceState(null,'',location.pathname);
+  }
+}catch(e){}
 let abBookId=sessionStorage.getItem('amitbooks_viewing_book_id')||null;
 let abDefaultBookId=null;
 function abRememberViewingBook(){ if(!abBookId) return; sessionStorage.setItem('amitbooks_viewing_book_id',abBookId); localStorage.setItem('amitbooks_current_book_id',abBookId); }
