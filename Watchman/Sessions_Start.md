@@ -20,4 +20,6 @@ v1.03 and v1.04 (same day, local, NOT pushed): a stopped page opens the person's
 
 PUSHED 2026-12-28: Watchman v1.05 (recording plays by itself when the browser allows), the extension folder, a Watchman tile in the Hub (Hub v9.56) and the Living Testimony entry (v1.196). Earlier NOT pushed notes above are out of date. Next: try it signed in with a partner; counselor review of crisis and prayer wording; store package and installer; Firefox and Chrome.
 
+v1.06 PUSHED 2026-12-28: after the recording (or a button) Amit is brought into the person's private Ask Amit chat with a note saying what happened. Not yet tried signed in. A separate Watchman chat would need a database script.
+
 Purpose: an accountability partner within Amit (partner you choose, parent and child, or Amit only). The design discussed so far is in Sessions_Design.md. A brainstorm brief for outside AIs is at `AmitLive\Briefs\2026-12-28_watchman_brief.md`; the full version sent out is `2026-12-28_watchman_full_brief.md`. Replies are combined in `Watchman\Brainstorm_Combined.md` (first: ChatGPT).

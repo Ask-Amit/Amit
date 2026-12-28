@@ -299,6 +299,34 @@ async function showKindRec(k){
 }
 
 // Stopped by the browser watch: their own words first.
+// Amit steps in: the person's own private Ask Amit chat, told what just happened
+const HELP_NOTE={
+  adult:'Watchman just stopped me at an adult page, and I have been shown my own words. I want help now. Please ask how I am, pray with me, and help me take one next step. No lecture.',
+  selfharm:'Watchman just stopped me at a self-harm page. I am struggling and I need help now. Please stay with me, help me reach a person, and give me the crisis numbers.',
+  other:'Watchman just stopped me at a page I asked to be kept from. Please ask how I am and help me take one next step.'
+};
+let amitBusy=false,amitAt=0;
+window.wmAmit=async function(kind){
+  if(amitBusy)return;
+  if(!S.uid){popupClose();railAskAmit();return;}
+  amitBusy=true;
+  try{
+    for(let n=0;n<32&&!(window.AmitChat&&AmitChat.live);n++){
+      if(n===4&&window.AmitMaster){AmitMaster.ask();}          // loads the chat if it is not there yet
+      await new Promise(r=>setTimeout(r,250));
+    }
+    if(!(window.AmitChat&&AmitChat.live))throw new Error('the chat did not load');
+    popupClose();
+    if(!await AmitChat.openHelp())throw new Error('the private chat did not open');
+    if(Date.now()-amitAt>6e5){
+      const note=HELP_NOTE[kind]||HELP_NOTE.other,id=AmitChat.helpId;
+      await AmitChat.source.send(id,note);
+      await AmitChat.source.ask(id,{app:'watchman',place:{page:'watchman',label:'Watchman'},note});
+      amitAt=Date.now();AmitChat.showHelpChat();
+    }
+  }catch(e){alert('Amit could not be brought in: '+e.message+'. Call or text your person, or 988.');}
+  amitBusy=false;
+};
 function stoppedScreen(kind,told){
   const p=S.plan||{},k=STOP[kind]||STOP.other;
   popupOpen(`<div class="wm" style="padding:0">
@@ -316,13 +344,15 @@ function stoppedScreen(kind,told){
     <button onclick="popupClose()">I am walking away</button>
     <button onclick="wmFromWatch('noticed')">Tell my partner</button>
     <button onclick="wmFromWatch('need')">I need someone now</button>
-    <button onclick="railAskAmit()">Talk with Amit</button>
+    <button onclick="wmAmit('${kind}')">Talk with Amit now</button>
+    <p class="dim">${S.uid?'When your recording finishes, Amit joins you in your private chat. Others using the app cannot see it; it is not encrypted.':'Sign in to have Amit join you in a private chat.'}</p>
     ${crisisHtml()}
   </div>`);
   getRecFor(kind).then(b=>{
     const el=$('wm-stop-rec');if(!el||!b)return;
     el.innerHTML=`<audio controls autoplay src="${URL.createObjectURL(b)}"></audio>`;
     const au=el.querySelector('audio');
+    au.onended=()=>{if(au.isConnected&&au.offsetParent&&S.uid)wmAmit(kind);};
     // browsers may hold sound back until a press; then offer one big button
     au.play().catch(()=>{const btn=document.createElement('button');btn.textContent='▶ Hear your own words';btn.style.fontSize='20px';
       btn.onclick=()=>{au.play();btn.remove();};el.prepend(btn);});
