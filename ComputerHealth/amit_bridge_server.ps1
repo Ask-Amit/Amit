@@ -2165,7 +2165,7 @@ try {
                 # KEEP THE FILE LIST THE SAME AS make_helper_manifest.ps1.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else {
-                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','amit_cross.cs','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
+                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','amit_cross.cs','AmitBar.cs','AmitToolkit.psm1','never_list.json', 'amit_watchman_setup.ps1','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
                     $hsSha = [System.Security.Cryptography.SHA256]::Create()
                     $hsParts = @()
                     foreach ($hsN in $hsNames) {
@@ -2247,6 +2247,15 @@ try {
                 # the list of every menu and pop-up the Helper can open, and how (Helper 1.80). Only the Amit site or a local program may ask.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else { Send-JsonRaw $response ([AmitWhisper]::MenusJson()) }
+            }
+            # Watchman (2026-12-28): download its browser extension and show how to add it. Only a page on the Amit site may ask.
+            "/api/watchman/setup" {
+                if ($AmitSiteOrigins -notcontains $request.Headers['Origin']) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $wsPath = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\Watchers\amit_watchman_setup.ps1'
+                    if (Test-Path $wsPath) { Start-Process powershell.exe -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$wsPath`"" -WindowStyle Hidden; Send-JsonRaw $response '{"ok":true}' }
+                    else { Send-JsonRaw $response '{"ok":false,"error":"setup file missing"}' }
+                }
             }
             "/api/menu/open" {
                 # a button asks the Helper to open a menu by id or name: ?id=amit-menu. The Helper calls it alive with the mechanism in its list.

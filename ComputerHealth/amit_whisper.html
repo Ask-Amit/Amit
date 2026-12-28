@@ -120,9 +120,12 @@
     // in the same place in the order, up to 3 more times (0.3, 0.6, 0.9 s). A live-words update that fails is simply dropped (a newer one follows).
     // A refusal (403, 404) is never retried. The risk: if the Helper took a post but its answer was lost, the phrase is typed twice; that is rare on this computer's own loopback.
     var important = ev.kind === 'final' || ev.kind === 'ended' || ev.kind === 'error', failed = false;
-    fetch('/api/whisper/event?k=' + encodeURIComponent(TOKEN), { method: 'POST', body: ev.kind + '\n' + ev.text })
+    // v3.32: a post that gets no answer within 8 s is cancelled and counts as failed, so ONE hung request can never hold up every word behind it
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null, cutTimer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 8000) : 0;
+    fetch('/api/whisper/event?k=' + encodeURIComponent(TOKEN), { method: 'POST', body: ev.kind + '\n' + ev.text, signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (r && r.status >= 500) failed = true; }, function () { failed = true; })
       .then(function () {
+        if (cutTimer) clearTimeout(cutTimer);
         if (stats) { var ms = performance.now() - t0; stats.n++; stats.sum += ms; if (ms > stats.max) stats.max = ms; }
         if (failed && important && (ev.tries || 0) < 3) {
           ev.tries = (ev.tries || 0) + 1; queue.unshift(ev);

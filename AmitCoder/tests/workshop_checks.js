@@ -180,6 +180,22 @@
     window.__cutAnswers = false; window.__cutDelay = 0; box.value = '';
     $('cd-mic').click(); await wait(500);
 
+    // ---- words typed in the message box while a question is open answer it (v0.62)
+    window.__fire('popup', { request_id: 'qb1', kind: 'question', state: 'ask', items: [{ text: 'Which one?', options: ['A'], notes: [''] }] }); await wait(500);
+    box.value = ''; typeInto(box, 'my own words'); window.__t.answer = null; var sB = window.__t.sent;
+    key(box, 'Enter'); await wait(500);
+    ok('Words typed in the message box answer an open question (Enter)', window.__t.answer && window.__t.answer.id === 'qb1' && window.__t.answer.answers[0] === 'my own words' && window.__t.sent === sB && box.value === '', JSON.stringify(window.__t.answer) + ' sent ' + (window.__t.sent - sB) + ' box ' + JSON.stringify(box.value));
+    window.__fire('popup', { request_id: 'qb1', kind: 'question', state: 'answered', text: 'x' }); await wait(300);
+    window.__fire('popup', { request_id: 'qb2', kind: 'question', state: 'ask', items: [{ text: 'One?', options: ['A'], notes: [''] }, { text: 'Two?', options: ['B'], notes: [''] }] }); await wait(500);
+    box.value = ''; typeInto(box, 'first answer'); window.__t.answer = null; key(box, 'Enter'); await wait(400);
+    ok('With two questions the first Enter answers only the first (nothing is sent yet)', !window.__t.answer, JSON.stringify(window.__t.answer));
+    box.value = ''; typeInto(box, 'second answer'); key(box, 'Enter'); await wait(500);
+    ok('The second Enter answers the second and sends both answers', window.__t.answer && window.__t.answer.id === 'qb2' && window.__t.answer.answers[0] === 'first answer' && window.__t.answer.answers[1] === 'second answer', JSON.stringify(window.__t.answer));
+    window.__fire('popup', { request_id: 'qb2', kind: 'question', state: 'answered', text: 'x' }); await wait(300);
+    typeInto(box, 'a normal message afterwards'); var sC = window.__t.sent; key(box, 'Enter'); await wait(400);
+    ok('With no question open, Enter sends a normal message again', window.__t.sent === sC + 1, 'sent ' + (window.__t.sent - sC));
+    box.value = '';
+
     // ---- a question is asked INSIDE the page's own split (right half), not in a separate window
     await wait(2500);
     box.focus(); typeInto(box, 'a job is running while the question comes'); key(box, 'Enter'); await wait(250);   // a job is in flight, so the page would normally show its Waiting box

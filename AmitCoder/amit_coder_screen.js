@@ -667,6 +667,7 @@
     function send(button) {
       var typed = q('box').value.trim(), sent = button ? [] : pics.slice();
       if (!ready || (!typed && !button && !sent.length)) return;
+      if (!button && typed && paneFill && paneFill(typed)) { q('box').value = ''; live = ''; return; }   // a question is open: these words are the answer, not a new message
       if (run && !run.over) {                       // Amit is working: this message joins the job
         if (button || (!typed && !sent.length)) return;
         q('box').value = ''; live = ''; extra++; if (sent.length) { pics = []; picPaint(); }
@@ -978,15 +979,15 @@
       };
     }
     /* v0.25: a question is asked INSIDE this page's own split (the right half), not in a separate window. The window is only the fallback when this page is not open. */
-    var paneId = '';
-    function paneClose(id) { if (!paneId || (id && id !== paneId)) return; paneId = ''; var a = q('action'); a.hidden = true; a.textContent = ''; q('log').classList.remove('split'); }
+    var paneId = '', paneFill = null;   /* paneFill(text): put typed words into the first unanswered question of the open panel; true when it took them */
+    function paneClose(id) { if (!paneId || (id && id !== paneId)) return; paneId = ''; paneFill = null; var a = q('action'); a.hidden = true; a.textContent = ''; q('log').classList.remove('split'); }
     function paneAsk(id, items) {
-      var a = q('action'), box = make('div', 'qp'), got = [], go = make('button', 'qp-go', 'Send my answer');
+      var a = q('action'), box = make('div', 'qp'), got = [], go = make('button', 'qp-go', 'Send my answer'), others = [];
       box.appendChild(make('h3', '', 'Amit is asking you'));
       function refresh() { go.disabled = !items.every(function (_, i) { return String(got[i] || '').trim(); }); }
       items.forEach(function (it, i) {
         box.appendChild(make('p', 'qp-q', it.text));
-        var btns = [], other = make('textarea', 'qp-other'); other.placeholder = 'Or type your own answer here';
+        var btns = [], other = make('textarea', 'qp-other'); other.placeholder = 'Or type your own answer here'; others[i] = other;
         (it.options || []).forEach(function (label, j) {
           var b = make('button', 'qp-opt', label); b.type = 'button';
           var note = (it.notes || [])[j]; if (note) b.appendChild(make('small', '', note));
@@ -999,6 +1000,15 @@
       go.type = 'button'; go.disabled = true;
       go.onclick = function () { go.disabled = true; link().answer(id, got.map(function (x) { return String(x || '').trim(); })).then(function (ok) { if (!ok) { go.disabled = false; micNote = 'That answer could not be delivered. Press Send again.'; voiceLine(); } }); };
       box.appendChild(go);
+      paneFill = function (text) {   // the first question with no answer yet takes the words; when all have one, send
+        for (var k = 0; k < items.length; k++) {
+          if (String(got[k] || '').trim()) continue;
+          others[k].value = text; if (others[k].oninput) others[k].oninput();
+          if (!go.disabled) go.click();
+          return true;
+        }
+        return false;
+      };
       /* v0.31: Enter sends the answer (Shift+Enter is a new line) and a right-click sends it too, the same as Send my answer. Nothing is sent until every question has an answer. */
       box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!go.disabled) go.click(); } });
       box.addEventListener('contextmenu', function (e) { e.preventDefault(); if (!go.disabled) go.click(); });
@@ -1712,7 +1722,7 @@
   var act = function () { var i = INST[ACTIVE]; return i && i.actAPI && i.actAPI(); };
 
   window.AmitCoderScreen = {
-    version: '0.61',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
+    version: '0.62',   // keep equal to the ?v= on the script line in AmitCoder.html (the update check reads the script address; this is only the fallback)
     mount: function (host) {
       if (!host || !window.AmitCoderLink) return;
       try { mgInit(host); } catch (e) { window.AmitCoderScreen.lastError = (e && e.stack) || String(e); throw e; }   /* the test and a person looking in the console can read why a bench did not build */

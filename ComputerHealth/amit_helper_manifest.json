@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.31",
+    "helperVersion":  "3.32",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-26T17:22:08Z",
-    "notes":  "3.31: Voice commands. When Voice asks \"Did you mean\" or asks you to confirm, the question now stays on screen while it listens for your answer (before, it was painted over at once). Saying a button with two or more words no longer cuts you off after the first word.",
+    "generated":  "2026-12-28T22:39:01Z",
+    "notes":  "3.32: Dictation safety: if a window does not accept all of the typing, Amit no longer goes back to correct that phrase, and words for an administrator window are held for the Dictate window. Also: Amit Coder accepts typed answers to an open question, and Watchman\u0027s browser watch can be set up from its page.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "4f729d1b60eb6ef44a44f044b4707b37adebca2fd236540fd1f262c24f7b29ad",
-                      "bytes":  280693
+                      "sha256":  "9bfc6a36270542cf56c5a2e06533d375455f98363ed7d40d40a9065645a295b8",
+                      "bytes":  281510
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,13 +57,13 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "8df7cd4d1c9e4429bcfb42946342f4d318edca7d4b33b93a34e3c1249597c0af",
-                      "bytes":  970131
+                      "sha256":  "20af27da1db1daa40c44d2dca06fdf69c6a506cbcaf0f7b433a097ee8e24caed",
+                      "bytes":  974846
                   },
                   {
                       "name":  "amit_whisper.html",
-                      "sha256":  "ab33c087b7caa0a048e41331dbcc59463618cce921925d7db6b7ff1dd79cf597",
-                      "bytes":  47146
+                      "sha256":  "8cd0115610cc313a6572c9a8c79e02b6f20e30a649563dcc3cc45ab813551d15",
+                      "bytes":  47552
                   },
                   {
                       "name":  "amit_dictate.html",
@@ -134,6 +134,11 @@
                       "name":  "never_list.json",
                       "sha256":  "71961b62acdaf5a0c7bf86eea3327c2944605b8f84b157e51805af7e68d411f6",
                       "bytes":  4101
+                  },
+                  {
+                      "name":  "amit_watchman_setup.ps1",
+                      "sha256":  "9f85cb27175b5b00c918a4fde75d1c7f2139e22034b54a1a3d26c88c36d2e0c9",
+                      "bytes":  2005
                   },
                   {
                       "name":  "amit_script_check.ps1",
