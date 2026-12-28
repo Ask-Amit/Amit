@@ -227,6 +227,9 @@ function partnerPage(){
   const fromOthers=S.reqs.filter(r=>r.person_id!==S.uid);
   const nameOf=id=>(live.find(p=>p.person_id===id)||{}).person_name||'Your friend';
   return `${setupNote()}
+  ${live.some(p=>p.partner_id===S.uid)?(document.documentElement.dataset.watchmanExt
+    ?'<div class="card">Get a pop-up on this computer when they need you. <button onclick="wmAlertMe()">Alert me on this computer</button> <span id="wm-alerts" class="dim"></span></div>'
+    :'<div class="card dim">To get a pop-up when they need you, add the Watchman browser extension on this computer.</div>'):''}
   <h3>Who walks with you</h3>
   ${livePartners().map(p=>`<div class="card">${esc(p.partner_name||'Partner')} <button onclick="wmEnd('${p.id}')">End now</button></div>`).join('')||'<p class="dim">No partner yet. You can still use Watchman with Amit only.</p>'}
   ${invites.map(p=>`<div class="card">Give this code to the person you trust: <b style="font-size:22px;letter-spacing:.1em">${esc(p.code)}</b><div class="dim">Good for 7 days, once.</div><button onclick="wmEnd('${p.id}')">Cancel</button></div>`).join('')}
@@ -244,6 +247,13 @@ function partnerPage(){
      <input id="wm-re-${r.id}" maxlength="1000" placeholder="Answer them"><button onclick="wmReply('${r.id}')">Send</button>${r.seen_at?'':`<button onclick="wmReply('${r.id}',true)">Mark seen</button>`}</div>`).join('')}
   <p class="dim" style="margin-top:12px">This page checks for new messages every 30 seconds while it is open.</p>`;
 }
+window.wmAlertMe=async function(){
+  const {data,error}=await db.rpc('wat_device_add');
+  if(error){$('wm-alerts').textContent='Not set up: '+error.message;return;}
+  window.postMessage({watchmanAlertKey:data},location.origin);
+};
+window.addEventListener('message',e=>{if(e.source===window&&e.data&&e.data.watchmanAlertsOn&&$('wm-alerts'))$('wm-alerts').textContent='On. A notice will pop up when they need you.';});
+window.addEventListener('load',()=>{if(location.hash==='#partner'){history.replaceState(null,'',location.pathname);setTimeout(()=>openPage(3),600);}});
 window.wmInvite=async function(){const {error}=await db.from('wat_pairs').insert({person_name:myName()});if(error)alert(error.message);await load();render();};
 window.wmAccept=async function(){const code=$('wm-code').value.trim();if(!code)return;const {data,error}=await db.rpc('wat_accept',{p_code:code,p_name:myName()});alert(error?error.message:'You now walk with '+data+'.');await load();render();};
 window.wmEnd=async function(id){if(!confirm('End this now? They will no longer see anything.'))return;const {error}=await db.rpc('wat_end',{p_pair:id});if(error)alert(error.message);await load();render();};

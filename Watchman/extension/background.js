@@ -61,3 +61,36 @@ chrome.webNavigation.onBeforeNavigate.addListener(async d => {
 
 // first install: open setup
 chrome.runtime.onInstalled.addListener(i => { if (i.reason === 'install') chrome.runtime.openOptionsPage(); });
+
+// --- Alerts for a partner: ask once a minute who needs me, and show a Windows notice ---
+const DB = 'https://hleqtjqojksurvkyqixt.supabase.co/rest/v1/rpc/wat_alerts';
+const PUBLIC_KEY = 'sb_publishable_0pptfPselXI0V9JmnhXgbA_dAGurCiF';
+const TITLE = { need: 'Your accountability partner needs help right now', struggling: 'Your accountability partner is struggling', fell: 'Your accountability partner fell and is telling you' };
+async function checkAlerts() {
+  const { alertToken, shown = [] } = await chrome.storage.local.get(['alertToken', 'shown']);
+  if (!alertToken) return;
+  let rows;
+  try {
+    const r = await fetch(DB, { method: 'POST', headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: alertToken }), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    rows = await r.json();
+  } catch (e) { return; }
+  const fresh = rows.filter(a => !shown.includes(a.id));
+  if (!fresh.length) return;
+  // one notice per person, the most urgent first; never anything about a site
+  const best = {};
+  for (const a of fresh) if (!best[a.who] || a.kind === 'need') best[a.who] = a;
+  for (const a of Object.values(best)) {
+    chrome.notifications.create('wat-' + a.id, { type: 'basic', iconUrl: 'icon.png', title: TITLE[a.kind] || TITLE.struggling,
+      message: 'From ' + a.who + '. Click to open Watchman and answer.', priority: 2, requireInteraction: a.kind === 'need' });
+  }
+  await chrome.storage.local.set({ shown: [...shown, ...fresh.map(a => a.id)].slice(-200) });
+}
+chrome.alarms.create('alerts', { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener(a => { if (a.name === 'alerts') checkAlerts(); });
+chrome.runtime.onStartup.addListener(checkAlerts);
+chrome.storage.onChanged.addListener(c => { if (c.alertToken) checkAlerts(); });
+chrome.notifications.onClicked.addListener(id => {
+  chrome.tabs.create({ url: 'https://askamit.org/Watchman/Watchman.html#partner' });
+  chrome.notifications.clear(id);
+});
