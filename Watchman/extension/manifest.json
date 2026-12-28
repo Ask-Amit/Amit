@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Amit Watchman",
+  "version": "1.04",
+  "description": "Stops adult sites and the sites you list, and asks you first. Nothing is told to anyone unless you press send.",
+  "permissions": ["webNavigation", "storage"],
+  "host_permissions": ["https://family.cloudflare-dns.com/*", "https://security.cloudflare-dns.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://askamit.org/Watchman/*"], "js": ["mark.js"], "run_at": "document_start" }],
+  "options_page": "options.html",
+  "action": { "default_title": "Watchman is on" }
+}

@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Watchman setup</title><link rel="stylesheet" href="page.css"></head>
+<body><div class="box">
+<h1>Set up Watchman</h1>
+<p><b>1. Record what you want to hear</b> when you are stopped.<br>
+<a class="btn" href="https://askamit.org/Watchman/Watchman.html#setup" target="_blank">Record my words</a></p>
+
+<p><b>2. The two-code lock.</b> <span id="lockstate"></span></p>
+<div id="make">
+<p class="dim">Each of you types your own code. Do not show it to the other. Both codes are then needed to switch Watchman off.</p>
+<input id="c1" type="password" placeholder="Your code (4 or more)" autocomplete="off"><br><br>
+<input id="c2" type="password" placeholder="Partner's code (4 or more)" autocomplete="off"><br>
+<button id="lock">Lock with both codes</button>
+</div>
+<div id="use" hidden>
+<input id="u1" type="password" placeholder="Your code" autocomplete="off"><br><br>
+<input id="u2" type="password" placeholder="Partner's code" autocomplete="off">
+<p class="dim">Both codes are needed to switch off, to stop automatic notice, or to remove or let through a site.</p>
+</div>
+<p id="msg"></p>
+<p class="dim">Anything that loosens the watch waits <b>2 hours</b>, and your partner is told.</p>
+<ul id="waiting"></ul>
+
+<p><b>3. Watching:</b> <span id="state"></span> <button id="toggle"></button></p>
+<p><b>4. Tell my partner automatically</b> when a page is stopped: <span id="tellstate"></span> <button id="tell"></button></p>
+
+<p><b>5. My own list</b></p>
+<input id="site" placeholder="example.com"><br>
+<select id="kind"><option value="adult">Adult</option><option value="selfharm">Self-harm</option><option value="other">Something else</option></select>
+<button id="add">Add</button>
+<ul id="list"></ul>
+<p id="wrong" hidden>Last stopped: <span id="wrongsite"></span> <button id="allow">It was a mistake, let it through</button></p>
+<p class="dim">Each new site name you visit is checked with Cloudflare's family filter. No history is kept.</p>
+</div><script src="options.js"></script></body></html>

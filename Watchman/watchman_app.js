@@ -124,8 +124,8 @@ function hardMoment(kind,status){
 let sending=false,feeling='';
 const FEELINGS=['Tired','Lonely','Stressed','Angry','Bored','Tempted'];
 window.wmFeel=function(f){feeling=feeling===f?'':f;document.querySelectorAll('.wm .chips button').forEach(b=>b.classList.toggle('on',b.textContent===feeling));};
-window.wmPress=async function(kind){
-  const note=$('wm-note'),text=((feeling?'Feeling '+feeling.toLowerCase()+'. ':'')+((note&&note.value.trim())||KINDS[kind].send)).slice(0,1000);
+window.wmPress=async function(kind,said){
+  const note=$('wm-note'),text=((feeling?'Feeling '+feeling.toLowerCase()+'. ':'')+(said||(note&&note.value.trim())||KINDS[kind].send)).slice(0,1000);
   const shared=livePartners().length>0;
   const sentTo=livePartners().map(p=>p.partner_name||'your partner').join(' and ');
   if(kind!=='okay')hardMoment(kind,shared?'Telling '+sentTo+' now…':(S.uid?'You have no partner yet, so nobody else is told.':'You are not signed in, so nobody is told.'));
@@ -150,7 +150,7 @@ function weekStrip(mine){
   let h='';
   for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5),on=days.has(d.toDateString());
     h+=`<div class="day${on?' in':''}">${d.toLocaleDateString('en-US',{weekday:'short'})}<br>${on?'✓':'·'}</div>`;}
-  return `<h3>This week</h3><div class="week">${h}</div><p class="dim">The days you checked in. No streak to break.</p>`;
+  return `<h3>This week</h3><div class="week">${h}</div><p class="dim">The days you checked in. No streak to break.</p><p class="dim">${document.documentElement.dataset.watchmanExt==="on"?"Browser watch is on in this browser.":"Browser watch is not on in this browser."}</p>`;
 }
 function todayPage(){
   const mine=S.reqs.filter(r=>r.person_id===S.uid);
@@ -158,7 +158,7 @@ function todayPage(){
   const due=S.plan.review_date&&new Date(S.plan.review_date+'T00:00')<=new Date();
   return `${setupNote()}
   <div class="hero"><h2>You are more than the moment you are in.</h2>
-  <p style="margin:0">Tell the truth first. Your partner hears only what you send from here.</p></div>
+  <p style="margin:0">Tell the truth first. Your partner hears what you send from here, and an automatic notice only if you turned that on.</p></div>
   <div class="chips"><span class="dim">What is it? (optional, goes with your message) </span>${FEELINGS.map(f=>`<button class="${f===feeling?'on':''}" onclick="wmFeel('${f}')">${f}</button>`).join('')}</div>
   <div class="big">${['need','struggling','okay'].map(k=>`<button class="b-${k}" onclick="wmPress('${k}')">${esc(KINDS[k].label)}</button>`).join('')}</div>
   <input id="wm-note" maxlength="1000" placeholder="Your own words, if you want (otherwise a short standard message is sent)">
@@ -191,6 +191,8 @@ function planPage(){
       ?`<textarea id="wm-${k}">${esc(S.plan[k]||'')}</textarea>`
       :`<input id="wm-${k}" type="${t}" value="${esc(S.plan[k]||'')}">`)).join('')}
   <button onclick="wmSavePlan()">Save my plan</button> <span id="wm-saved" class="dim"></span>
+  <h3>What do you want to hear when you are stopped?</h3><p class="dim">Say it to yourself, in your own voice. It stays on this computer.</p>
+  ${Object.keys(KIND_NAMES).map(k=>`<div class="card"><b>For ${KIND_NAMES[k]}</b><div id="wm-rp-${k}"></div><button id="wm-rk-${k}" onclick="wmRecordKind('${k}')">Record</button></div>`).join('')}
   <h3>Your own voice</h3><p class="dim">Record yourself while you are strong. It stays on this computer and is played back to you in a hard moment.</p>
   <div id="wm-rec-play"></div><button id="wm-rec" onclick="wmRecord()">Record</button><button onclick="wmDeleteRec()">Delete recording</button>`;
 }
@@ -237,7 +239,7 @@ window.wmReply=async function(id,seenOnly){
 
 const aboutPage=()=>`<p>A watchman warns because he cares what happens to people (Ezekiel 33).</p>
 <p><b>What this first version does:</b> you write your own plan while strong, you tell the truth with one press, and a partner you chose hears only what you sent.</p>
-<p><b>What it does not do:</b> it does not watch websites, block anything, record what you do, ring your partner's phone, or act as an emergency service.</p>
+<p><b>What it does not do:</b> the page itself does not watch or record anything. An optional browser watch stops adult sites and sites you list, and asks you first. It does not ring your partner's phone, or act as an emergency service.</p>
 <p><b>Privacy:</b> what you send and your plan are stored under your sign-in and are not yet encrypted. Your recording stays on this computer. Talking with Amit is processed by Claude.</p>
 <p>"Confess your faults one to another, and pray one for another." (James 5:16)</p>${crisisHtml()}`;
 
@@ -252,9 +254,123 @@ function render(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.wm')&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;
   WM_PAGES.forEach(p=>{const el=$('wm-page-'+p.id);if(el)el.innerHTML=p.html();});
-  if($('wm-rec-play'))showRec('wm-rec-play');
+  if($('wm-rec-play')){showRec('wm-rec-play');Object.keys(KIND_NAMES).forEach(showKindRec);}
 }
 window.wmRender=async function(){render();await load();render();};
+// arriving from the browser watch: show the choice. Nothing is sent without a press here.
+window.addEventListener("load",()=>{
+  const want=(location.hash.match(/^#do=(noticed|need)$/)||[])[1];if(!want)return;
+  history.replaceState(null,"",location.pathname);
+  setTimeout(()=>popupOpen(`<div class="wm" style="padding:0"><h3>${want==="need"?"I am here.":"Thank you for stopping."}</h3>
+    <p>${want==="need"?"Press to tell your partner and see your own plan.":"Press to tell your partner that Watchman stopped an adult or listed site. The site name is not sent."}</p>
+    <button onclick="wmFromWatch('${want}')">${want==="need"?"I need someone now":"Tell my partner"}</button>
+    <button onclick="popupClose()">Not now</button>${crisisHtml()}</div>`),1500);
+});
+const STOP={
+  adult:{head:'I know you may be tempted right now.',verse:'"God is faithful... with the temptation he will also make the way of escape." (1 Corinthians 10:13)',
+    pray:['Father, You see me right now, and You have not turned away. Show me the way out You promised, and give me the strength to take it.','Make my eyes and my heart clean, and help me love what is good. In Yeshua\'s name, amen.'],
+    next:['Stand up and leave the device where it is.','Go where other people are, or step outside.','Call or text the person who walks with you.']},
+  selfharm:{head:'I am glad you are still here.',verse:'"The Lord is near to the brokenhearted." (Psalm 34:18)',
+    pray:['Father, this hurts, and You are near. Hold me through this hour.','Send someone to me, and give me courage to let them help. In Yeshua\'s name, amen.'],
+    next:['Call or text 988 now. You do not have to be sure it is bad enough.','Put anything you could hurt yourself with out of reach.','Go and be near someone, and tell them plainly that you are not okay.']},
+  other:{head:'You asked me to stop you here.',verse:'"God is faithful... with the temptation he will also make the way of escape." (1 Corinthians 10:13)',
+    pray:['Father, I asked for help because I know this is not good for me. Help me keep my word today. In Yeshua\'s name, amen.'],
+    next:['Close this and do the next right thing.','Tell someone what was pulling at you.']}
+};
+const KIND_NAMES={adult:'adult sites',selfharm:'self-harm sites',other:'other sites on my list'};
+// recordings made for one kind of page, kept in this browser
+const getRecFor=k=>recOp('readonly',o=>o.get(recKey()+':'+k)).catch(()=>null).then(b=>b||getRec());
+let kindRec=null;
+window.wmRecordKind=async function(k){
+  const btn=$('wm-rk-'+k);
+  if(kindRec){kindRec.stop();return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+    kindRec=new MediaRecorder(stream);recorder=kindRec;
+    kindRec.ondataavailable=e=>parts.push(e.data);
+    kindRec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());await recOp('readwrite',o=>o.put(new Blob(parts,{type:kindRec.mimeType}),recKey()+':'+k));
+      kindRec=null;recorder=null;btn.textContent='Record again';showKindRec(k);};
+    kindRec.start();btn.textContent='Stop recording';
+  }catch(e){alert('The microphone could not be used: '+e.message);}
+};
+async function showKindRec(k){
+  const el=$('wm-rp-'+k),b=await recOp('readonly',o=>o.get(recKey()+':'+k)).catch(()=>null);
+  if(el)el.innerHTML=b?`<audio controls src="${URL.createObjectURL(b)}"></audio>`:'<span class="dim">Nothing recorded yet.</span>';
+}
+
+// Stopped by the browser watch: their own words first.
+function stoppedScreen(kind,told){
+  const p=S.plan||{},k=STOP[kind]||STOP.other;
+  popupOpen(`<div class="wm" style="padding:0">
+    <h3>${esc(k.head)}</h3>
+    ${kind==='selfharm'?crisisHtml():''}
+    <p>You asked to be held accountable, so here I am. ${esc(told)} This is your chance to think again.</p>
+    <p>${esc(k.verse)}</p>
+    <ul style="margin:0 0 10px 20px;line-height:1.8">${k.next.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    ${p.my_words?`<h3>You said this when you were strong</h3><p class="quote">${esc(p.my_words)}</p>`:''}
+    <div id="wm-stop-rec"></div>
+    ${p.weak_hour?`<h3>Your plan for this moment</h3><p class="quote">${esc(p.weak_hour)}</p>`:''}
+    ${p.verse?`<h3>Your words to hold on to</h3><p class="quote">${esc(p.verse)}</p>`:''}
+    <div id="wm-pray" hidden class="card">${k.pray.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+    <button onclick="document.getElementById('wm-pray').hidden=false">Pray with me</button>
+    <button onclick="popupClose()">I am walking away</button>
+    <button onclick="wmFromWatch('noticed')">Tell my partner</button>
+    <button onclick="wmFromWatch('need')">I need someone now</button>
+    <button onclick="railAskAmit()">Talk with Amit</button>
+    ${crisisHtml()}
+  </div>`);
+  getRecFor(kind).then(b=>{
+    const el=$('wm-stop-rec');if(!el||!b)return;
+    el.innerHTML=`<audio controls autoplay src="${URL.createObjectURL(b)}"></audio>`;
+    const au=el.querySelector('audio');
+    // browsers may hold sound back until a press; then offer one big button
+    au.play().catch(()=>{const btn=document.createElement('button');btn.textContent='▶ Hear your own words';btn.style.fontSize='20px';
+      btn.onclick=()=>{au.play();btn.remove();};el.prepend(btn);});
+    // stop the voice when the box is closed
+    const watch=setInterval(()=>{if(!au.isConnected||!au.offsetParent){au.pause();clearInterval(watch);}},500);
+  });
+}
+// sends the agreed notice; never more than once in ten minutes
+async function autoTell(kind){
+  if(!S.uid||!db)return 'You are not signed in, so your partner could NOT be told.';
+  if(!livePartners().length)return 'You have no partner yet, so nobody was told.';
+  const key='wat_told_'+S.uid+kind;
+  if(Date.now()-Number(localStorage.getItem(key)||0)<6e5)return 'Your partner was told a few minutes ago.';
+  const what=kind==='selfharm'?'a self-harm page. Please reach out to me now':kind==='adult'?'an adult page. Please ask me how I am':'a page on my list. Please ask me how I am';
+  const {error}=await db.from('wat_requests').insert({kind:kind==='selfharm'?'need':'struggling',message:'Automatic notice: Watchman stopped '+what+'.',shared:true});
+  if(error)return 'The notice to your partner did NOT go: '+error.message;
+  localStorage.setItem(key,String(Date.now()));
+  return 'As you agreed, your partner has been told.';
+}
+// someone asked to loosen the watch: the partner is told
+async function onLoosen(){
+  const m=location.hash.match(/^#loosen=(off|quiet|remove|allow)$/);if(!m)return;
+  history.replaceState(null,"",location.pathname);
+  if(!document.documentElement.dataset.watchmanExt)return;
+  const what={off:'switch Watchman off',quiet:'stop the automatic notices',remove:'take a site off my list',allow:'let a stopped site through'}[m[1]];
+  let n=0;const t=setInterval(async()=>{if(!(currentUser||++n>12))return;clearInterval(t);await load();
+    if(!S.uid||!livePartners().length)return;
+    const {error}=await db.from('wat_requests').insert({kind:'struggling',message:'Automatic notice: I asked to '+what+'. It takes effect in 2 hours. Please check on me.',shared:true});
+    popupOpen(`<div class="wm" style="padding:0"><h3>${error?'Your partner could NOT be told.':'Your partner has been told.'}</h3><p>You have two hours to think again. You can cancel on the Watchman setup page. You are more than this moment.</p></div>`);},250);
+}
+window.addEventListener("load",onLoosen);
+window.addEventListener("hashchange",onLoosen);
+function onStopped(){
+  const m=location.hash.match(/^#stopped=(adult|selfharm|other)(&tell=1)?$/);
+  if(!m){if(location.hash==='#setup'){history.replaceState(null,"",location.pathname);openPage(2);}return;}
+  history.replaceState(null,"",location.pathname);
+  // give sign-in a moment so the person's own plan is on the screen
+  let n=0;const t=setInterval(async()=>{if(!(currentUser||++n>12))return;clearInterval(t);await load();
+    // automatic notice only when the watch is really running in this browser
+    const told=m[2]&&document.documentElement.dataset.watchmanExt?await autoTell(m[1]):'Nobody has been told.';
+    stoppedScreen(m[1],told);},250);
+}
+window.addEventListener("load",onStopped);
+window.addEventListener("hashchange",onStopped);
+window.wmFromWatch=function(want){
+  popupClose();
+  wmPress(want==="need"?"need":"struggling",want==="need"?undefined:"Watchman stopped a site I am trying to stay away from, and I am telling you. Please ask me how I am.");
+};
 setInterval(async()=>{
   const p=$('detail-3');
   if(S.uid&&!document.hidden&&p&&p.classList.contains('active')&&!recorder){await load();render();}

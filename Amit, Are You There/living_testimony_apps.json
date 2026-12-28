@@ -131,6 +131,17 @@
               "Hub/amit-hub.html"
             ]
           ]
+        },
+        {
+          "name": "Watchman",
+          "path": "Watchman/Watchman.html",
+          "desc": "An accountability partner inside Amit, in an early first version. While strong, a person writes and records what they want to hear. Three buttons (I'm okay, I'm struggling, I need someone now) send a short message to a partner they chose by invite code, and a hard moment screen shows their own words, a plan, a Scripture and the crisis numbers. An optional browser watch for Edge or Chrome stops adult sites (using Cloudflare's family filter) and sites the person lists, then opens their Watchman page with prayer and next steps. It can tell the partner automatically if the person turns that on. Loosening it needs two codes, one each, and a two hour wait. Limits: the browser watch is loaded by hand (not yet in a browser store and no installer), the browser's own switch can still turn it off, a partner's phone does not ring, self-harm sites are caught only if the person lists them, and it is not an emergency service. Needs sign-in.",
+          "links": [
+            [
+              "Open",
+              "Watchman/Watchman.html"
+            ]
+          ]
         }
       ]
     },
