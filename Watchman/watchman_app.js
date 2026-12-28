@@ -175,7 +175,7 @@ function todayPage(){
 window.wmRemove=async function(id){if(!confirm('Delete this from the record, for you and your partner?'))return;const {error}=await db.from('wat_requests').delete().eq('id',id);if(error)alert(error.message);await load();render();};
 
 const FIELDS=[
-  ['my_words','Say it to yourself while you are strong: why you are doing this','textarea'],
+  ['my_words','Write to yourself while you are strong: why you are doing this','textarea'],
   ['weak_hour','Your weak hour, and what you will do then ("If it is 11 at night and I am alone, I will…")','textarea'],
   ['verse','A Scripture or prayer you want in front of you (only if you want it)','textarea'],
   ['repair','If you fall: the steps back, in your own words','textarea'],
@@ -187,14 +187,16 @@ const FIELDS=[
 function planPage(){
   if(!S.uid)return needSignIn();
   return `${setupNote()}<p>Only you can read this page through the app. It is not yet encrypted, so whoever runs the database could read it.</p>
+  <h3>What do you want to hear when you are stopped?</h3><p class="dim">Say it to yourself, in your own voice. It stays on this computer.</p>
+  ${Object.keys(KIND_NAMES).map(k=>`<div class="card"><b>For ${KIND_NAMES[k]}</b><div id="wm-rp-${k}"></div><button id="wm-rk-${k}" onclick="wmRecordKind('${k}')">Record</button></div>`).join('')}
+  <h3>Your own voice</h3><p class="dim">Record yourself while you are strong. It stays on this computer and is played back to you in a hard moment.</p>
+  <div id="wm-rec-play"></div><button id="wm-rec" onclick="wmRecord()">Record</button><button onclick="wmDeleteRec()">Delete recording</button>
+  <h3>In writing</h3>
   ${FIELDS.map(([k,l,t])=>`<label for="wm-${k}">${esc(l)}</label>`+(t==='textarea'
       ?`<textarea id="wm-${k}">${esc(S.plan[k]||'')}</textarea>`
       :`<input id="wm-${k}" type="${t}" value="${esc(S.plan[k]||'')}">`)).join('')}
   <button onclick="wmSavePlan()">Save my plan</button> <span id="wm-saved" class="dim"></span>
-  <h3>What do you want to hear when you are stopped?</h3><p class="dim">Say it to yourself, in your own voice. It stays on this computer.</p>
-  ${Object.keys(KIND_NAMES).map(k=>`<div class="card"><b>For ${KIND_NAMES[k]}</b><div id="wm-rp-${k}"></div><button id="wm-rk-${k}" onclick="wmRecordKind('${k}')">Record</button></div>`).join('')}
-  <h3>Your own voice</h3><p class="dim">Record yourself while you are strong. It stays on this computer and is played back to you in a hard moment.</p>
-  <div id="wm-rec-play"></div><button id="wm-rec" onclick="wmRecord()">Record</button><button onclick="wmDeleteRec()">Delete recording</button>`;
+`;
 }
 window.wmSavePlan=async function(){
   const row={user_id:S.uid,updated_at:new Date().toISOString()};
