@@ -195,9 +195,23 @@ function planPage(){
   ${FIELDS.map(([k,l,t])=>`<label for="wm-${k}">${esc(l)}</label>`+(t==='textarea'
       ?`<textarea id="wm-${k}">${esc(S.plan[k]||'')}</textarea>`
       :`<input id="wm-${k}" type="${t}" value="${esc(S.plan[k]||'')}">`)).join('')}
-  <button onclick="wmSavePlan()">Save my plan</button> <span id="wm-saved" class="dim"></span>
+  <p class="dim">Saved by itself as you type.</p><button onclick="wmSavePlan()">Save my plan</button> <span id="wm-saved" class="dim"></span>
 `;
 }
+const saveTimers={};
+async function saveField(k){
+  const el=$('wm-'+k);if(!el||!S.uid||!db)return;
+  const value=el.value.trim()||null;if((S.plan[k]||null)===value)return;
+  const {error}=await db.from('wat_plans').upsert({user_id:S.uid,[k]:value,updated_at:new Date().toISOString()});
+  const note=$('wm-saved');
+  if(error){if(note)note.textContent='Not saved: '+error.message;return;}
+  S.plan[k]=value;localStorage.setItem(cacheKey(),JSON.stringify(S.plan));if(note)note.textContent='Saved.';
+}
+['input','focusout'].forEach(type=>document.addEventListener(type,e=>{
+  const k=e.target&&e.target.id&&e.target.id.slice(3);
+  if(!k||!FIELDS.some(f=>f[0]===k))return;
+  clearTimeout(saveTimers[k]);saveTimers[k]=setTimeout(()=>saveField(k),type==='input'?1500:0);
+}));
 window.wmSavePlan=async function(){
   const row={user_id:S.uid,updated_at:new Date().toISOString()};
   FIELDS.forEach(([k])=>row[k]=$('wm-'+k).value.trim()||null);
@@ -321,6 +335,16 @@ function packet(kind){
     'partnerTold='+(toldPartner?'yes':'no'),p.contact_name?'trusted='+String(p.contact_name).slice(0,40):''].filter(Boolean).join(' | ');
   return (head+(p.my_words?' | theirWords: '+p.my_words:'')+(p.weak_hour?' | theirPlan: '+p.weak_hour:'')).replace(/\s+/g,' ').slice(0,500);
 }
+function shownLine(kind){
+  const p=S.plan||{},n=JSON.parse(localStorage.getItem(stopsKey())||'[]').length;
+  const what={adult:'an adult page',selfharm:'a self-harm page',other:'a page on my list'}[kind]||'a page';
+  return ['From Watchman (automatic): stopped '+what+' at '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),
+    n?(n===1?'first time this week':n+' times this week'):'',
+    toldPartner?'my partner was told':'my partner was not told',
+    p.contact_name?'my trusted person: '+p.contact_name:'',
+    p.my_words?'my words to myself: '+p.my_words:'',
+    p.weak_hour?'my plan: '+p.weak_hour:''].filter(Boolean).join('\n').slice(0,1500);
+}
 // a check-back the person asks for; it works while this page stays open
 function offerCheck(){
   if($('wm-check'))return;
@@ -347,6 +371,7 @@ window.wmAmit=async function(kind){
     if(!await AmitChat.openHelp())throw new Error('the private chat did not open');
     if(Date.now()-amitAt>6e5){
       const say=HELP_NOTE[kind]||HELP_NOTE.other,id=AmitChat.helpId;
+      await AmitChat.source.send(id,shownLine(kind));
       await AmitChat.source.send(id,say);
       await AmitChat.source.ask(id,{app:'watchman',place:{page:'watchman',label:'Watchman'},note:packet(kind)});
       offerCheck();

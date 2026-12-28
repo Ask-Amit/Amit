@@ -1,5 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    amit_chat.js — the ONE AmitChat engine, shared by every Amit page.
+   v0.35 — 2026-12-28. EVERY Ask Amit button now opens the chat for TODAY'S DATE (the person's own clock), not the one running chat.
    v0.30 — 2026-11-05. MOBILE CHAT: AmitChat.openMobile({label}) opens a NEW numbered "Mobile #N" Ask Amit chat (a photo sent from the phone through Show Amit; needs migration _037) in the same small box; AmitChat.showHelpChat() shows the chat just opened again; sendShot meta.primer replaces the press note (Amit is primed with the photo and the person's own note). Nothing existing changed.
    v0.29 — 2026-10-31. SHOW AMIT SHOT: AmitChat.sendShot(file, {title, text, name}) posts a picture into the chat the Amit Live window just opened and asks Amit to look at it; a 10-minute link made under the person's own sign-in travels with the press (never stored in the chat). Amit's answering helper downloads that one file, reads it, and deletes it.
    v0.28 — 2026-10-31. ONE ASK AMIT CHAT PER DAY (Amit Live window): AmitChat.openHelp({ day: 'YYYY-MM-DD' }) opens that day's own chat (made on the first open of the day, the same chat all day, a new one the next day); the Hub's openHelp() with no argument is unchanged. Needs migration _033 (falls back to the single running chat until it is run).
@@ -2487,10 +2488,10 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
     /* the page's Ask Amit button: opens the chat box on the person's own private chat with Amit, ready to type in. Returns a promise (true when it opened). */
     ownerName: 'Amit',        /* who Send-to-owner is addressed to: visitors write to AMIT (the owner's name never shows to them), exactly like the original Ask Amit */
     placeProvider: null,      /* set by the page: returns where the person is right now, e.g. { page: 'calendar' }; recorded with each press */
-    openHelp: function (opts) {      /* opts.day = 'YYYY-MM-DD' opens that day's own chat (Amit Live); no opts = the one running chat (the Hub) */
+    openHelp: function (opts) {      /* opts.day = 'YYYY-MM-DD' opens that day's own chat; with no day given it is today's */
       if (!AmitChat.live || !AmitChat.source.helpOpen) return Promise.resolve(false);
       var from = null; try { from = AmitChat.placeProvider ? AmitChat.placeProvider() : null; } catch (e) {}
-      var day = opts && opts.day, pageLabel = from && (from.label || from.page);
+      var now = new Date(), day = (opts && opts.day) || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')), pageLabel = from && (from.label || from.page);
       return (day && AmitChat.source.helpOpenDay ? AmitChat.source.helpOpenDay(AmitChat.appName || 'hub', pageLabel, day) : AmitChat.source.helpOpen(AmitChat.appName || 'hub', pageLabel)).then(function (r) {
         AmitChat.helpId = r.id;      /* the chat just opened (the Amit Live window posts a Show Amit shot into it) */
         var p = buildPopup(); placePopup(); p.classList.add('open'); p.classList.remove('min'); markAnchor(true);
