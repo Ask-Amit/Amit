@@ -12,7 +12,7 @@
 <script src="../amit_voice_prefs.js?v=1.00"></script>
 <script src="../amit_owner_contact.js?v=1.01"></script>
 <script src="../amit_pin_encryption.js?v=1.00"></script>
-<script src="../amit_memory.js?v=1.01"></script>
+<script src="../amit_memory.js?v=1.02"></script>
 <script src="../amit_speaking_indicator.js?v=4.00"></script>
 <script src="../amit_appearance.js?v=1.06"></script>
 <script src="../amit_chat.js?v=0.34"></script>
@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.54</div>
+      <div class="page-version" id="hubVersionBadge">v9.55</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -2381,6 +2381,12 @@ header{
               <button class="btn btn-ghost" id="amvGreetingToggleBtn" onclick="amvToggleGreetingFromAboutMe()" style="white-space:nowrap;font-size:11px;padding:9px 14px">—</button>
               <button class="btn btn-ghost" onclick="amvPreviewGreeting()" style="white-space:nowrap;font-size:11px;padding:9px 14px">🔊 HEAR IT NOW</button>
             </div>
+          </div>
+          <div style="background:rgba(var(--amit-overlay-rgb,255,255,255),.03);border:1px solid rgba(var(--amit-text-rgb,240,232,208),.12);border-radius:8px;padding:12px 14px;margin-bottom:14px">
+            <div style="font-family:var(--amit-font-heading,'Cinzel',serif);font-size:11px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase">What Amit Remembers</div>
+            <div style="color:rgba(var(--amit-text-rgb,240,232,208),.6);font-size:12px;line-height:1.6;margin:4px 0 8px">So that he can welcome you back, Amit remembers what you saved and worked on, where you left off, and visits to places about the Lord (Devotions, Who Is God, prayer, the sacred calendar). Clearing this does not delete your pursuits, books or chats, or the notes about how you like to be spoken to.</div>
+            <button class="btn btn-ghost" onclick="amvForgetMemory()" style="font-size:11px;padding:9px 14px">CLEAR WHAT AMIT REMEMBERS</button>
+            <div id="amvForgetNote" style="font-size:12px;margin-top:6px;color:rgba(var(--amit-text-rgb,240,232,208),.7)"></div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(var(--amit-overlay-rgb,255,255,255),.03);border:1px solid rgba(var(--amit-text-rgb,240,232,208),.12);border-radius:8px;padding:12px 14px;margin-bottom:24px">
             <div>
@@ -5861,6 +5867,9 @@ function _amvMemoryLines(m){
   if(m.last_prayer&&m.last_prayer.text) out.push(`The last prayer on record, ${_amvWhen(m.last_prayer.when)}: ${clip(m.last_prayer.text)}.`);
   const open=[...new Set((m.open_items||[]).map(t=>clip(String(t).replace(/^Added: /,''))).filter(Boolean))].slice(0,3);
   if(open.length) out.push(`Still open: ${open.join('; ')}.`);
+  // an open door, offered once on the way back in, never pressed
+  const visit=(m.recent||[]).find(r=>/^Visited: /.test(r.text));
+  if(visit) out.push(`You spent a little time with ${clip(visit.text.slice(9))}. If anything there raised a question, I'm glad to talk about it, including what I believe.`);
   return out.join(' ');
 }
 // Choices for the welcome box. Each one only opens a place; no Claude account is needed.
@@ -5892,6 +5901,18 @@ function _amvShowWelcomeBox(memory,text){
 function _amvWhenQuiet(){
   return new Promise(done=>{ let n=0,quiet=0; // several quiet checks in a row: the voice pauses between sentences
     const t=setInterval(()=>{ quiet=window.speechSynthesis.speaking?0:quiet+1; if(quiet>=8||++n>300){ clearInterval(t); done(); } },300); });
+}
+// Clears the memory of where this person has been (their own rows only; the database allows nothing else).
+async function amvForgetMemory(){
+  const note=document.getElementById('amvForgetNote');
+  if(!db||!currentUser){ note.textContent='Sign in first.'; return; }
+  if(!confirm('Clear everything Amit remembers about where you have been and what you worked on?\n\nThis cannot be undone.')) return;
+  note.textContent='Clearing...';
+  const a=await db.from('amit_threads').delete().eq('user_id',currentUser.id);
+  const b=await db.from('user_profiles').update({left_off_work:null,left_off_spiritual:null,last_place:null,last_session_app:null,last_session_at:null,last_session_date:null,last_visit_at:null,sessions_total:0}).eq('user_id',currentUser.id);
+  if(a.error||b.error){ note.textContent='It could not all be cleared: '+((a.error||b.error).message); return; }
+  _amvFirstArrival=null;
+  note.textContent='Cleared.';
 }
 let _amvToldThisLoad=false;
 // Silences Amit for this visit only; nothing is turned off. The voice goes sentence by sentence, so a press that lands
@@ -8712,6 +8733,8 @@ function openPanel(id){
   const tile=document.getElementById('tile-'+id);
   if(tile) tile.classList.add('active');
   curPanel=id;
+  // prayer and the sacred calendar are places a person comes to about the Lord (signed-in people only)
+  if(typeof amitVisit==='function'&&currentUser&&(id==='prayer'||id==='calendar')) amitVisit(db,'Hub',id==='prayer'?"Amit's Prayer":'the sacred calendar');
   if(id==='todo'){
     render();
     if(!anyFilterActive()){
@@ -14398,6 +14421,7 @@ function hideLabelTip(){
           style="width:100%;background:rgba(var(--amit-accent-rgb,201,168,76),.12);border:1px solid rgba(var(--amit-accent-rgb,201,168,76),.45);color:rgba(var(--amit-accent-rgb,201,168,76),.9);padding:15px;border-radius:8px;cursor:pointer;font-family:var(--amit-font-heading,'Cinzel',serif);font-size:15px;letter-spacing:.08em">
           CREATE ACCOUNT →
         </button>
+        <div style="font-size:12px;line-height:1.55;opacity:.65;margin-top:10px">Amit remembers what you work on here, and visits to places about the Lord, so he can welcome you back. You can clear it any time in About Me.</div>
       </form>
       <div onclick="showSyncStep('signin')" style="margin-top:18px;font-size:12px;color:rgba(var(--amit-text-rgb,240,232,208),.3);cursor:pointer;letter-spacing:.1em">BACK TO SIGN IN</div>
     </div>
