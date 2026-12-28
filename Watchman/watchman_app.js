@@ -29,6 +29,18 @@ const css=`
 .wm .card{background:var(--card-head);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:14px}
 .wm .note{border-color:#d8a23a}
 .wm .quote{font-size:18px;white-space:pre-wrap}
+.wm a{color:var(--gold2)}
+.wm .hero{background:var(--card-head);border:1px solid var(--border);border-radius:16px;padding:24px 26px;margin-bottom:16px}
+.wm .hero h2{font-family:var(--amit-font-heading,'Cinzel',serif);color:var(--gold2);font-size:26px;margin-bottom:6px}
+.wm .big button.b-need{flex-basis:100%;min-height:130px;font-size:28px}
+.wm .big button.b-struggling,.wm .big button.b-okay{min-height:70px;font-size:18px}
+.wm .chips button{border-radius:30px;padding:7px 14px;margin:0 6px 6px 0}
+.wm .chips button.on{background:var(--gold);color:#17212a}
+.wm .breath{width:130px;height:130px;margin:6px auto 10px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;text-align:center;color:var(--gold2);animation:wmbreathe 10s ease-in-out infinite}
+@keyframes wmbreathe{0%,100%{transform:scale(.82)}40%{transform:scale(1.08)}50%{transform:scale(1.08)}}
+.wm .week{display:flex;gap:8px;flex-wrap:wrap}
+.wm .day{flex:1;min-width:52px;text-align:center;border:1px solid var(--border);border-radius:10px;padding:8px 2px;color:var(--muted);font-size:12px}
+.wm .day.in{border-color:#3fae5f;color:#8ee6a6;background:rgba(63,174,95,.12)}
 `;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
 
@@ -95,6 +107,9 @@ function hardMoment(kind,status){
   const p=S.plan||{},tel=String(p.contact_phone||'').replace(/[^\d+]/g,'');
   popupOpen(`<div class="wm" style="padding:0">
     <p id="wm-status">${esc(status)}</p>
+    <p class="dim">In danger right now? <a href="tel:988">Call 988</a> · <a href="sms:988">Text 988</a> · <a href="tel:911">Call 911</a></p>
+    <div class="breath">breathe<br>with me</div>
+    <p style="text-align:center">Feet on the floor. In slowly, out slowly. Then change rooms or step outside.</p>
     ${p.my_words?`<h3>You said this when you were strong</h3><p class="quote">${esc(p.my_words)}</p>`:''}
     <div id="wm-hard-rec"></div>
     ${p.weak_hour?`<h3>Your plan for this moment</h3><p class="quote">${esc(p.weak_hour)}</p>`:''}
@@ -106,9 +121,11 @@ function hardMoment(kind,status){
   </div>`);
   getRec().then(b=>{const el=$('wm-hard-rec');if(el&&b)el.innerHTML=`<audio controls src="${URL.createObjectURL(b)}"></audio>`;});
 }
-let sending=false;
+let sending=false,feeling='';
+const FEELINGS=['Tired','Lonely','Stressed','Angry','Bored','Tempted'];
+window.wmFeel=function(f){feeling=feeling===f?'':f;document.querySelectorAll('.wm .chips button').forEach(b=>b.classList.toggle('on',b.textContent===feeling));};
 window.wmPress=async function(kind){
-  const note=$('wm-note'),text=(note&&note.value.trim())||KINDS[kind].send;
+  const note=$('wm-note'),text=((feeling?'Feeling '+feeling.toLowerCase()+'. ':'')+((note&&note.value.trim())||KINDS[kind].send)).slice(0,1000);
   const shared=livePartners().length>0;
   const sentTo=livePartners().map(p=>p.partner_name||'your partner').join(' and ');
   if(kind!=='okay')hardMoment(kind,shared?'Telling '+sentTo+' now…':(S.uid?'You have no partner yet, so nobody else is told.':'You are not signed in, so nobody is told.'));
@@ -120,7 +137,7 @@ window.wmPress=async function(kind){
     :shared?`Saved where ${sentTo} can see it. They see it when they open Watchman; it does not ring their phone, so call if you need them now.`
     :'Saved for you only. You have no partner yet.';
   const st=$('wm-status');if(st)st.textContent=msg;else alert(msg);
-  if(!error){if(note)note.value='';await load();render();}
+  if(!error){if(note)note.value='';feeling='';await load();render();}
 };
 
 /* ---------- pages ---------- */
@@ -128,17 +145,27 @@ const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',ho
 function needSignIn(){return `<div class="card note">Sign in with the lock on the right side to use this page.</div>`;}
 function setupNote(){return S.error?`<div class="card note">The database is not ready or did not answer: ${esc(S.error)}</div>`:'';}
 
+function weekStrip(mine){
+  const days=new Set(mine.map(r=>new Date(r.created_at).toDateString()));
+  let h='';
+  for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5),on=days.has(d.toDateString());
+    h+=`<div class="day${on?' in':''}">${d.toLocaleDateString('en-US',{weekday:'short'})}<br>${on?'✓':'·'}</div>`;}
+  return `<h3>This week</h3><div class="week">${h}</div><p class="dim">The days you checked in. No streak to break.</p>`;
+}
 function todayPage(){
   const mine=S.reqs.filter(r=>r.person_id===S.uid);
   const told=mine.filter(r=>r.kind!=='okay').length;
   const due=S.plan.review_date&&new Date(S.plan.review_date+'T00:00')<=new Date();
   return `${setupNote()}
-  <p>Tell the truth first. Your partner hears only what you send from here.</p>
-  <div class="big">${['okay','struggling','need'].map(k=>`<button class="b-${k}" onclick="wmPress('${k}')">${esc(KINDS[k].label)}</button>`).join('')}</div>
+  <div class="hero"><h2>You are more than the moment you are in.</h2>
+  <p style="margin:0">Tell the truth first. Your partner hears only what you send from here.</p></div>
+  <div class="chips"><span class="dim">What is it? (optional, goes with your message) </span>${FEELINGS.map(f=>`<button class="${f===feeling?'on':''}" onclick="wmFeel('${f}')">${f}</button>`).join('')}</div>
+  <div class="big">${['need','struggling','okay'].map(k=>`<button class="b-${k}" onclick="wmPress('${k}')">${esc(KINDS[k].label)}</button>`).join('')}</div>
   <input id="wm-note" maxlength="1000" placeholder="Your own words, if you want (otherwise a short standard message is sent)">
   <button onclick="wmPress('fell')">I fell. Show me the way back</button>
   ${due?'<div class="card note">It is time to review your agreement with your partner (My plan).</div>':''}
   ${told?`<div class="card"><b>${told}</b> time${told===1?'':'s'} you told the truth when it was hard.</div>`:''}
+  ${S.uid?weekStrip(mine):''}
   ${mine.length?'<h3>What you have sent</h3>':''}
   ${mine.slice(0,15).map(r=>`<div class="card"><div class="dim">${when(r.created_at)} · ${esc(KINDS[r.kind].label)}${r.shared?(r.seen_at?' · seen':' · not seen yet'):' · only you'}</div>
      <div>${esc(r.message)}</div>${r.reply?`<p style="margin-top:8px"><b>${esc(r.reply_name||'Partner')}:</b> ${esc(r.reply)}</p>`:''}
