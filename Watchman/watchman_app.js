@@ -301,11 +301,36 @@ async function showKindRec(k){
 // Stopped by the browser watch: their own words first.
 // Amit steps in: the person's own private Ask Amit chat, told what just happened
 const HELP_NOTE={
-  adult:'Watchman just stopped me at an adult page, and I have been shown my own words. I want help now. Please ask how I am, pray with me, and help me take one next step. No lecture.',
-  selfharm:'Watchman just stopped me at a self-harm page. I am struggling and I need help now. Please stay with me, help me reach a person, and give me the crisis numbers.',
-  other:'Watchman just stopped me at a page I asked to be kept from. Please ask how I am and help me take one next step.'
+  adult:'Watchman just stopped me. I need help now.',
+  selfharm:'Watchman just stopped me at a self-harm page. I am not okay and I need help now.',
+  other:'Watchman just stopped me. I could use help.'
 };
-let amitBusy=false,amitAt=0;
+let amitBusy=false,amitAt=0,toldPartner=false;
+// stop times, kept in this browser only, so Amit knows how to care (he never says the number)
+const stopsKey=()=>'wat_stops_'+S.uid;
+function noteStop(){
+  const week=Date.now()-7*864e5,a=JSON.parse(localStorage.getItem(stopsKey())||'[]').filter(t=>t>week);
+  a.push(Date.now());localStorage.setItem(stopsKey(),JSON.stringify(a.slice(-50)));
+}
+// the private packet: sent with the request to Amit, never shown in the chat. Never an address or anything about the page.
+function packet(kind){
+  const p=S.plan||{},n=JSON.parse(localStorage.getItem(stopsKey())||'[]').length;
+  const head=['WATCHMAN MOMENT',kind,new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),'stops7d='+n,
+    'partnerTold='+(toldPartner?'yes':'no'),p.contact_name?'trusted='+String(p.contact_name).slice(0,40):''].filter(Boolean).join(' | ');
+  return (head+(p.my_words?' | theirWords: '+p.my_words:'')+(p.weak_hour?' | theirPlan: '+p.weak_hour:'')).replace(/\s+/g,' ').slice(0,500);
+}
+// a check-back the person asks for; it works while this page stays open
+function offerCheck(){
+  if($('wm-check'))return;
+  const b=Object.assign(document.createElement('button'),{id:'wm-check',textContent:'Check on me in 10 minutes'});
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9997;background:var(--card-head);color:var(--gold2);border:1px solid var(--gold);border-radius:30px;padding:10px 20px;font:inherit;cursor:pointer';
+  b.onclick=()=>{b.textContent='I will check on you. Keep this page open.';b.disabled=true;
+    setTimeout(async()=>{b.remove();try{const id=AmitChat.helpId,say='It has been ten minutes. Please check on me.';
+      await AmitChat.openHelp();await AmitChat.source.send(AmitChat.helpId,say);
+      await AmitChat.source.ask(AmitChat.helpId,{app:'watchman',place:{page:'watchman',label:'Watchman'},note:'WATCHMAN CHECK-BACK they asked for'});AmitChat.showHelpChat();}
+      catch(e){alert('Amit could not check back: '+e.message);}},6e5);};
+  document.body.appendChild(b);
+}
 window.wmAmit=async function(kind){
   if(amitBusy)return;
   if(!S.uid){popupClose();railAskAmit();return;}
@@ -319,9 +344,10 @@ window.wmAmit=async function(kind){
     popupClose();
     if(!await AmitChat.openHelp())throw new Error('the private chat did not open');
     if(Date.now()-amitAt>6e5){
-      const note=HELP_NOTE[kind]||HELP_NOTE.other,id=AmitChat.helpId;
-      await AmitChat.source.send(id,note);
-      await AmitChat.source.ask(id,{app:'watchman',place:{page:'watchman',label:'Watchman'},note});
+      const say=HELP_NOTE[kind]||HELP_NOTE.other,id=AmitChat.helpId;
+      await AmitChat.source.send(id,say);
+      await AmitChat.source.ask(id,{app:'watchman',place:{page:'watchman',label:'Watchman'},note:packet(kind)});
+      offerCheck();
       amitAt=Date.now();AmitChat.showHelpChat();
     }
   }catch(e){alert('Amit could not be brought in: '+e.message+'. Call or text your person, or 988.');}
@@ -392,7 +418,9 @@ function onStopped(){
   // give sign-in a moment so the person's own plan is on the screen
   let n=0;const t=setInterval(async()=>{if(!(currentUser||++n>12))return;clearInterval(t);await load();
     // automatic notice only when the watch is really running in this browser
+    if(S.uid)noteStop();
     const told=m[2]&&document.documentElement.dataset.watchmanExt?await autoTell(m[1]):'Nobody has been told.';
+    toldPartner=/has been told|was told a few/.test(told);
     stoppedScreen(m[1],told);},250);
 }
 window.addEventListener("load",onStopped);

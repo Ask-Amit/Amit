@@ -22,4 +22,6 @@ PUSHED 2026-12-28: Watchman v1.05 (recording plays by itself when the browser al
 
 v1.06 PUSHED 2026-12-28: after the recording (or a button) Amit is brought into the person's private Ask Amit chat with a note saying what happened. Not yet tried signed in. A separate Watchman chat would need a database script.
 
+v1.07 PUSHED and rules PUBLISHED 2026-12-28: Amit gets a private "WATCHMAN MOMENT" packet (kind, time, stops in 7 days, partner told, trusted name, own words; 500 characters at most), a 10 minute check-back button, and a Watchman section in AmitChat\answerer\AMIT_ANSWERER_RULES.md (written with the online Amit).
+
 Purpose: an accountability partner within Amit (partner you choose, parent and child, or Amit only). The design discussed so far is in Sessions_Design.md. A brainstorm brief for outside AIs is at `AmitLive\Briefs\2026-12-28_watchman_brief.md`; the full version sent out is `2026-12-28_watchman_full_brief.md`. Replies are combined in `Watchman\Brainstorm_Combined.md` (first: ChatGPT).
