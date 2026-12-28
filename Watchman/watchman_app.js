@@ -263,17 +263,33 @@ window.wmReply=async function(id,seenOnly){
   if(error)alert(error.message);await load();render();
 };
 
-const aboutPage=()=>`<p>A watchman warns because he cares what happens to people (Ezekiel 33).</p>
-<p><b>What this first version does:</b> you write your own plan while strong, you tell the truth with one press, and a partner you chose hears only what you sent.</p>
-<p><b>What it does not do:</b> the page itself does not watch or record anything. An optional browser watch stops adult sites and sites you list, and asks you first. It does not ring your partner's phone, or act as an emergency service.</p>
-<p><b>Privacy:</b> what you send and your plan are stored under your sign-in and are not yet encrypted. Your recording stays on this computer. Talking with Amit is processed by Claude.</p>
+window.wmSetupWatch=async function(){
+  const m=$('wm-setup');m.textContent='Asking the Amit Helper…';
+  try{const r=await fetch('http://localhost:8710/api/watchman/setup',{signal:AbortSignal.timeout(8000)});const j=await r.json();
+    m.textContent=j.ok?'A window with the steps will open in a few seconds.':'The Helper could not do it: '+(j.error||r.status)+'. Update your Helper and try again.';
+  }catch(err){m.textContent='The Amit Helper did not answer. Install or update it first (Hub, Help), and allow this page to reach your computer if the browser asks.';}
+};
+const aboutPage=()=>`<div class="hero"><h2>Someone to walk with you, not to watch you</h2>
+<p style="margin:0">A watchman stays awake because he cares what happens to the people inside the walls (Ezekiel 33). This is here to help you and encourage you, never to catch you.</p></div>
+<h3>Why it is here</h3>
+<p>Most of us are weakest when we are alone, tired or hurting, and shame tells us to hide it. You are not the only one. Watchman gives you a way to be strong ahead of time, and to have help when you are not.</p>
+<h3>What it does</h3>
+<p>While you are strong, you record what you want to hear. When a hard moment comes, one press reaches the person you chose. If you turn on the browser watch and it stops a page, you hear your own voice, you get a prayer and one next step, and Amit can come and sit with you.</p>
+<h3>You are in charge of it</h3>
+<p>Nothing is hidden. You turn it on, you choose your partner, and you decide whether they are told automatically. You can always see what was sent. Once you lock it with two codes, loosening it takes both of you and two hours, because you asked for that while you were strong.</p>
+<h3>What it does not do</h3>
+<p>It keeps no record of the pages you read. It checks only the names of sites, with Cloudflare's family filter and your own list. It will miss things, it does not cover your phone, your browser's own switch can still turn it off, and it is not an emergency service.</p>
+<h3>Your privacy</h3>
+<p>Your plan and messages are stored under your sign-in and are not yet encrypted. Your recording stays on this computer. Talking with Amit is processed by Claude.</p>
+<div class="card"><b>Turn on the browser watch on this computer</b><p class="dim">It comes with the Amit Helper. This downloads the extension and shows you the steps.</p><button onclick="wmSetupWatch()">Turn on Watchman on this computer</button> <span id="wm-setup" class="dim"></span></div>
+<p>If you have fallen before, you are still welcome here. Falling is not the end, and telling is how you get up.</p>
 <p>"Confess your faults one to another, and pray one for another." (James 5:16)</p>${crisisHtml()}`;
 
 window.WM_PAGES=[
   {id:1,icon:'🕯️',name:'Today',sub:'Tell the truth',html:todayPage},
   {id:2,icon:'📝',name:'My plan',sub:'Written while strong',html:planPage},
   {id:3,icon:'🤝',name:'Partner',sub:'Who walks with you',html:partnerPage},
-  {id:4,icon:'🧭',name:'About',sub:'What it does',html:aboutPage}
+  {id:4,icon:'🧭',name:'About',sub:'Why, and turn it on',html:aboutPage}
 ];
 function render(){
   // never wipe something half typed
@@ -390,6 +406,22 @@ window.wmAmit=async function(kind){
   }catch(e){alert('Amit could not be brought in: '+e.message+'. Call or text your person, or 988.');}
   amitBusy=false;
 };
+// Amit comes on his own: after the recording, or after a short count if there is nothing to play
+let joinTimer=null;
+function joinSoon(kind,seconds){
+  clearInterval(joinTimer);
+  const el=$('wm-join');if(!el||!S.uid)return;
+  let left=seconds;
+  const show=()=>{el.innerHTML='Amit is joining you in '+left+' seconds. <button onclick="wmStay()">Not yet, let me stay here</button>';};
+  show();
+  joinTimer=setInterval(()=>{
+    const now=$('wm-join');
+    if(!now||!now.offsetParent){clearInterval(joinTimer);return;}       // the box was closed
+    if(--left>0){show();return;}
+    clearInterval(joinTimer);wmAmit(kind);
+  },1000);
+}
+window.wmStay=function(){clearInterval(joinTimer);const el=$('wm-join');if(el)el.textContent='Take your time. Press "Talk with Amit now" when you are ready.';};
 function stoppedScreen(kind,told){
   const p=S.plan||{},k=STOP[kind]||STOP.other;
   popupOpen(`<div class="wm" style="padding:0">
@@ -407,17 +439,22 @@ function stoppedScreen(kind,told){
     <button onclick="popupClose()">I am walking away</button>
     <button onclick="wmFromWatch('noticed')">Tell my partner</button>
     <button onclick="wmFromWatch('need')">I need someone now</button>
+    <div id="wm-join" class="card"></div>
     <button onclick="wmAmit('${kind}')">Talk with Amit now</button>
     <p class="dim">${S.uid?'When your recording finishes, Amit joins you in your private chat. Others using the app cannot see it; it is not encrypted.':'Sign in to have Amit join you in a private chat.'}</p>
     ${crisisHtml()}
   </div>`);
+  joinSoon(kind,20);
   getRecFor(kind).then(b=>{
-    const el=$('wm-stop-rec');if(!el||!b)return;
+    const el=$('wm-stop-rec');
+    if(!b)return;
+    if(!el)return;
     el.innerHTML=`<audio controls autoplay src="${URL.createObjectURL(b)}"></audio>`;
     const au=el.querySelector('audio');
     au.onended=()=>{if(au.isConnected&&au.offsetParent&&S.uid)wmAmit(kind);};
     // browsers may hold sound back until a press; then offer one big button
-    au.play().catch(()=>{const btn=document.createElement('button');btn.textContent='▶ Hear your own words';btn.style.fontSize='20px';
+    au.onplay=()=>{clearInterval(joinTimer);const j=$('wm-join');if(j)j.textContent='Amit will join you when your recording ends.';};
+    au.play().catch(()=>{joinSoon(kind,30);const btn=document.createElement('button');btn.textContent='▶ Hear your own words';btn.style.fontSize='20px';
       btn.onclick=()=>{au.play();btn.remove();};el.prepend(btn);});
     // stop the voice when the box is closed
     const watch=setInterval(()=>{if(!au.isConnected||!au.offsetParent){au.pause();clearInterval(watch);}},500);
