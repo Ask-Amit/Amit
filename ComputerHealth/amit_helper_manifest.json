@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.32",
+    "helperVersion":  "3.33",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-28T22:39:01Z",
-    "notes":  "3.32: Dictation safety: if a window does not accept all of the typing, Amit no longer goes back to correct that phrase, and words for an administrator window are held for the Dictate window. Also: Amit Coder accepts typed answers to an open question, and Watchman\u0027s browser watch can be set up from its page.",
+    "generated":  "2026-12-30T21:22:49Z",
+    "notes":  "3.33: Amit Preview has a Brainstorm button (not a build request).",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,7 +57,7 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "20af27da1db1daa40c44d2dca06fdf69c6a506cbcaf0f7b433a097ee8e24caed",
+                      "sha256":  "70c097f3fea4b3476f759ea48d7a89cf22ac74e0cc9689fe28078428ddc59991",
                       "bytes":  974846
                   },
                   {
@@ -77,8 +77,8 @@
                   },
                   {
                       "name":  "AmitPreview.html",
-                      "sha256":  "dea27860efc8034da31a71801986fab0eebcc8efde208affec1d1569b2544fbf",
-                      "bytes":  98089
+                      "sha256":  "c87d16a7d31150eac57d5e2379877d97c2db90209c1554a8340364c8e58d5401",
+                      "bytes":  105654
                   },
                   {
                       "name":  "AmitQuestionPopup.html",
