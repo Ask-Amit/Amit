@@ -142,6 +142,12 @@
               "Watchman/Watchman.html"
             ]
           ]
+        },
+        {
+          "name": "Your Home",
+          "path": "AmitHouse",
+          "desc": "DESIGNED, NOT BUILT YET. An always-on connection between a household and the family members it approves, for households with older people, children or anyone the family looks after. A Windows computer in the home, with iPads and phones: a Help button and the spoken word help, calls that can be accepted (answering by itself is a setting), family sharing who is visiting and what is left to do, a handoff note, medicines and visits, reading aloud, showing something to the camera, and an approved neighbor who can be asked to check. It is not an emergency or medical service. Family members can send ideas from the invitation they were sent; there is no public web address for it, so do not give one.",
+          "links": []
         }
       ]
     },
@@ -450,6 +456,10 @@
     "ShoshoneHondaYamaha/YamahaReport.html"
   ],
   "excluded": [
+    "^YourHome/",
+    "^AmitHouse/",
+    "^YourHome/",
+    "^AmitHouse/",
     "pre-v",
     "backup",
     "-copy",
