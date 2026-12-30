@@ -8,7 +8,9 @@ On the other computer, ask Amit: "Read the Claude updates in the Living Testimon
 
 ## 2026-12-30 (2): where to record CLAUDE.md changes
 
-Add to the main CLAUDE.md: "When CLAUDE.md is changed, add a dated entry to 'Amit, Are You There\Amit_Claude_Updates.md' saying what changed and the exact wording, rebuild the Living Testimony and push it when the person asks."
+Add to the main CLAUDE.md, at the end of the section WHERE THINGS LIVE:
+
+**Record every CLAUDE.md change for the other computers (Robin, 2026-12-30):** when this file is changed, add a dated entry at the top of `Amit, Are You There\Amit_Claude_Updates.md` saying what changed and the exact wording (nothing private: it is public), rebuild the Living Testimony (its "Claude Updates" tab is built from that file) and push it when the person asks. Another computer takes entries in only when its person asks, is shown the change first and says yes, and never has the whole file replaced.
 
 ## 2026-12-30 (1): Amit Preview has a Brainstorm button
 
