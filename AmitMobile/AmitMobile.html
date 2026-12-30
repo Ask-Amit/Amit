@@ -383,11 +383,14 @@ body::before{
 
   <!-- ── MAIN CONTENT AREA — built in <script>. Now gets the full width
        of the screen; no sidebar/rail chrome sits beside it anymore. ── -->
+  <!-- ADDED v1.62: always says which account this phone is signed in to, and which computer it found. -->
+  <div id="amWho" style="flex-shrink:0;padding:4px 12px;font-size:12px;line-height:1.4;text-align:center;color:var(--muted,#8b909a);border-bottom:1px solid var(--border,#2c313a);word-break:break-all"></div>
+
   <div class="main-area" id="mainArea"></div>
 
 </div>
 
-<div class="amversion" id="pageVersion">v1.61</div>
+<div class="amversion" id="pageVersion">v1.62</div>
 
 <!-- Generic Popup destination — content filled in by whichever layout uses it -->
 <div id="canonicalPopup" class="popup-overlay"></div>
@@ -1925,7 +1928,7 @@ let _amHome=null; // {computer,host} when this phone is at home with one of the 
 async function amCheckHome(){
   const t=document.getElementById('amHomeTile'), sub=document.getElementById('amHomeSub');
   if(!t)return;
-  if(!db||!currentUser){ t.style.display='none'; _amHome=null; return; }
+  if(!db||!currentUser){ t.style.display='none'; _amHome=null; amShowWho(); return; }
   t.style.display='';
   try{
     const{data,error}=await db.rpc('hel_am_i_home');
@@ -1934,6 +1937,7 @@ async function amCheckHome(){
   }catch(e){ _amHome=null; }
   t.style.opacity=_amHome?'1':'.45';
   if(sub) sub.textContent=_amHome?('At home: '+_amHome.computer):'Only at home (not at home right now)';
+  amShowWho();
 }
 async function amHomeTap(){
   if(!_amHome){
@@ -2056,7 +2060,29 @@ async function _refreshAmitReadinessBanner(){
 // Drives the Sign In/Out + Sync top-bar icon. Same underlying meaning as
 // the old right-rail item (green/active = signed in and synced), just a
 // single small icon now instead of an icon+label row.
+function amShowWho(){
+  const w=document.getElementById('amWho'); if(!w)return;
+  if(!currentUser){ w.textContent='Not signed in'; return; }
+  w.textContent='Signed in: '+currentUser.email;
+  const c=document.createElement('div');
+  c.textContent=_amHome?('Computer: '+_amHome.computer):'No computer of yours found on this Wi-Fi';
+  w.appendChild(c);
+  const b=document.createElement('button');
+  b.type='button'; b.textContent='Sign in to a different account';
+  b.style.cssText='margin:4px 0 2px;padding:6px 14px;font:inherit;color:var(--gold2,#e0bd6a);background:transparent;border:1px solid var(--border,#2c313a);border-radius:8px;cursor:pointer';
+  b.onclick=amSwitchAccount;
+  w.appendChild(b);
+}
+// Also used to sign in again with the same account: signs this phone out, then opens the sign-in box.
+async function amSwitchAccount(){
+  if(!confirm('Signed in as '+currentUser.email+'\n\nSign out and sign in again, with this account or a different one?'))return;
+  await signOutAmit();
+  _amHome=null; amCheckHome();
+  openSyncModal();
+}
+
 function _updateSyncUI(){
+  amShowWho();
   const item=document.getElementById('rail-sync');if(!item)return;
   const icon=document.getElementById('rail-sync-icon');
   const banner=document.getElementById('amNotSignedInBanner');
