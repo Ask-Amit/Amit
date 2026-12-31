@@ -38,10 +38,12 @@
 // ══════════════════════════════════════════════
 /* iPhone and iPad (2026-12-30): their voices run fast, so the default speed there is slower. An iPad can call itself a Mac, so a touch screen is checked too. A speed the person saved still wins. */
 const AMIT_APPLE_TOUCH = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Android/.test(navigator.userAgent)));
+/* Google Chrome (2026-12-30): Google US English at 1.00. Not Edge, not Chrome on iPhone (that is Apple underneath). */
+const AMIT_CHROME = typeof navigator !== 'undefined' && !AMIT_APPLE_TOUCH && /Chrome/.test(navigator.userAgent) && !/Edg|OPR|SamsungBrowser/.test(navigator.userAgent);
 const AMIT_DEFAULT_VOICE = {
   voice_name: 'Microsoft Brian Multilingual Online (Natural) - English (United States)',
   voice_accent: 'en-US',
-  voice_rate: AMIT_APPLE_TOUCH ? 0.95 : 1.1,
+  voice_rate: AMIT_APPLE_TOUCH ? 0.95 : (AMIT_CHROME ? 1.0 : 1.1),
   voice_pitch: 1,
   voice_volume: 1,
   voice_pause_scale: 1.2
@@ -61,6 +63,7 @@ function amitVoiceIsRobotic(v){
 }
 function amitPickDefaultVoice(voices){
   if (!voices || !voices.length) return null;
+  if (AMIT_CHROME) { const g = voices.find(v => /^Google US English/i.test(v.name)); if (g) return g; }
   const exact = voices.find(v => v.name === AMIT_DEFAULT_VOICE.voice_name);
   if (exact) return exact;
   const isEnglish = v => /^en/i.test(v.lang) || /English/i.test(v.name);
