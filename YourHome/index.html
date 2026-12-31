@@ -72,7 +72,7 @@ label{display:block;margin:10px 0}input,textarea{width:100%;background:#0b0e16;c
 <h3>Come dream it with us</h3>
 <p>Some pieces of Amit that exist today give us a start: chat, the phone link and the computer helper. The rest we are creating, and you get a say in what it becomes. It will never replace 911, a nurse, or you. I don't want to be who they reach for. <b>I want to be how they reach you.</b></p>
 <p><button class="big" data-go="help">Yes, I'll help you build it</button></p>
-<h3>An early drawing you can press</h3><p class="fine">Nothing in it is connected.</p><iframe src="mockup.html" title="Your Home drawing"></iframe></section>
+<h3>An early drawing you can press</h3><p class="fine">Nothing in it is connected.</p><iframe src="mockup.html?v=2" title="Your Home drawing"></iframe></section>
 <section id="s-chatgpt"><h2>What ChatGPT suggested</h2><p class="fine">Its own words, unedited apart from layout. These are ideas to talk over, not decisions.</p><h3>1 IDEAS WE ARE NOT THINKING OF</h3>
 
 <p>My first observation is that Amit House may be much more important than a family communication system.</p>
@@ -1646,7 +1646,7 @@ label{display:block;margin:10px 0}input,textarea{width:100%;background:#0b0e16;c
 <p>And if you can't take this on right now, that's all right. You are loved the same, and there is no wrong answer.</p><form id="f"><label>Your name<input id="nm" maxlength="80" required></label><label>Your answer and ideas<textarea id="ms" maxlength="8000" rows="9" required></textarea></label>
 <button class="big" type="submit">Send to Robin</button> <button class="big alt" type="button" id="yes">Yes, I'll help</button><div id="st" role="status"></div></form>
 <p class="fine">This goes to a private box that only the builders can read. It isn't a live chat, and please leave out medical details and passwords.</p></section></main>
-<footer>A private invitation. <span id="pageVersion">v1.09</span></footer>
+<footer>A private invitation. <span id="pageVersion">v1.10</span></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function go(k){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===k));scrollTo(0,0)}
@@ -1668,6 +1668,7 @@ f.onsubmit=async e=>{e.preventDefault();st.textContent='Sending...';
  const{error}=await db.from('hou_messages').insert({sender_name:nm.value.trim(),message:ms.value.trim()});if(error)throw error;ms.value='';st.textContent='Sent. Thank you.';}
  catch(x){st.innerHTML='It did not send. Your words are still in the box, so copy them and text them to Robin.';}};
 </script>
+<script src="../amit_owner_contact.js"></script>
 <script src="../amit_chat.js?v=0.35"></script>
 <script src="../AskAmit/door/askamit_visitor_source.js?v=1.18"></script>
 <script>
@@ -1676,5 +1677,8 @@ f.onsubmit=async e=>{e.preventDefault();st.textContent='Sending...';
  AmitChat.appName='your-home';AmitChat.placeProvider=()=>({page:'your-home',label:'the Your Home invitation page'});AskAmitDoor.connect(db);
  /* a visitor has no saved chat per day: without this the box refuses to open for a guest */
  AmitChat.source.helpOpenDay=null;
+ /* read aloud in Amit's standard voice (Brian), not the browser's plain default */
+ speechSynthesis.getVoices();
+ AmitChat.voiceProvider=()=>({voice:amitPickDefaultVoice(speechSynthesis.getVoices()),rate:1.1,pitch:1,volume:1,pauseScale:1.2});
  b.onclick=()=>AmitChat.openHelp();}catch(x){b.onclick=()=>alert('Ask Amit could not start. Please reload the page.')}})();
 </script></body></html>
