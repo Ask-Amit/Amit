@@ -275,7 +275,15 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
       var gb=function(mb){ return mb>=1024?(mb/1024).toFixed(1)+' GB':mb+' MB'; };
       return 'Read '+Math.max(0,Math.round((Date.now()-snapAt)/1000))+' seconds ago from the tracker on this computer ('+(snap.device||'this computer')+'): processor '+snap.cpuPct+'% busy, memory '+snap.ramPct+'% in use of '+snap.ramTotalGb+' GB, main drive '+snap.diskFreePct+'% free ('+snap.diskFreeGb+' GB), on for '+Math.round(snap.uptimeHours)+' hours since the last restart'+((snap.top&&snap.top.length)?'; using the most memory: '+snap.top.map(function(x){ return x.name+' '+gb(x.mb); }).join(', '):'')+(snap.tracking?'; Computer Health is tracking.':'.');
     }
-    AmitChat.placeProvider=function(){ return { page:'amitlive', label:'Amit Live', where:'the Amit Live window on the person\'s own computer, opened from the Amit Live ring (the Aurora). Tabs: Ask Amit (this chat), My Computer (the helper status and the Whisper setup), My Words, and Computer Health (the live health snapshot with a verdict).', computer:snapText() }; };
+    /* the person's My Words fixes go with each question, so a misheard word is read the right way without asking */
+    var fixes='';
+    function pollWords(){ fetch(HELPER+'/api/words/get').then(function(r){ return r.json(); }).then(function(j){
+      if(!j||!j.ok) return;
+      var l=String(j.text||'').split('\n').map(function(x){ return x.split('|'); }).filter(function(p){ return p[0]==='fix'&&p[2]&&p[3]&&p[9]!=='del'; }).map(function(p){ return p[2]+' means '+p[3]; }).join('; ');
+      fixes=l?' Their My Words (misheard word, then what they meant): '+l.slice(0,300)+'. If a word makes no sense, check this list first and read it that way without asking.':'';
+    }).catch(function(){}); }
+    pollWords(); setInterval(pollWords,60000);
+    AmitChat.placeProvider=function(){ return { page:'amitlive', label:'Amit Live', where:'the Amit Live window on the person\'s own computer, opened from the Amit Live ring (the Aurora). Tabs: Ask Amit (this chat), My Computer (the helper status and the Whisper setup), My Words, and Computer Health (the live health snapshot with a verdict).'+fixes, computer:snapText() }; };
     /* the box's "open full screen" button: a NEW Hub tab in the browser opens straight on Communications > Chats with this conversation (Hub ?chat=<id>); this window keeps its chat */
     AmitChat.onMaximize=function(id){
       try{ window.open('https://ask-amit.github.io/Amit/Hub/amit-hub.html?chat='+encodeURIComponent(id||''),'amit_hub_chat'); }catch(e){}

@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.59</div>
+      <div class="page-version" id="hubVersionBadge">v9.60</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -6390,7 +6390,7 @@ async function amwLoad(){
   if(!(typeof currentUser!=='undefined'&&currentUser&&typeof db!=='undefined'&&db)){ no.style.display=''; body.style.display='none'; return; }
   no.style.display='none'; body.style.display='';
   amwSetType(_amwType);
-  const r=await db.from('cha_user_words').select('id,heard,meant,times,kind,last_at').order('last_at',{ascending:false}).limit(700);
+  const r=await db.from('cha_user_words').select('*').order('last_at',{ascending:false}).limit(700);
   if(r.error){ amwStatus('Could not load your list: '+r.error.message,true); return; }
   _amwRows=r.data||[]; amwStatus(''); amwRender();
 }
@@ -6417,7 +6417,10 @@ function amwRender(){
     const row=amwMake('div',''); row.className='amw-row '+(x.kind==='shortcut'?'short':'fixrow'); row.setAttribute('data-id',x.id);
     const top=amwMake('div','display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px');
     const badge=amwMake('span','',x.kind==='shortcut'?'Shortcut':'Fix'); badge.className='amw-badge '+(x.kind==='shortcut'?'short':'fixb'); top.appendChild(badge);
-    if(x.kind==='fix'&&x.times>1) top.appendChild(amwMake('span','font-size:11px;color:rgba(var(--amit-text-rgb,240,232,208),.45)','used '+x.times+' times'));
+    if(x.kind==='fix'&&x.confirmed===false){
+      top.appendChild(amwMake('span','font-size:11px;color:rgba(235,190,110,.95)','Heard '+x.times+(x.times>1?' times':' time')+', not saved yet'+(x.declined?' (you said no)':'')));
+      const keep=amwMake('button','font-size:11px;padding:4px 10px','SAVE THIS WORD'); keep.className='btn btn-gold'; keep.addEventListener('click',function(){ amwKeep(x); }); top.appendChild(keep);
+    }
     top.appendChild(amwMake('span','flex:1'));
     const typeSel=document.createElement('select'); typeSel.className='fg-input'; typeSel.style.cssText='width:auto;font-size:12px;padding:4px 8px';
     [['fix','Fix'],['shortcut','Shortcut']].forEach(function(o){ const op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; if(o[0]===x.kind) op.selected=true; typeSel.appendChild(op); });
@@ -6461,14 +6464,24 @@ async function amwAdd(){
   if(!(currentUser&&db)){ amwStatus('Sign in first.',true); return; }
   const heard=amwEl('amwHeard').value.trim(), meant=amwEl('amwMeant').value.trim(), p=amwProblem(heard,meant,_amwType);
   if(p){ amwStatus(p,true); return; }
-  const r=await db.from('cha_user_words').insert({user_id:currentUser.id,heard:heard,meant:meant,kind:_amwType}).select('id,heard,meant,times,kind,last_at').single();
+  const counting=_amwRows.find(function(x){ return x.confirmed===false&&x.heard===heard.toLowerCase().replace(/\s+/g,' '); });
+  const r=counting?await db.from('cha_user_words').update({meant:meant,kind:_amwType,confirmed:true,declined:false,times:1}).eq('id',counting.id).select('*').single()
+    :await db.from('cha_user_words').insert({user_id:currentUser.id,heard:heard,meant:meant,kind:_amwType}).select('*').single();
+  if(counting&&!r.error) _amwRows=_amwRows.filter(function(x){ return x.id!==counting.id; });
   if(r.error){ amwStatus(amwErr(r.error),true); return; }
   _amwRows.unshift(r.data); amwEl('amwHeard').value=''; amwEl('amwMeant').value=''; amwCount(); amwStatus('Added. Amit will use it from your next question.'); amwRender();
   amwSyncNow('change');
 }
 async function amwSave(x,heard,meant,kind){
   heard=heard.trim(); meant=meant.trim(); const p=amwProblem(heard,meant,kind); if(p){ amwStatus(p,true); return; }
-  const r=await db.from('cha_user_words').update({heard:heard,meant:meant,kind:kind,last_at:new Date().toISOString()}).eq('id',x.id).select('id,heard,meant,times,kind,last_at').single();
+  const r=await db.from('cha_user_words').update({heard:heard,meant:meant,kind:kind,last_at:new Date().toISOString()}).eq('id',x.id).select('*').single();
+  if(r.error){ amwStatus(amwErr(r.error),true); return; }
+  const i=_amwRows.findIndex(function(y){return y.id===x.id;}); if(i>=0) _amwRows[i]=r.data; amwStatus('Saved.'); amwRender();
+  amwSyncNow('change');
+}
+// a word Amit is still counting: the person saves it here; it becomes a normal fix and the count goes away
+async function amwKeep(x){
+  const r=await db.from('cha_user_words').update({confirmed:true,declined:false,times:1,last_at:new Date().toISOString()}).eq('id',x.id).select('*').single();
   if(r.error){ amwStatus(amwErr(r.error),true); return; }
   const i=_amwRows.findIndex(function(y){return y.id===x.id;}); if(i>=0) _amwRows[i]=r.data; amwStatus('Saved.'); amwRender();
   amwSyncNow('change');
@@ -7603,7 +7616,7 @@ async function avmDelete(c){
 }
 function avmRowsText(){
   const out=[], taken={};
-  _amwRows.forEach(function(x){ if(x.kind==='fix'||x.kind==='shortcut') out.push([x.kind,x.id,x.heard,x.meant,'','','','1',x.last_at||''].map(avmEsc).join('|')); });
+  _amwRows.forEach(function(x){ if(x.confirmed!==false&&(x.kind==='fix'||x.kind==='shortcut')) out.push([x.kind,x.id,x.heard,x.meant,'','','','1',x.last_at||''].map(avmEsc).join('|')); });
   // Amit's own first; a personal command with the same phrase, key or button is left out (Amit's wins)
   _avmSysRows.forEach(function(c){ taken[c.trigger_type+'|'+c.trigger]=1; out.push(['command',c.id,c.trigger_type,c.trigger,c.action,c.label||'',c.confirm?'1':'0',c.enabled?'1':'0',c.updated_at||''].map(avmEsc).join('|')); });
   _avmRows.forEach(function(c){
@@ -7616,7 +7629,7 @@ async function amwSyncNow(reason){
   if(!(typeof currentUser!=='undefined'&&currentUser&&typeof db!=='undefined'&&db)) return;
   _avmSyncBusy=true;
   try{
-    const a=await db.from('cha_user_words').select('id,heard,meant,times,kind,last_at').order('last_at',{ascending:false}).limit(700);
+    const a=await db.from('cha_user_words').select('*').order('last_at',{ascending:false}).limit(700);
     if(!a.error) _amwRows=a.data||[];
     const b=await db.from('voi_commands').select('id,trigger_type,trigger,action,label,confirm,enabled,updated_at').order('created_at',{ascending:true}).limit(300);
     if(!b.error){ _avmRows=b.data||[]; _avmTableMissing=false; } else if(/does not exist|42P01|PGRST205|schema cache/i.test((b.error.message||'')+' '+(b.error.code||''))){ _avmRows=[]; _avmTableMissing=true; }
@@ -7640,7 +7653,7 @@ async function amwSyncNow(reason){
       acks.push(avmEsc(id)+'|'+avmEsc(ins.data?ins.data.id:'')); if(!ins.error) saved++;
     }
     if(acks.length){ try{ await fetch('http://localhost:8710/api/words/ack',{method:'POST',headers:{'Content-Type':'text/plain'},body:acks.join('\n')}); }catch(e){} }
-    if(saved){ const a2=await db.from('cha_user_words').select('id,heard,meant,times,kind,last_at').order('last_at',{ascending:false}).limit(700); if(!a2.error){ _amwRows=a2.data||[]; amwRender(); } }
+    if(saved){ const a2=await db.from('cha_user_words').select('*').order('last_at',{ascending:false}).limit(700); if(!a2.error){ _amwRows=a2.data||[]; amwRender(); } }
     const hh=new Date(), t=('0'+hh.getHours()).slice(-2)+':'+('0'+hh.getMinutes()).slice(-2);
     avmSyncNote('In sync with this computer ('+(head[1]||'0')+' rows copied at '+t+')'+(saved?'; '+saved+' change'+(saved>1?'s':'')+' made on the computer saved.':'.')+(warn?'  '+warn:'')+(_avmTableMissing?'  Commands are not switched on in the database yet.':''),!!warn);
     avmCheckUpdate();

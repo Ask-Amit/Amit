@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.35",
+    "helperVersion":  "3.36",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-31T11:54:50Z",
-    "notes":  "3.35: an Ask Amit button on the Dictate window opens Ask Amit with your note in the message box.",
+    "generated":  "2026-12-31T12:13:29Z",
+    "notes":  "3.36: your My Words fixes now apply to what you dictate, not only Voice commands.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "73d7a0629e47c0d63a06887d0569f602d39c39aad423ef25ed883935610291cb",
-                      "bytes":  979221
+                      "sha256":  "9645fed8cfca6ae3b8182ef2e251503d1d023f229b8c2056fc376fc6c2011d0e",
+                      "bytes":  980770
                   },
                   {
                       "name":  "amit_whisper.html",
