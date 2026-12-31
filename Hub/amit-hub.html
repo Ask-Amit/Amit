@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.57</div>
+      <div class="page-version" id="hubVersionBadge">v9.58</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -6725,13 +6725,35 @@ function hlStepToBar(s){
   else if(s.t==='run_script'){ o.text=v; }   // a custom script button: the text is the button's own id; the Helper keeps the script and its questions (Toolkit\amit_script_routes.ps1)
   return o;
 }
+// THE AURORA'S DEFAULT CHOICE (Ryan, 2026-12-31): one button of the Aurora profile, and only there, can be marked Default; the ring then opens with the pointer on it.
+// The mark is kept on the button's first step (def:true), so it follows the person to every computer.
+function hlIsDef(b){ return !!(b&&Array.isArray(b.steps)&&b.steps[0]&&b.steps[0].def); }
+function hlRingDefault(){
+  const a=hl.profiles.find(function(p){ return hlIsAurora(p); }), b=a&&hl.buttons.find(function(x){ return x.profile_id===a.id&&hlIsDef(x); });
+  if(!b) return {name:'',menu:''};
+  const v=b.steps.length===1&&b.steps[0].t==='open_program'?String(b.steps[0].v||''):'';
+  return {name:b.name,menu:v.indexOf('menu:')===0?v.slice(5):''};
+}
+async function hlSetDefault(id){
+  const b=hl.buttons.find(function(x){ return x.id===id; }); if(!b) return;
+  const on=!hlIsDef(b);
+  const change=hl.buttons.filter(function(x){ return x.profile_id===b.profile_id&&(x.id===id||hlIsDef(x)); });
+  for(const x of change){
+    const steps=(x.steps||[]).map(function(s,i){ const o=Object.assign({},s); delete o.def; if(i===0&&on&&x.id===id) o.def=true; return o; });
+    const r=await db.from('hel_buttons').update({steps:steps,updated_at:new Date().toISOString()}).eq('id',x.id);
+    if(r.error){ hlNote('Could not set the default: '+(r.error.message||'unknown error'),true); hlRender(); return; }
+    x.steps=steps;
+  }
+  hlNote(on?'"'+b.name+'" is now the default: the Aurora opens with your pointer on it, and letting go without moving chooses it.':'No default now: the Aurora opens on Ask Amit.');
+  hlRender(); hlSyncBar(false);
+}
 async function hlSyncBar(keepCurrent){
   if(!hlSigned()||!hl.profiles.length) return;
   if(hl.syncing){ hl.again=true; return; }
   hl.syncing=true;
   try{
     const st=hl.settings||HL_DEFAULTS, cur=hl.profiles.find(function(p){ return p.is_current; })||hl.profiles[0];
-    const body={alwaysOn:!!st.always_on,idleMinutes:st.idle_minutes,widenOnClick:!!st.widen_on_click,current:cur.name,keep:!!keepCurrent,
+    const body={alwaysOn:!!st.always_on,idleMinutes:st.idle_minutes,widenOnClick:!!st.widen_on_click,current:cur.name,keep:!!keepCurrent,ringDefault:hlRingDefault(),
       profiles:hl.profiles.map(function(p){ return {name:p.name,say:p.voice_phrase||('profile '+p.name.toLowerCase()),
         buttons:hl.buttons.filter(function(b){ return b.profile_id===p.id; }).map(function(b){ return {name:b.name,kind:b.kind,desc:b.description||'',icon:b.icon||'',steps:(b.steps||[]).map(function(s){ return hlStepToBar(hlDec(s)); })}; })}; })};
     let res;
@@ -6879,7 +6901,7 @@ function hlRender(){
         +'<div class="hl-cell" title="Change the name" onclick="hlOpenEdit('+i+',\'name\')"><div class="hl-wd"><i style="color:'+c+'">'+hlIconHtml(b.icon)+'</i>'+hlEsc(b.name)+'</div></div>'
         +'<div class="hl-cell" title="Change the description" onclick="hlOpenEdit('+i+',\'desc\')">'+(hlEsc(b.description)||'<span style="color:var(--muted)">Add a description</span>')+'</div>'
         +'<div class="hl-cell" title="Change what it does" onclick="hlOpenEdit('+i+',\'does\')">'+hlEsc(hlSummary(b))+'</div>'
-        +'<div style="display:flex;gap:6px">'+(window.AmitScriptButtons&&AmitScriptButtons.isScriptButton(b)?'<button class="btn btn-gold" title="Open this script button" onclick="AmitScriptButtons.open('+i+')">Open</button><button class="btn" title="Delete this button (kept for 30 days)" onclick="AmitScriptButtons.delById('+i+')">Delete</button>':'<button class="btn btn-gold" title="Run this button here" onclick="hlRowTest('+i+')">&#9654; Test</button><button class="btn" title="Delete this button" onclick="hlRowDelete('+i+')">Delete</button>')+'</div></div>'; }).join('')
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap">'+(window.AmitScriptButtons&&AmitScriptButtons.isScriptButton(b)?'<button class="btn btn-gold" title="Open this script button" onclick="AmitScriptButtons.open('+i+')">Open</button><button class="btn" title="Delete this button (kept for 30 days)" onclick="AmitScriptButtons.delById('+i+')">Delete</button>':'<button class="btn btn-gold" title="Run this button here" onclick="hlRowTest('+i+')">&#9654; Test</button><button class="btn" title="Delete this button" onclick="hlRowDelete('+i+')">Delete</button>')+(hlIsAurora(p)?'<button class="btn'+(hlIsDef(b)?' btn-gold':'')+'" title="'+(hlIsDef(b)?'The Aurora opens on this button. Press to clear it.':'Make the Aurora open with the pointer on this button')+'" onclick="hlSetDefault('+i+')">'+(hlIsDef(b)?'&#9733; Default':'&#9734; Default')+'</button>':'')+'</div></div>'; }).join('')
     +'<div style="margin-top:10px"><span class="hl-addp" onclick="hlOpenEdit(null,\'new\')">+ Add a button</span></div>';
   if(window.AmitScriptButtons) AmitScriptButtons.render();   // the custom script buttons of this profile, under the table
 }
@@ -7476,6 +7498,7 @@ async function hlSaveButton(){
   let r;
   const locked=hl.editId?hl.buttons.find(function(x){ return x.id===hl.editId; }):null;
   if(locked&&hlIsCore(locked)&&JSON.stringify(row.steps.map(function(s){ return [s.t,s.v]; }))!==JSON.stringify(locked.steps.map(function(s){ return [s.t,s.v]; }))){ note(HL_CORE_LOCK); return; }
+  if(locked&&hlIsDef(locked)&&row.steps[0]) row.steps[0]=Object.assign({},row.steps[0],{def:true});   // changing what a button does keeps its Default mark
   if(hl.editId){ r=await db.from('hel_buttons').update(row).eq('id',hl.editId).select().single(); }
   else { row.user_id=currentUser.id; row.profile_id=hl.sel; row.sort_order=hl.buttons.filter(function(b){ return b.profile_id===hl.sel; }).length; r=await db.from('hel_buttons').insert(row).select().single(); }
   if(r.error){ note('Could not save: '+(r.error.message||'unknown error')); return; }

@@ -111,9 +111,22 @@ try {
     Write-Host "Whisper mode could not start: $($_.Exception.Message)"
 }
 
+# ---- Mouse and keyboard across two computers (the crossing engine, 2026-12-01, Ryan). Compiled on its OWN so a fault in it can never stop Whisper or the rest of the bridge.
+# OFF until the person switches it on (Hub > My computers). The engine only speaks to computers it was paired with. Routes: /api/cross/status and /api/cross/do.
+try {
+    $crossCs = Join-Path $watcherDir "amit_cross.cs"
+    if (-not $env:AMIT_CROSS_DISABLE -and (Test-Path $crossCs)) {
+        Add-Type -Path $crossCs -ReferencedAssemblies System.Windows.Forms,System.Drawing -ErrorAction Stop
+        [AmitCross]::StartEngine()
+        Write-Host "Crossing engine ready (off until switched on in the Hub)."
+    }
+} catch {
+    Write-Host "Crossing engine could not start: $($_.Exception.Message)"
+}
+
 # Idle/rotate markers only mean something inside ONE bridge run (the timers they belong to live in memory). Files in the
 # temp folder survive a restart of the computer, so a leftover marker from an earlier run is cleared here (v1.03).
-try { Remove-Item "$env:TEMP\amit_idle_stop.flag", "$env:TEMP\amit_rotate.flag" -ErrorAction SilentlyContinue } catch {}
+try { Remove-Item "$env:TEMP\amit_idle_stop.flag" -ErrorAction SilentlyContinue } catch {}   # 2.61: the monitor-restart marker is NOT cleared here (the tray would see a gap and give up); the auto-start below removes it once recording runs again
 
 # WATCH MODE crash check (v1.14, 2026-11-14, Ryan): the first thing that happens at sign-in. A hidden script that does nothing unless
 # Watch mode is on AND Windows logged an unclean shutdown for this start; then it packages the recorded trace and opens Computer Health once.
@@ -240,13 +253,14 @@ try {
 $amitTrackingDisabledFlag = "$env:TEMP\amit_tracking_disabled.flag"
 if (-not (Test-Path $amitTrackingDisabledFlag)) {
     try {
-        $autoStartCmd = "Start-Sleep -Seconds 2; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/start-tracking' -Method Get -TimeoutSec 25 -ErrorAction Stop | Out-Null } catch {}; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/sensors/card-open?logon=1' -Method Get -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {}"
+        $autoStartCmd = "Start-Sleep -Seconds 2; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/start-tracking' -Method Get -TimeoutSec 25 -ErrorAction Stop | Out-Null } catch {}; try { Remove-Item -LiteralPath '$env:TEMP\amit_rotate.flag' -ErrorAction SilentlyContinue } catch {}; try { Invoke-RestMethod -Uri 'http://localhost:$port/api/sensors/card-open?logon=1' -Method Get -TimeoutSec 15 -ErrorAction Stop | Out-Null } catch {}"
         Start-Process powershell.exe -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"$autoStartCmd`"" -WindowStyle Hidden -ErrorAction Stop
         Write-Host "Performance tracking will auto-start (default) in a couple seconds - use Stop Tracking in the dashboard to turn it off (stays off across restarts until Start Tracking is used again)."
     } catch {
         Write-Host "Could not schedule auto-start of performance tracking: $($_.Exception.Message)"
     }
 } else {
+    try { Remove-Item "$env:TEMP\amit_rotate.flag" -ErrorAction SilentlyContinue } catch {}
     Write-Host "Performance tracking auto-start is currently OFF (previously stopped via the dashboard) - use Start Tracking to turn it back on."
 }
 
@@ -325,6 +339,15 @@ $handlerScript = {
         $tmp = $Path + '.tmp'
         [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
         Move-Item -LiteralPath $tmp -Destination $Path -Force
+        # the Aurora's default choice (Helper 3.34): button name<TAB>menu id in ring_default.txt; an empty one removes the file; an older Hub sends nothing and the file is left alone
+        if ($in -is [System.Collections.IDictionary] -and $in.ContainsKey('ringDefault')) {
+            $rdPath = Join-Path (Split-Path -Parent $Path) 'ring_default.txt'
+            $rd = $in['ringDefault']
+            $rdName = ([string](& $fnGet $rd 'name')) -replace '[\t\r\n]', ' '
+            $rdMenu = [string](& $fnGet $rd 'menu'); if ($rdMenu -notmatch '^[a-z0-9-]{1,40}$') { $rdMenu = '' }
+            if ($rdName.Trim() -and $rdName.Length -le 24) { [System.IO.File]::WriteAllText($rdPath, ($rdName + "`t" + $rdMenu), (New-Object System.Text.UTF8Encoding($false))) }
+            elseif (Test-Path $rdPath) { Remove-Item -LiteralPath $rdPath -Force }
+        }
         return @{ ok = $true; profiles = $profJson.Count; buttons = $nBtn; missing = $missing }
     }
     # ---- Open a file (Ryan, 2026-11-01) ----
@@ -1445,6 +1468,24 @@ $handlerScript = {
                     else { Send-JsonRaw $response '{"stamp":"","html":""}' }
                 }
             }
+            # The usage widget (amit_usage_widget.js, bottom of every page's right rail) asks for the person's last measured Claude 5-hour and weekly readings.
+            # amit_coder_engine.js saves them (usage_current.json) whenever Claude Code reports them; nothing is measured here. Read-only; same Origin rule as /api/preview/current.
+            "/api/usage" {
+                $usO = $request.Headers['Origin']
+                if ($usO -and $usO -ne 'null' -and ($AmitSiteOrigins -notcontains $usO)) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $usF = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\usage_current.json'
+                    if (Test-Path $usF) {
+                        $usStamp = [string](Get-Item $usF).LastWriteTimeUtc.Ticks
+                        if ($request.QueryString["since"] -eq $usStamp) { Send-JsonRaw $response ('{"stamp":"' + $usStamp + '","same":true}') }
+                        else {
+                            $usT = ([System.IO.File]::ReadAllText($usF, [System.Text.Encoding]::UTF8)).Trim()
+                            if ($usT.StartsWith('{') -and $usT.EndsWith('}')) { Send-JsonRaw $response ('{"stamp":"' + $usStamp + '",' + $usT.Substring(1)) } else { Send-JsonRaw $response '{"stamp":"","at":0}' }
+                        }
+                    }
+                    else { Send-JsonRaw $response '{"stamp":"","at":0}' }
+                }
+            }
             # The history of every preview Claude sent (show_preview.ps1 files each one in preview_history\ with its app, title, version and date). Read-only; same Origin rule.
             "/api/preview/history" {
                 $pvHO = $request.Headers['Origin']
@@ -2069,6 +2110,33 @@ try {
                     catch { Send-JsonRaw $response ('{"error":' + (ConvertTo-JsonString $_.Exception.Message) + '}') 500 }
                 }
             }
+            "/api/books/waiting" {
+                # Helper 3.04: receipts Show Amit returned to one AmitBooks book and not yet in it. Amit site only.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::BooksWaiting([string]$request.QueryString['book'])) }
+            }
+            "/api/books/done" {
+                # Helper 3.04: AmitBooks says a returned receipt is now in the books ("posted") or its draft was removed ("removed"). Amit site only, POST only.
+                if ($request.HttpMethod -ne 'POST' -or -not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::BooksMark([string]$request.QueryString['book'], [string]$request.QueryString['number'], [string]$request.QueryString['how'])) }
+            }
+            "/api/books/picture" {
+                # Helper 3.04: the picture of a returned receipt. It stays on this computer; only the Amit site may ask.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $bkBytes = [AmitWhisper]::BooksPictureOf([string]$request.QueryString['number'])
+                    if ($null -eq $bkBytes) { Send-JsonRaw $response '{"error":"none"}' 404 }
+                    else {
+                        $response.ContentType = "image/jpeg"
+                        $response.KeepAlive = $false
+                        $response.Headers.Add("Access-Control-Allow-Origin", "*")
+                        $response.Headers.Add("Access-Control-Allow-Private-Network", "true")
+                        $response.ContentLength64 = $bkBytes.Length
+                        $response.OutputStream.Write($bkBytes, 0, $bkBytes.Length)
+                        $response.OutputStream.Close()
+                    }
+                }
+            }
             "/api/showamit/pending" {
                 # v1.11: the shot the Show Amit button just handed over (id, file name, title, typed words), for the Amit Live window to post into the person's Ask Amit chat. Only the Amit site may ask (same Origin rule as /api/words/*); nothing is offered after 5 minutes.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
@@ -2106,7 +2174,7 @@ try {
                 # KEEP THE FILE LIST THE SAME AS make_helper_manifest.ps1.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else {
-                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','AmitBar.cs','AmitToolkit.psm1','never_list.json','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
+                    $hsNames = @('amit_bridge_server.ps1','ComputerHealth_Dashboard.html','activity_watcher2.ps1','resource_watcher.ps1','diagnostics_watcher.ps1','app_behavior_watcher.ps1','install_snapshot_watcher.ps1','Run_AmitTracker.ps1','process_inbox.bat','process_inbox_prompt.txt','amit_whisper.cs','amit_whisper.html','amit_dictate.html','amit_talk.html','AmitPreview.html','AmitQuestionPopup.html','amit_update.ps1','amit_reload.ps1','amit_crash_check.ps1','amit_appcrash.ps1','amit_pad.html','amit_pad_pair.html','amit_cross.cs','AmitBar.cs','AmitToolkit.psm1','never_list.json', 'amit_watchman_setup.ps1','amit_script_check.ps1','amit_script_host.ps1','amit_run_script.ps1','amit_script_routes.ps1','amit_coder_routes.ps1','amit_coder_engine.js','amit_coder_sessions.js','AmitScriptPopup.html','amit_claude_run.ps1','amit_claude_hook.ps1','AmitClaudePopup.html')
                     $hsSha = [System.Security.Cryptography.SHA256]::Create()
                     $hsParts = @()
                     foreach ($hsN in $hsNames) {
@@ -2189,6 +2257,15 @@ try {
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
                 else { Send-JsonRaw $response ([AmitWhisper]::MenusJson()) }
             }
+            # Watchman (2026-12-28): download its browser extension and show how to add it. Only a page on the Amit site may ask.
+            "/api/watchman/setup" {
+                if ($AmitSiteOrigins -notcontains $request.Headers['Origin']) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $wsPath = Join-Path $env:LOCALAPPDATA 'AmitComputerHealth\Watchers\amit_watchman_setup.ps1'
+                    if (Test-Path $wsPath) { Start-Process powershell.exe -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$wsPath`"" -WindowStyle Hidden; Send-JsonRaw $response '{"ok":true}' }
+                    else { Send-JsonRaw $response '{"ok":false,"error":"setup file missing"}' }
+                }
+            }
             "/api/menu/open" {
                 # a button asks the Helper to open a menu by id or name: ?id=amit-menu. The Helper calls it alive with the mechanism in its list.
                 if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
@@ -2227,6 +2304,37 @@ try {
                         if (Test-Path $igPath) { Send-JsonRaw $response ('{"ok":true,"png":"' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($igPath)) + '"}') }
                         else { Send-JsonRaw $response '{"ok":false,"error":"this computer does not have that picture"}' }
                     }
+                }
+            }
+            "/api/cross/status" {
+                # Mouse and keyboard across two computers: what is on, who is paired, who is nearby. Only the Amit site or a local program may ask.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif (-not ('AmitCross' -as [type])) { Send-JsonRaw $response '{"ok":false,"error":"this Helper does not have the crossing engine yet"}' }   # each request runs in its own runspace, so test the TYPE (process-wide), not a script variable
+                else { try { Send-JsonRaw $response ([AmitCross]::Status()) } catch { Send-JsonRaw $response '{"ok":false,"error":"could not read the state"}' } }
+            }
+            "/api/cross/do" {
+                # POST {action: enable | disable | pair | offer | accept | remove, ...}. The shared key of a same-login pairing arrives here from the Hub and is never logged or shown.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif (-not ('AmitCross' -as [type])) { Send-JsonRaw $response '{"ok":false,"error":"this Helper does not have the crossing engine yet"}' }
+                else {
+                    try {
+                        Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+                        $crJs = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+                        $crReader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                        $crBody = $crReader.ReadToEnd(); $crReader.Dispose()
+                        $crReq = $crJs.DeserializeObject($crBody)
+                        $crAct = [string]$crReq['action']
+                        if ($crAct -eq 'enable') { Send-JsonRaw $response ([AmitCross]::SetEnabled($true)) }
+                        elseif ($crAct -eq 'disable') { Send-JsonRaw $response ([AmitCross]::SetEnabled($false)) }
+                        elseif ($crAct -eq 'pair') { Send-JsonRaw $response ([AmitCross]::PairAccount([string]$crReq['peer'], [string]$crReq['secret'], [string]$crReq['side'])) }
+                        elseif ($crAct -eq 'offer') { $crMin = 480; if ($null -ne $crReq['minutes']) { $crMin = [int]$crReq['minutes'] }; Send-JsonRaw $response ([AmitCross]::MakeOffer($crMin)) }
+                        elseif ($crAct -eq 'accept') { Send-JsonRaw $response ([AmitCross]::AcceptCode([string]$crReq['peer'], [string]$crReq['code'], [string]$crReq['side'])) }
+                        elseif ($crAct -eq 'remove') { Send-JsonRaw $response ([AmitCross]::Remove([string]$crReq['id'])) }
+                        elseif ($crAct -eq 'handback') { Send-JsonRaw $response ([AmitCross]::HandBack()) }
+                        elseif ($crAct -eq 'viewstart') { Send-JsonRaw $response ([AmitCross]::ViewStart([string]$crReq['peer'])) }
+                        elseif ($crAct -eq 'viewstop') { Send-JsonRaw $response ([AmitCross]::ViewStop()) }
+                        else { Send-JsonRaw $response '{"ok":false,"error":"unknown action"}' 400 }
+                    } catch { Send-JsonRaw $response '{"ok":false,"error":"could not do that"}' }
                 }
             }
             "/api/mouse/sync" {
@@ -3065,6 +3173,20 @@ secret key must never appear here, ever, under any circumstance.
                     $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
                     $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = [string]$cfg.dir; ProcessStartupInformation = $startup }
                     Send-Json $response @{ started = ($res.ReturnValue -eq 0); running = ($res.ReturnValue -eq 0); code = $res.ReturnValue }
+                }
+            }
+            "/api/tracking-pause" {
+                # Helper 2.61 (2026-12-01, Ryan): the UPDATER stops Computer Health's background recording CLEANLY just before it swaps the files, so an update never has to
+                # wait for it. The watchers write their finished session on their own graceful exit (same as the idle stop). This sets NO "turned off" marker, so the
+                # restarted helper starts recording again by itself a couple of seconds after it starts (the auto-start block near the top). POST only; the sensor reader is left alone.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                elseif ($request.HttpMethod -ne 'POST') { Send-JsonRaw $response '{"ok":false,"error":"POST only"}' 405 }
+                else {
+                    # the tray program treats "running -> stopped" as a person pressing Stop (it would call /api/stop-tracking and leave the "turned off" marker); the monitor-restart marker
+                    # tells it this is only a short gap. It is removed again by the auto-start below once recording is running again.
+                    try { New-Item "$env:TEMP\amit_rotate.flag" -ItemType File -Force | Out-Null } catch {}
+                    try { $tpR = Stop-Tracking -KeepSensorReader; Send-JsonRaw $response ('{"ok":true,"pidCount":' + $tpR.pids.Count + '}') }
+                    catch { Send-JsonRaw $response '{"ok":false,"error":"could not pause the recording"}' }
                 }
             }
             "/api/tracker-status" {

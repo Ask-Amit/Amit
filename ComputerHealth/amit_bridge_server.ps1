@@ -339,6 +339,15 @@ $handlerScript = {
         $tmp = $Path + '.tmp'
         [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
         Move-Item -LiteralPath $tmp -Destination $Path -Force
+        # the Aurora's default choice (Helper 3.34): button name<TAB>menu id in ring_default.txt; an empty one removes the file; an older Hub sends nothing and the file is left alone
+        if ($in -is [System.Collections.IDictionary] -and $in.ContainsKey('ringDefault')) {
+            $rdPath = Join-Path (Split-Path -Parent $Path) 'ring_default.txt'
+            $rd = $in['ringDefault']
+            $rdName = ([string](& $fnGet $rd 'name')) -replace '[\t\r\n]', ' '
+            $rdMenu = [string](& $fnGet $rd 'menu'); if ($rdMenu -notmatch '^[a-z0-9-]{1,40}$') { $rdMenu = '' }
+            if ($rdName.Trim() -and $rdName.Length -le 24) { [System.IO.File]::WriteAllText($rdPath, ($rdName + "`t" + $rdMenu), (New-Object System.Text.UTF8Encoding($false))) }
+            elseif (Test-Path $rdPath) { Remove-Item -LiteralPath $rdPath -Force }
+        }
         return @{ ok = $true; profiles = $profJson.Count; buttons = $nBtn; missing = $missing }
     }
     # ---- Open a file (Ryan, 2026-11-01) ----

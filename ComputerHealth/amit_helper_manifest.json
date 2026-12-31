@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.33",
+    "helperVersion":  "3.34",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-30T21:22:49Z",
-    "notes":  "3.33: Amit Preview has a Brainstorm button (not a build request).",
+    "generated":  "2026-12-31T11:40:27Z",
+    "notes":  "3.34: mark one Aurora button as Default in the Hub and the ring opens with your pointer on it.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "9bfc6a36270542cf56c5a2e06533d375455f98363ed7d40d40a9065645a295b8",
-                      "bytes":  281510
+                      "sha256":  "608e00e2d6c92f9b82c1bdd4d67000843bbcc55211055602c348f90e0e1843d6",
+                      "bytes":  282363
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "70c097f3fea4b3476f759ea48d7a89cf22ac74e0cc9689fe28078428ddc59991",
-                      "bytes":  974846
+                      "sha256":  "c06656be50c0e53b714790575786364b183e997b2238c8dd3126aa17d4dba646",
+                      "bytes":  977511
                   },
                   {
                       "name":  "amit_whisper.html",
