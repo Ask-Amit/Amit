@@ -348,6 +348,18 @@ $handlerScript = {
             if ($rdName.Trim() -and $rdName.Length -le 24) { [System.IO.File]::WriteAllText($rdPath, ($rdName + "`t" + $rdMenu), (New-Object System.Text.UTF8Encoding($false))) }
             elseif (Test-Path $rdPath) { Remove-Item -LiteralPath $rdPath -Force }
         }
+        # the ring profile chosen in the Hub (Helper 3.37): taken only when the choice is new, so a profile picked with the mouse wheel stays until the person chooses again in the Hub
+        if ($in -is [System.Collections.IDictionary] -and $in.ContainsKey('ringProfile')) {
+            $rpName = ([string](& $fnGet $in['ringProfile'] 'name')) -replace '[\t\r\n]', ' '
+            $rpSeen = Join-Path (Split-Path -Parent $Path) 'ring_profile_hub.txt'
+            $rpNew = $rpName + "`t" + [string](& $fnGet $in['ringProfile'] 'at')
+            $rpOld = if (Test-Path $rpSeen) { [System.IO.File]::ReadAllText($rpSeen) } else { '' }
+            if ($rpName.Trim() -and $rpName.Length -le 24 -and $rpNew -ne $rpOld) {
+                $rpEnc = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText((Join-Path (Split-Path -Parent $Path) 'ring_profile.txt'), $rpName, $rpEnc)
+                [System.IO.File]::WriteAllText($rpSeen, $rpNew, $rpEnc)
+            }
+        }
         return @{ ok = $true; profiles = $profJson.Count; buttons = $nBtn; missing = $missing }
     }
     # ---- Open a file (Ryan, 2026-11-01) ----

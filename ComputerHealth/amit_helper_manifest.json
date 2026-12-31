@@ -1,14 +1,14 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.36",
+    "helperVersion":  "3.37",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-31T12:13:29Z",
-    "notes":  "3.36: your My Words fixes now apply to what you dictate, not only Voice commands.",
+    "generated":  "2026-12-31T12:30:25Z",
+    "notes":  "3.37: your ring shows a ring profile you choose in the Hub (Aurora unless you pick another); Change my Aurora opens the Hub.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
-                      "sha256":  "b136b124422d79bd413fb42ac6195c1ffa604a60bae4d2a159b4862ddc821ec8",
-                      "bytes":  283423
+                      "sha256":  "cd0cff423bf642ce98aba324475f86fa64127ecfc2f0573d9080c2258f2638d5",
+                      "bytes":  284427
                   },
                   {
                       "name":  "ComputerHealth_Dashboard.html",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "9645fed8cfca6ae3b8182ef2e251503d1d023f229b8c2056fc376fc6c2011d0e",
-                      "bytes":  980770
+                      "sha256":  "ea88bb10c81b1b218734b0104f55de6388c7266e0825a8d77f8d04208fb16b53",
+                      "bytes":  967903
                   },
                   {
                       "name":  "amit_whisper.html",

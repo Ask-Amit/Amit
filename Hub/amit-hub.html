@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.60</div>
+      <div class="page-version" id="hubVersionBadge">v9.61</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -2722,12 +2722,12 @@ header{
           <div id="hlSignedOut" class="amw-small" style="display:none">Sign in to set up your bar.</div>
           <div id="hlForm">
             <div id="hlSyncNote" class="amw-small" style="margin:0 0 10px"></div>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn btn-gold" onclick="hlChangeAurora()">&#127912; Change my Aurora</button><span class="amw-small">Opens the Aurora editor on this computer.</span></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn btn-gold" onclick="hlShowAurora()">&#127912; Change my Aurora</button><span class="amw-small">Pick a ring profile below, change what is in it, and press Use on my ring.</span></div>
             <div class="hl-wrap">
               <div class="hl-side">
-                <h4 class="hl-h">My profiles</h4>
+                <h4 class="hl-h">My ring profiles</h4>
                 <div id="hlProfiles"></div>
-                <span class="hl-addp" onclick="hlOpenProf(null)">+ New profile</span>
+                <span class="hl-addp" onclick="hlOpenProf(null)">+ New ring profile</span>
               </div>
               <div class="hl-main">
                 <div id="hlProfHead" class="hl-h"></div>
@@ -6748,6 +6748,32 @@ function hlRingDefault(){
   const v=b.steps.length===1&&b.steps[0].t==='open_program'?String(b.steps[0].v||''):'';
   return {name:b.name,menu:v.indexOf('menu:')===0?v.slice(5):''};
 }
+// RING PROFILES (Ryan, 2026-12-31): the profile on the Aurora ring is saved to the person's account (Aurora until they choose another).
+function hlRingId(){ const a=hl.profiles.find(function(p){ return hlIsAurora(p); }), want=hl.settings&&hl.settings.ring_profile_id; return hl.profiles.some(function(p){ return p.id===want; })?want:(a?a.id:null); }
+function hlRingChoice(){   // nothing until they have chosen, so a ring set made the old way on a computer is left alone
+  const p=hl.profiles.find(function(x){ return x.id===(hl.settings&&hl.settings.ring_profile_id); });
+  return p?{name:p.name,at:hl.settings.ring_chosen_at||''}:undefined;
+}
+async function hlUseOnRing(id){
+  const at=new Date().toISOString();
+  const r=await db.from('hel_settings').upsert({user_id:currentUser.id,ring_profile_id:id,ring_chosen_at:at,updated_at:at});
+  if(r.error){ hlSyncNote('Could not save your ring choice: '+(r.error.message||'unknown error'),true); return; }
+  hl.settings=Object.assign(hl.settings||{},{ring_profile_id:id,ring_chosen_at:at}); hlRender(); hlSyncBar(true);
+}
+function hlShowAurora(){ const a=hl.profiles.find(function(p){ return hlIsAurora(p); }); if(a) hlSelect(a.id); const t=hlEl('hlProfHead'); if(t) t.scrollIntoView({block:'center'}); }
+// Change my Aurora on the computer opens ...amit-hub.html?helper=aurora: go to Communications > Amit Helper at the Aurora profile (once signed in)
+(function(){
+  let want=false; try{ want=new URLSearchParams(location.search).get('helper')==='aurora'; }catch(e){}
+  if(!want) return;
+  let tries=0; const t=setInterval(function(){
+    tries++;
+    if(typeof currentUser!=='undefined'&&currentUser&&hlSigned()){
+      clearInterval(t); try{ history.replaceState(null,'',location.pathname); }catch(e){}
+      openPanel('mail'); const b=document.getElementById('ch-tab-btn-comm-helper'); if(b) b.click();
+      let n=0; const u=setInterval(function(){ if(hl.profiles.length||++n>40){ clearInterval(u); setTimeout(hlShowAurora,600); } },250);
+    } else if(tries>120){ clearInterval(t); }
+  },500);
+})();
 async function hlSetDefault(id){
   const b=hl.buttons.find(function(x){ return x.id===id; }); if(!b) return;
   const on=!hlIsDef(b);
@@ -6767,7 +6793,7 @@ async function hlSyncBar(keepCurrent){
   hl.syncing=true;
   try{
     const st=hl.settings||HL_DEFAULTS, cur=hl.profiles.find(function(p){ return p.is_current; })||hl.profiles[0];
-    const body={alwaysOn:!!st.always_on,idleMinutes:st.idle_minutes,widenOnClick:!!st.widen_on_click,current:cur.name,keep:!!keepCurrent,ringDefault:hlRingDefault(),
+    const body={alwaysOn:!!st.always_on,idleMinutes:st.idle_minutes,widenOnClick:!!st.widen_on_click,current:cur.name,keep:!!keepCurrent,ringDefault:hlRingDefault(),ringProfile:hlRingChoice(),
       profiles:hl.profiles.map(function(p){ return {name:p.name,say:p.voice_phrase||('profile '+p.name.toLowerCase()),
         buttons:hl.buttons.filter(function(b){ return b.profile_id===p.id; }).map(function(b){ return {name:b.name,kind:b.kind,desc:b.description||'',icon:b.icon||'',steps:(b.steps||[]).map(function(s){ return hlStepToBar(hlDec(s)); })}; })}; })};
     let res;
@@ -6896,21 +6922,17 @@ function hlStdRow(p,bs){
     +'<div class="hl-cell" style="cursor:default">open the menu Amit menu</div>'
     +'<div style="display:flex;gap:6px;align-items:center"><button class="btn btn-gold" title="Open the Amit menu now" onclick="hlStdTest()">&#9654; Test</button><span style="color:var(--muted);font-size:12px">&#128274; standard</span></div></div>';
 }
-// CHANGE MY AURORA (Ryan, 2026-12-31): always on this tab, not a button to edit or delete. It opens the same Aurora editor as the button on the bar, which every computer adds itself.
-async function hlChangeAurora(){
-  try{ const r=await fetch(HL_HELPER+'/api/menu/open?id=aurora-editor'); const j=await r.json(); hlNote(j&&j.ok?'Asked the Amit Helper to open the Aurora editor.':((j&&j.error)||'It did not open.'),!(j&&j.ok)); hlSyncNote(j&&j.ok?'The Aurora editor is opening on this computer.':'The Aurora editor did not open.',!(j&&j.ok)); }
-  catch(e){ hlSyncNote('The Amit Helper on this computer did not answer. Check that it is running.',true); }
-}
+
 async function hlStdTest(){
   try{ const r=await fetch(HL_HELPER+'/api/menu/open?id=amit-menu'); const j=await r.json(); hlNote(j&&j.ok?'Asked the Amit Helper to open the Amit menu.':((j&&j.error)||'It did not open.'),!(j&&j.ok)); }
   catch(e){ hlNote('The Amit Helper on this computer did not answer.',true); }
 }
 function hlRender(){
   hlEl('hlProfiles').innerHTML=hl.profiles.length?hl.profiles.map(function(p){
-    return '<div class="hl-prof'+(p.id===hl.sel?' on':'')+'" title="Click to show this profile" onclick="hlSelect(\''+p.id+'\')">'+hlEsc(p.name)+(p.id===hl.sel?' <span title="Rename, voice words, put on the bar or delete" style="float:right;cursor:pointer" onclick="event.stopPropagation();hlOpenProf(\''+p.id+'\')">&#9998;</span>':'')+'<small>say: &ldquo;profile '+hlEsc(p.voice_phrase||p.name.toLowerCase())+'&rdquo;'+(p.is_current?' &middot; on the bar':'')+'</small></div>'; }).join(''):'<p class="amw-small" style="margin:0">No profiles yet. Add your first one below.</p>';
+    return '<div class="hl-prof'+(p.id===hl.sel?' on':'')+'" title="Click to show this profile" onclick="hlSelect(\''+p.id+'\')">'+hlEsc(p.name)+(p.id===hl.sel?' <span title="Rename, voice words, put on the bar or delete" style="float:right;cursor:pointer" onclick="event.stopPropagation();hlOpenProf(\''+p.id+'\')">&#9998;</span>':'')+'<small>say: &ldquo;profile '+hlEsc(p.voice_phrase||p.name.toLowerCase())+'&rdquo;'+(p.is_current?' &middot; on the bar':'')+(p.id===hlRingId()?' &middot; <b>on your ring</b>':'')+'</small></div>'; }).join(''):'<p class="amw-small" style="margin:0">No profiles yet. Add your first one below.</p>';
   const p=hl.profiles.find(function(x){ return x.id===hl.sel; });
   if(!p){ hlEl('hlProfHead').innerHTML=''; hlEl('hlTable').innerHTML=''; return; }
-  hlEl('hlProfHead').innerHTML='Buttons in &ldquo;'+hlEsc(p.name)+'&rdquo;<small>&mdash; click any cell to change it</small>';
+  hlEl('hlProfHead').innerHTML='Buttons in &ldquo;'+hlEsc(p.name)+'&rdquo;<small>&mdash; click any cell to change it</small> '+(p.id===hlRingId()?'<small><b>This is on your ring.</b></small>':'<button class="btn btn-gold" onclick="hlUseOnRing(\''+p.id+'\')">Use on my ring</button>')+(hl.buttons.filter(function(b){ return b.profile_id===p.id; }).length>10?' <small>The ring shows the first 10.</small>':'');
   const bs=hl.buttons.filter(function(b){ return b.profile_id===p.id&&!(hlIsAurora(p)&&hlCoreId(b)==='aurora-editor'); });   // Change my Aurora has its own fixed button above
   hlEl('hlTable').innerHTML='<div class="hl-tr th"><span>Slim bar</span><span>Wide bar</span><span>Description</span><span>What it does</span><span>Test / delete</span></div>'
     +hlStdRow(p,bs)
