@@ -4,14 +4,14 @@ textarea{width:100%;box-sizing:border-box;background:#0b0e16;color:#eef0f6;borde
 button{background:#e8be46;color:#221800;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
 .v{display:flex;gap:12px;align-items:center;border:1px solid #2b3146;border-radius:12px;padding:10px;margin:8px 0}.v small{color:#98a0b4;display:block;font-size:14px}.v.pick{border-color:#e8be46;background:#1d2232}
 label{display:block;margin:10px 0;font-size:15px}</style></head><body>
-<h1>Hear the voices <small style="font-size:13px;color:#98a0b4">v1.02</small></h1>
+<h1>Hear the voices <small style="font-size:13px;color:#98a0b4">v1.03</small></h1>
 <div id="who"></div>
 <p><button id="def" style="font-size:22px;padding:16px 28px">Play the default for this browser</button><br><b id="dn"></b></p>
 <textarea id="t" rows="3">Help was sent to your family. David is on his way. You are not alone.</textarea>
 <label><input type="checkbox" id="all"> Show other languages too</label>
-<label style="font-size:20px">Speed: <b id="rv">1.10</b><input type="range" id="r" min="0.6" max="1.4" step="0.05" value="1.1" style="width:100%;height:36px"><small>Lower is slower. Amit uses 1.10 today.</small></label>
+<label style="font-size:20px">Speed: <b id="rv">1.10</b><input type="range" id="r" min="0.6" max="1.4" step="0.05" value="1.1" style="width:100%;height:36px"><small>Lower is slower. It starts at Amit's default for this device.</small></label>
 <p><button id="stop">Stop</button></p><div id="list">Loading voices...</div>
-<script src="../amit_owner_contact.js"></script>
+<script src="../amit_owner_contact.js?v=2"></script>
 <script>
 const S=window.speechSynthesis,$=i=>document.getElementById(i);
 const ua=navigator.userAgent,br=/Edg/.test(ua)?'Microsoft Edge':/CriOS|Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'this browser';
@@ -23,5 +23,5 @@ function draw(){const L=$('list');if(!S){L.textContent='This browser cannot spea
  show.forEach((v,i)=>{const d=document.createElement('div');d.className='v'+(v===pick?' pick':'');const b=document.createElement('button');b.textContent='Play';
   b.onclick=()=>{S.cancel();const u=new SpeechSynthesisUtterance($('t').value);u.voice=v;u.lang=v.lang;u.rate=+$('r').value;S.speak(u)};
   const n=document.createElement('div');n.textContent=(i+1)+'. '+v.name;const sm=document.createElement('small');sm.textContent=v.lang+(v===pick?' · what Amit uses here now':'');n.appendChild(sm);d.append(b,n);L.appendChild(d)})}
-$('r').oninput=()=>{$('rv').textContent=(+$('r').value).toFixed(2)};$('all').onchange=draw;$('stop').onclick=()=>S.cancel();if(S){S.onvoiceschanged=draw}draw();setTimeout(draw,600);setTimeout(draw,2000);
+if(window.AMIT_APPLE_TOUCH!==undefined||typeof AMIT_DEFAULT_VOICE!=='undefined'){$('r').value=AMIT_DEFAULT_VOICE.voice_rate;$('rv').textContent=AMIT_DEFAULT_VOICE.voice_rate.toFixed(2)}$('r').oninput=()=>{$('rv').textContent=(+$('r').value).toFixed(2)};$('all').onchange=draw;$('stop').onclick=()=>S.cancel();if(S){S.onvoiceschanged=draw}draw();setTimeout(draw,600);setTimeout(draw,2000);
 </script></body></html>
