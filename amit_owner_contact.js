@@ -37,11 +37,11 @@
 // saved voice isn't installed on this device). One place, used by every app.
 // ══════════════════════════════════════════════
 /* iPhone and iPad (2026-12-30): their voices run fast, so the default speed there is slower. An iPad can call itself a Mac, so a touch screen is checked too. A speed the person saved still wins. */
-const AMIT_APPLE_TOUCH = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+const AMIT_APPLE_TOUCH = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (/Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Android/.test(navigator.userAgent)));
 const AMIT_DEFAULT_VOICE = {
   voice_name: 'Microsoft Brian Multilingual Online (Natural) - English (United States)',
   voice_accent: 'en-US',
-  voice_rate: AMIT_APPLE_TOUCH ? 0.9 : 1.1,
+  voice_rate: AMIT_APPLE_TOUCH ? 0.95 : 1.1,
   voice_pitch: 1,
   voice_volume: 1,
   voice_pause_scale: 1.2
