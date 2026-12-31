@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.37",
+    "helperVersion":  "3.38",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-31T12:30:25Z",
-    "notes":  "3.37: your ring shows a ring profile you choose in the Hub (Aurora unless you pick another); Change my Aurora opens the Hub.",
+    "generated":  "2026-12-31T14:11:15Z",
+    "notes":  "3.38: Change my Aurora stays on the bar at the right and is no longer a choice on the ring.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "ea88bb10c81b1b218734b0104f55de6388c7266e0825a8d77f8d04208fb16b53",
-                      "bytes":  967903
+                      "sha256":  "954d6f4af04cc4e7be8e265aae7a98e3f2c1410eddf5f3ee5a9c7847f5e2e04f",
+                      "bytes":  968139
                   },
                   {
                       "name":  "amit_whisper.html",

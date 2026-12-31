@@ -1407,7 +1407,7 @@ header{
     <img id="amitHeaderIcon" src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">Hub</div>
-      <div class="page-version" id="hubVersionBadge">v9.61</div>
+      <div class="page-version" id="hubVersionBadge">v9.62</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -6932,7 +6932,7 @@ function hlRender(){
     return '<div class="hl-prof'+(p.id===hl.sel?' on':'')+'" title="Click to show this profile" onclick="hlSelect(\''+p.id+'\')">'+hlEsc(p.name)+(p.id===hl.sel?' <span title="Rename, voice words, put on the bar or delete" style="float:right;cursor:pointer" onclick="event.stopPropagation();hlOpenProf(\''+p.id+'\')">&#9998;</span>':'')+'<small>say: &ldquo;profile '+hlEsc(p.voice_phrase||p.name.toLowerCase())+'&rdquo;'+(p.is_current?' &middot; on the bar':'')+(p.id===hlRingId()?' &middot; <b>on your ring</b>':'')+'</small></div>'; }).join(''):'<p class="amw-small" style="margin:0">No profiles yet. Add your first one below.</p>';
   const p=hl.profiles.find(function(x){ return x.id===hl.sel; });
   if(!p){ hlEl('hlProfHead').innerHTML=''; hlEl('hlTable').innerHTML=''; return; }
-  hlEl('hlProfHead').innerHTML='Buttons in &ldquo;'+hlEsc(p.name)+'&rdquo;<small>&mdash; click any cell to change it</small> '+(p.id===hlRingId()?'<small><b>This is on your ring.</b></small>':'<button class="btn btn-gold" onclick="hlUseOnRing(\''+p.id+'\')">Use on my ring</button>')+(hl.buttons.filter(function(b){ return b.profile_id===p.id; }).length>10?' <small>The ring shows the first 10.</small>':'');
+  hlEl('hlProfHead').innerHTML='Buttons in &ldquo;'+hlEsc(p.name)+'&rdquo;<small>&mdash; click any cell to change it</small> '+(p.id===hlRingId()?'<small><b>This is on your ring.</b></small>':'<button class="btn btn-gold" onclick="hlUseOnRing(\''+p.id+'\')">Use on my ring</button>')+(hl.buttons.filter(function(b){ return b.profile_id===p.id&&hlCoreId(b)!=='aurora-editor'; }).length>10?' <small>The ring shows the first 10.</small>':'');
   const bs=hl.buttons.filter(function(b){ return b.profile_id===p.id&&!(hlIsAurora(p)&&hlCoreId(b)==='aurora-editor'); });   // Change my Aurora has its own fixed button above
   hlEl('hlTable').innerHTML='<div class="hl-tr th"><span>Slim bar</span><span>Wide bar</span><span>Description</span><span>What it does</span><span>Test / delete</span></div>'
     +hlStdRow(p,bs)
