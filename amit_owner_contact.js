@@ -43,7 +43,8 @@ const AMIT_CHROME = typeof navigator !== 'undefined' && !AMIT_APPLE_TOUCH && /Ch
 const AMIT_DEFAULT_VOICE = {
   voice_name: 'Microsoft Brian Multilingual Online (Natural) - English (United States)',
   voice_accent: 'en-US',
-  voice_rate: AMIT_APPLE_TOUCH ? 0.95 : (AMIT_CHROME ? 1.0 : 1.1),
+  /* Edge (and anything else): Brian at 0.95 (2026-12-30). Apple 0.95, Chrome 1.00. */
+  voice_rate: AMIT_CHROME ? 1.0 : 0.95,
   voice_pitch: 1,
   voice_volume: 1,
   voice_pause_scale: 1.2
