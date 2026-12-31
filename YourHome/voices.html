@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Amit voice test</title><style>
+body{margin:0;padding:16px;background:#10141c;color:#eef0f6;font:18px/1.5 "Segoe UI",system-ui,sans-serif}h1{color:#e8be46;font-size:24px;margin:0 0 4px}
+textarea{width:100%;box-sizing:border-box;background:#0b0e16;color:#eef0f6;border:1px solid #3a4366;border-radius:10px;padding:10px;font:inherit}
+button{background:#e8be46;color:#221800;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.v{display:flex;gap:12px;align-items:center;border:1px solid #2b3146;border-radius:12px;padding:10px;margin:8px 0}.v small{color:#98a0b4;display:block;font-size:14px}.v.pick{border-color:#e8be46;background:#1d2232}
+label{display:block;margin:10px 0;font-size:15px}</style></head><body>
+<h1>Hear the voices <small style="font-size:13px;color:#98a0b4">v1.00</small></h1>
+<div id="who"></div>
+<textarea id="t" rows="3">Help was sent to your family. David is on his way. You are not alone.</textarea>
+<label><input type="checkbox" id="all"> Show other languages too</label>
+<p><button id="stop">Stop</button></p><div id="list">Loading voices...</div>
+<script src="../amit_owner_contact.js"></script>
+<script>
+const S=window.speechSynthesis,$=i=>document.getElementById(i);
+const ua=navigator.userAgent,br=/Edg/.test(ua)?'Microsoft Edge':/CriOS|Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'this browser';
+const dev=/iPad/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1)?'an iPad':/iPhone/.test(ua)?'an iPhone':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'a Mac':/Android/.test(ua)?'Android':'this device';
+function draw(){const L=$('list');if(!S){L.textContent='This browser cannot speak.';return}
+ const vs=S.getVoices();if(!vs.length)return;const pick=window.amitPickDefaultVoice&&amitPickDefaultVoice(vs);
+ const show=vs.filter(v=>$('all').checked||/^en/i.test(v.lang)).sort((a,b)=>(b===pick)-(a===pick)||a.name.localeCompare(b.name));
+ $('who').textContent='You are in '+br+' on '+dev+'. '+show.length+' voices here.';L.textContent='';
+ show.forEach((v,i)=>{const d=document.createElement('div');d.className='v'+(v===pick?' pick':'');const b=document.createElement('button');b.textContent='Play';
+  b.onclick=()=>{S.cancel();const u=new SpeechSynthesisUtterance($('t').value);u.voice=v;u.lang=v.lang;u.rate=1.1;S.speak(u)};
+  const n=document.createElement('div');n.textContent=(i+1)+'. '+v.name;const sm=document.createElement('small');sm.textContent=v.lang+(v===pick?' · what Amit uses here now':'');n.appendChild(sm);d.append(b,n);L.appendChild(d)})}
+$('all').onchange=draw;$('stop').onclick=()=>S.cancel();if(S){S.onvoiceschanged=draw}draw();setTimeout(draw,600);setTimeout(draw,2000);
+</script></body></html>
