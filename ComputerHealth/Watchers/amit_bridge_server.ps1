@@ -1971,6 +1971,20 @@ try {
                     Send-JsonRaw $response ([AmitWhisper]::DictateAutoPlace($apBody))
                 }
             }
+            "/api/dictate/ask" {
+                # 3.35: the Dictate window's Ask Amit button: the note is held for the Ask Amit window, which is opened.
+                if ($request.HttpMethod -ne 'POST' -or -not [AmitWhisper]::CheckToken($request.QueryString["k"])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else {
+                    $daReader = New-Object System.IO.StreamReader($request.InputStream, [System.Text.Encoding]::UTF8)
+                    $daBody = $daReader.ReadToEnd(); $daReader.Dispose()
+                    Send-JsonRaw $response ([AmitWhisper]::DictateAsk($daBody))
+                }
+            }
+            "/api/ask/pending" {
+                # 3.35: the note waiting for the Ask Amit window (nothing after 10 minutes). Only the Amit site or a local program may read it.
+                if (-not [AmitWhisper]::OriginAllowed($request.Headers['Origin'])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }
+                else { Send-JsonRaw $response ([AmitWhisper]::AskPendingJson()) }
+            }
             "/api/dictate/test-handoff" {
                 # tests only: opens the Dictate window as if the person had left a text box (words in ?words=); nodict=1 = do not start typing dictation afterwards
                 if (-not [AmitWhisper]::CheckToken($request.QueryString["k"])) { Send-JsonRaw $response '{"error":"forbidden"}' 403 }

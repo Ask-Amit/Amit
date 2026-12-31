@@ -156,7 +156,7 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
   }
 
   /* ---------- the morning visit: the first open of each day (the person's own day, see amit_morning.js) ---------- */
-  var cardUp=false, audio=null, songIx=0;
+  var cardUp=false, audio=null, songIx=0, askUp=false;
   var HUBURL='https://ask-amit.github.io/Amit/Hub/amit-hub.html';
   var SONGS=[{t:'Blow the Shofar',u:'../Devotions/Blow_the_Shofar.mp3'},{t:'When I See the Blood',u:'../Devotions/When_I_See_the_Blood.mp3'}];
   var MOR_DEFAULTS={enabled:true,day_turn:'auto',pace:'gentle',music_choice:'devotions',playlist_url:'',music_wish:'',show_word:true,show_agenda:true};
@@ -194,6 +194,7 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
     return audio.play();
   }
   function showCard(user,s,u,info,now){
+    if(askUp){ openAsk(); return; }     /* a note is waiting in the message box: the morning card does not cover it */
     cardUp=true; markVisited(user,info.label);
     var name=((u.display_name||'').split(' ')[0])||'', gentle=(s.pace!=='short');
     var h='<div class="morning"><div class="mgreet">'+esc(AmitMorning.greeting(now,name,info.shabbat))+'</div>';
@@ -413,6 +414,33 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
     }).catch(function(){});
   }
   setInterval(pollShot,3000);
+  /* ---------- Ask Amit from the Dictate window: the helper holds the note; it is put in today's chat message box, and the person sends it ---------- */
+  var askBusy=false;
+  function pollAsk(){
+    if(askBusy||!signedIn||!window.AmitChat||!AmitChat.live) return;
+    fetch(HELPER+'/api/ask/pending').then(function(r){ return r.json(); }).then(function(j){
+      if(!j||!j.id||askBusy) return;
+      var seen=''; try{ seen=localStorage.getItem('amit_ask_seen')||''; }catch(e){}
+      if(seen===j.id) return;
+      askBusy=true; askUp=true;
+      cardUp=false; var pa=document.getElementById('paneAsk'); if(pa) pa.innerHTML='<div id="askNote"></div>';
+      show('ask');
+      AmitChat.openHelp({ day: dayLabel() }).then(function(){
+        var n=0,t=setInterval(function(){
+          var ta=document.querySelector('.acx-comp textarea');
+          if(ta&&ta.offsetParent){
+            clearInterval(t);
+            if(ta.value.indexOf(j.text)<0) ta.value=(ta.value?ta.value+'\n\n':'')+j.text;
+            ta.dispatchEvent(new Event('input',{bubbles:true}));
+            try{ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }catch(e){}
+            try{ localStorage.setItem('amit_ask_seen',j.id); }catch(e){}
+            askBusy=false;
+          } else if(++n>40){ clearInterval(t); askBusy=false; }
+        },150);
+      }).catch(function(){ askBusy=false; note('Your note is still in Dictate, under Recent. Ask Amit could not open the chat.'); });
+    }).catch(function(){});
+  }
+  setInterval(pollAsk,1500);
   var lastFocus=Date.now();
   setInterval(function(){
     if(document.hasFocus()||(audio&&!audio.paused)){ lastFocus=Date.now(); return; }

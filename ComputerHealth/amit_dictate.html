@@ -183,6 +183,7 @@
         <button class="btn" id="save">Save to Journal</button>
         <button class="btn" id="copy">Copy</button>
         <button class="btn" id="discard">Discard</button>
+        <button class="btn" id="askamit" title="Open Ask Amit with this note in the message box"><img src="/amit-icon.ico" alt="" width="15" height="15" style="vertical-align:-2px;margin-right:5px">Ask Amit</button>
       </div>
     </div>
 
@@ -398,6 +399,16 @@
   $("discard").onclick=function(){
     store.items=store.items.filter(function(y){return y.id!==cur.id}); saveStore();
     cur=newEntry(); showCurrent(); say("Discarded. Nothing was kept.");
+  };
+  // ASK AMIT: the subject and the message go to the Ask Amit window, into its message box; nothing is sent until the person presses send there
+  $("askamit").onclick=function(){
+    touch(); var s=cur.subject.trim(), t=text(), all=(s?"Subject: "+s+(t?"\n\n":""):"")+t;
+    if(!all){ say("Nothing to ask about yet.",true); return; }
+    if(armed) cancelPlace();
+    pause(); say("Opening Ask Amit…");
+    fetch("/api/dictate/ask?k="+encodeURIComponent(K),{method:"POST",body:all}).then(function(r){return r.json()}).then(function(j){
+      if(!j.ok) say("Amit could not open Ask Amit. Your words are still here.",true);
+    }).catch(function(){ say("Amit could not open Ask Amit. Is the helper running?",true); });
   };
   $("save").onclick=function(){
     touch(); if(!hasContent(cur)){ say("Nothing to save yet.",true); return; }
