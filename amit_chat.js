@@ -1,5 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    amit_chat.js — the ONE AmitChat engine, shared by every Amit page.
+   v0.36 — 2027-01-01. AmitChat.openThreadId(): the Amit Live window uses it to move a left-open daily chat to today's.
    v0.35 — 2026-12-28. EVERY Ask Amit button now opens the chat for TODAY'S DATE (the person's own clock), not the one running chat.
    v0.30 — 2026-11-05. MOBILE CHAT: AmitChat.openMobile({label}) opens a NEW numbered "Mobile #N" Ask Amit chat (a photo sent from the phone through Show Amit; needs migration _037) in the same small box; AmitChat.showHelpChat() shows the chat just opened again; sendShot meta.primer replaces the press note (Amit is primed with the photo and the person's own note). Nothing existing changed.
    v0.29 — 2026-10-31. SHOW AMIT SHOT: AmitChat.sendShot(file, {title, text, name}) posts a picture into the chat the Amit Live window just opened and asks Amit to look at it; a 10-minute link made under the person's own sign-in travels with the press (never stored in the chat). Amit's answering helper downloads that one file, reads it, and deletes it.
@@ -2506,6 +2507,8 @@ if (typeof window !== 'undefined') window.AmitOwnClaude = AmitOwnClaude;
       });
     },
     helpId: null,
+    /* the chat the small box is showing right now (null when it is on a list) */
+    openThreadId: function () { var c = popView && popView.current(); return c && c.view === 'thread' ? c.arg : null; },
     /* v0.30: the Amit Live window opens a NEW numbered Mobile chat (a photo from the phone) in the same small box, ready to type in. Returns a promise (true when it opened). */
     openMobile: function (opts) {
       opts = opts || {};

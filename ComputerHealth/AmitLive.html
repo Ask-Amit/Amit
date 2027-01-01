@@ -7,7 +7,7 @@
 <link rel="icon" type="image/x-icon" href="../Templates/amit_icon.ico">
 <!-- the Hub's own Appearance (theme) mechanism: applies the saved theme before first paint, and re-applies when it changes in the Hub (same browser) -->
 <script src="../amit_appearance.js?v=1.06"></script>
-<!-- AMIT LIVE WINDOW v1.04 (2026-11-27): a picture meant for the Amit Coder page is not taken by this chat. v1.03 (2026-11-05): the Mobile primer tells Amit to answer a question note right away. v1.02: a photo from the phone opens a NEW numbered Mobile chat (AmitChat.openMobile, engine v0.30) primed with the photo and the note; after any Show Amit send the cursor goes to the message box and the helper switches dictation on (/api/amitlive/dictate). v1.01 (2026-10-31): after sign-in the window copies the person's saved voice to the helper (amitSyncVoiceToHelper) so the reading speaker (Read) speaks in it, and saves back a voice changed there. v1.00 (2026-10-30, Ryan's design). The small floating window the Amit Live ring opens when the person picks "Ask Amit"
+<!-- AMIT LIVE WINDOW v1.05 (2027-01-01): a window left open moves to today's chat when brought forward. v1.04 (2026-11-27): a picture meant for the Amit Coder page is not taken by this chat. v1.03 (2026-11-05): the Mobile primer tells Amit to answer a question note right away. v1.02: a photo from the phone opens a NEW numbered Mobile chat (AmitChat.openMobile, engine v0.30) primed with the photo and the note; after any Show Amit send the cursor goes to the message box and the helper switches dictation on (/api/amitlive/dictate). v1.01 (2026-10-31): after sign-in the window copies the person's saved voice to the helper (amitSyncVoiceToHelper) so the reading speaker (Read) speaks in it, and saves back a voice changed there. v1.00 (2026-10-30, Ryan's design). The small floating window the Amit Live ring opens when the person picks "Ask Amit"
      (helper v1.25: Edge/Chrome app mode, ~430x680, movable and resizable). Three tabs: Ask Amit (opens first), My Computer, My Words.
      Login: the same browser sign-in as the Hub (same site, same profile); the helper holds no login. The chat is the shared engine amit_chat.js
      (the same box as the chat button on the Hub's right side); every message is a question to Amit and goes to the answering computer
@@ -111,7 +111,7 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../amit_owner_contact.js"></script>
-<script src="../amit_chat.js?v=0.32"></script>
+<script src="../amit_chat.js?v=0.36"></script>
 <script src="amit_morning.js"></script>
 <script>
 (function(){
@@ -144,8 +144,16 @@ iframe{width:100%;height:430px;border:1px solid var(--line);border-radius:8px;ba
   function openAsk(){
     if(cardUp||!signedIn||!window.AmitChat||!AmitChat.live){ return; }     /* while the morning visit is showing, the chat waits for "Chat with Amit" */
     note('');
-    AmitChat.openHelp({ day: dayLabel() });      /* ONE chat per day: the first open of the day makes it, later opens that day return to it, the next day starts a new one. Older days stay in the Hub's Chats. */
+    openedDay=dayLabel(); AmitChat.openHelp({ day: openedDay });      /* ONE chat per day: the first open of the day makes it, later opens that day return to it, the next day starts a new one. Older days stay in the Hub's Chats. */
   }
+  /* A window left open past the turn of the day: brought forward again, it moves to today's chat. Never when the person chose another chat, or has words waiting to be sent. */
+  var openedDay='';
+  window.addEventListener('focus',function(){
+    if(cur!=='ask'||!openedDay||openedDay===dayLabel()||!window.AmitChat||!AmitChat.openThreadId) return;
+    var ta=document.querySelector('.acx-comp textarea');
+    if(AmitChat.openThreadId()!==AmitChat.helpId||(ta&&ta.value.trim())) return;
+    openAsk();
+  });
   /* the person's own day (next morning, or sunset to sunset), worked out fresh each time so a window left open past the turn of the day moves to the new chat */
   var morS={}, morU={};
   function dayLabel(){
