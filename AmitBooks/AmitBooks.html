@@ -651,7 +651,7 @@ select option,select optgroup{color:var(--amit-option-text,#fff);background:var(
     <img src="amit_icon.ico" alt="Amit" style="height:32px;width:32px">
     <div>
       <div class="page-title" id="pageTitle" style="font-size:19px">AmitBooks</div>
-      <div class="page-version" id="pageVersion">v3.54</div>
+      <div class="page-version" id="pageVersion">v3.55</div>
     </div>
   </a>
   <div class="page-title-wrap">
@@ -4909,7 +4909,7 @@ function abBdStyle(){
 .bdv .chips{display:flex;gap:6px;flex-wrap:wrap}
 .bdv .chips b{padding:5px 12px;border:1px solid var(--edge);border-radius:99px;font:12.5px system-ui;cursor:pointer;color:var(--dim);font-weight:400}
 .bdv .chips b.on{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1200;font-weight:700}
-.bdv .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.bdv .ways{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 .bdv .way{border:1px solid var(--edge);border-radius:14px;padding:14px;cursor:pointer;background:rgba(255,255,255,.03)}
 .bdv .way:hover{border-color:var(--gold2);background:rgba(232,197,106,.08)}
 .bdv .way .e{font-size:26px}
@@ -5166,7 +5166,8 @@ function abBdDraw(){
     const pic=hasPic?(abBdShowImg?(abBdIsPdf(b)?`<embed src="${abEsc(b.imgUrl)}" type="application/pdf" style="width:100%;height:520px;border-radius:5px;background:#fff">`:`<img src="${abEsc(b.imgUrl)}" alt="the bill" style="display:block;width:100%;max-width:540px;margin:auto;border-radius:5px;background:#fff;box-shadow:0 8px 24px #0005">`):''):'';
     const canPic=hasPic||typed, picOn=canPic&&abBdShowImg;
     const swap=(hasPic&&abBdShowImg&&b.cropUrl&&b.fullUrl)?`<div class="mini" style="text-align:center;margin-top:8px"><a href="#" onclick="abBdToggleView();return false" style="color:var(--gold2)">${b.imgUrl===b.cropUrl?'Part of the receipt cut off? Show the whole page':'Show just this receipt'}</a></div>`:'';
-    const sheet=typed?abBdMadeSheet(b):pic+swap;
+    const again=(hasPic&&b.capId)?'<div class="mini" style="text-align:center;margin-top:8px"><button class="link" onclick="abBdAgain()">Another bill from this picture</button></div>':'';
+    const sheet=typed?abBdMadeSheet(b):pic+swap+again;
     const apSel=abAccounts.filter(a=>a.account_type==='liability'), v0=abBdVendor(b.vendorId);
     const vend=`<select onchange="abBdSetF('vendorId',this.value)">${abBdOptions(vendors.map(x=>[x.id,x.name]),b.vendorId,'Choose a vendor…')}</select>`;
     const dets=`<div class="dets">${typed?'<div class="say"><input id="bd-say" placeholder="Say it: Lumber Supply 4,200 for the kitchen, net 30" onkeydown="if(event.key===\'Enter\')abBdSay()"><button class="btn" onclick="abBdSay()">Fill in</button></div>':''}${iss.length?`<div class="why"><b>${abBdState(b).cls==='place'?'Please allocate this bill':'Amit needs your help with'}</b><ul style="margin:5px 0 0 18px;padding:0">${iss.map(x=>'<li>'+abEsc(x)+'</li>').join('')}</ul></div>`:'<div class="good">✓ Everything is filled in and adds up.</div>'}<div class="bid" style="margin-bottom:12px">${vend}${(!b.vendorId&&b.newVendor)?'<div class="act"><b>'+abEsc(b.newVendor)+'</b><span class="tag guess">not in your list</span><button class="btn ghost" onclick="abBdAddVendor()">Add as a new vendor</button></div>':''}<div class="m">${abBdSrcName(b)}${b.fileName?' &middot; '+abEsc(b.fileName):''}</div>${b.saNote?'<div class="m">'+abEsc(b.saNote)+'</div>':''}</div>`
@@ -5462,20 +5463,46 @@ async function abBdShowQr(){
     st.textContent='Point your phone’s camera at this code. It works once, so make a new one if you need it again.';
   }catch(e){ st.textContent='Could not make the code: '+((e&&e.message)||e); }
 }
+// Saved pictures button: every unreviewed picture saved under this login becomes a waiting bill. Nothing posts by itself.
+async function abBdFromSaved(){
+  if(!abBookId){ abBdMsg='Select a book first (Books tab).'; abRenderVendorBillsTab(); return; }
+  await abBdEnsure(); showChTab(5,2); await abBdFromPhone();
+}
+// A page can hold several receipts: one more waiting bill that shares the same picture.
+function abBdAgain(){ const a=abBdCur(); if(!a) return; const b=abBdNew(); b.src=a.src; b.capId=a.capId; b.imgUrl=a.imgUrl; b.imgType=a.imgType; b.fileName=a.fileName; b.fullUrl=a.fullUrl; abBdMsg='Added another bill from the same picture.'; abBdDraw(); }
+// Keep the picture with the bill: a copy goes to the book\'s private receipt storage.
+async function abBdKeepPicture(b,billId){
+  const src=b.fullUrl||b.imgUrl; if(!src) return '';
+  try{
+    const res=await fetch(src); if(!res.ok) throw new Error('HTTP '+res.status);
+    const blob=await res.blob(), pdf=/pdf/i.test(blob.type||b.imgType), path=abBookId+'/'+billId+(pdf?'.pdf':'.jpg');
+    const up=await db.storage.from('amitbooks-receipts').upload(path,blob,{contentType:pdf?'application/pdf':(blob.type||'image/jpeg')});
+    if(up.error) throw up.error;
+    const set=await db.from('invoices_bills').update({receipt_image_path:path}).eq('id',billId);
+    if(set.error) throw set.error;
+    return '';
+  }catch(e){ return (e&&e.message)||String(e); }
+}
+async function abBdViewPicture(path){
+  const w=window.open('','_blank');
+  const r=await db.storage.from('amitbooks-receipts').createSignedUrl(path,600);
+  if(r.error||!r.data){ if(w) w.close(); abAlert('Could not open the picture: '+((r.error&&r.error.message)||'no link')); return; }
+  if(w) w.location=r.data.signedUrl; else abAlert('Your browser blocked the new window. Allow pop-ups for this page.');
+}
 async function abBdFromPhone(){
   if(!abBookId||!db) return;
-  abBdMsg='Looking for what your phone sent…'; abBdDraw();
+  abBdMsg='Looking for saved pictures…'; abBdDraw();
   const{data,error}=await db.from('scan_captures').select('id,mode,storage_path,captured_at').eq('reviewed',false).is('local_sent_at',null).order('captured_at',{ascending:true});
-  if(error){ abBdMsg='Could not look at your phone’s pictures: '+error.message; abBdDraw(); return; }
+  if(error){ abBdMsg='Could not look at the saved pictures: '+error.message; abBdDraw(); return; }
   const have=new Set(abBdBills.map(x=>x.capId).filter(Boolean)), rows=(data||[]).filter(r=>!have.has(r.id)&&(r.mode==='bill'||r.mode==='receipt'||r.mode==='other'));
-  if(!rows.length){ abBdMsg='Nothing from your phone is waiting.'; abBdDraw(); return; }
+  if(!rows.length){ abBdMsg='No saved pictures are waiting under this login.'; abBdDraw(); return; }
   let first=null;
   for(const r of rows){
     const s=await db.storage.from('amitscan-captures').createSignedUrl(r.storage_path,3600);
-    const b=abBdNew(); b.src='phone'; b.capId=r.id; b.imgUrl=(s.data&&s.data.signedUrl)||''; b.imgType=/\.pdf$/i.test(r.storage_path)?'application/pdf':'image/jpeg'; b.fileName=new Date(r.captured_at).toLocaleString(); if(!first) first=b.id;
+    const b=abBdNew(); b.src='phone'; b.date=abBdToday(); b.capId=r.id; b.imgUrl=(s.data&&s.data.signedUrl)||''; b.imgType=/\.pdf$/i.test(r.storage_path)?'application/pdf':'image/jpeg'; b.fileName=new Date(r.captured_at).toLocaleString(); if(!first) first=b.id;
   }
   abBdSelId=first; abBdShowImg=true;
-  abBdMsg=rows.length+(rows.length===1?' picture':' pictures')+' came in from your phone. Type what is on each bill.';
+  abBdMsg=rows.length+(rows.length===1?' picture':' pictures')+' brought in. Type what is on each bill. More than one receipt in a picture? Use “Another bill from this picture”.';
   abBdDraw();
 }
 async function abBdPostAll(){
@@ -5667,11 +5694,13 @@ async function abBdPost(id){
     if(!r.ok){ await db.from('invoices_bills').delete().eq('id',bill.id); abBdMsg='The books refused it, so nothing was kept: '+r.error; return; }
     const up=await db.from('invoices_bills').update({status:'sent',posted_entry_id:r.id}).eq('id',bill.id);
     // one scanned page can hold several receipts that share one capture: it is only "reviewed" once the last of them is in the books
-    if(b.capId&&!abBdBills.some(x=>x.id!==b.id&&x.capId===b.capId)){ await db.from('scan_captures').update({reviewed:true}).eq('id',b.capId); }
+    const picErr=await abBdKeepPicture(b,bill.id);
+    if(!picErr&&b.capId&&!abBdBills.some(x=>x.id!==b.id&&x.capId===b.capId)){ await db.from('scan_captures').update({reviewed:true}).eq('id',b.capId); }
     const nm=v?v.name:'the vendor';
     if(b.saNo) await abBdShowMark(b,'posted');
     abBdBills=abBdBills.filter(x=>x.id!==b.id); abBdSelId=abBdBills.length?abBdBills[0].id:null;
     abBdMsg=up.error?'Posted, but the bill could not be marked received: '+up.error.message:'Put '+abBdM(b.total)+' from '+nm+' into your books. It now shows under Outstanding bills.';
+    if(picErr) abBdMsg+=' The picture could not be kept with it: '+picErr;
     await abBdLoadOut();
   } finally { abBdBusy=false; abBdDraw(); }
 }
@@ -5816,10 +5845,10 @@ async function abRenderVendorBillsTab(){
   const lineTxt=ls=>(ls||[]).map(l=>{ const it=l.item_id?abBdItem(l.item_id):null, jn=jobName(l.job_id); return (it?'Scope: '+it.name:(l.account_id?'Cost: '+abAccountLabel(l.account_id):'—'))+(jn?' &middot; '+jn+' &middot; '+(treatName[l.bill_treatment]||''):' &middot; overhead'); }).join('<br>');
   const draftTxt=b=>b.lines.map(l=>{ const it=l.kind==='scope'?abBdItem(l.itemId):null, j=abBdLineJob(b,l), jn=jobName(j); return (l.kind==='scope'?'Scope: '+(it?it.name:'?'):'Cost: '+(l.accountId?abAccountLabel(l.accountId):'?'))+(jn?' &middot; '+jn+' &middot; '+(treatName[l.treat]||''):' &middot; overhead'); }).join('<br>');
   const drafts=abBdBills.map(b=>{ const v=abBdVendor(b.vendorId), ok=!abBdIssues(b).length; return `<tr style="cursor:pointer" onclick="abBdOpenDraft('${b.id}')"><td>${abEsc(v?v.name:'New bill')}</td><td>${abEsc(b.date)}</td><td style="font:12.5px system-ui">${draftTxt(b)}</td><td class="r">${b.total?abBdM(b.total):''}</td><td>${ok?'<span class="tag ok" style="background:rgba(255,255,255,.1);color:var(--text2)">Waiting. Ready to process</span>':'<span class="tag guess">Waiting. '+abBdState(b).text+'</span>'}</td></tr>`; }).join('');
-  const rows=posted.map(b=>{ const v=abBdVendor(b.contact_id), paid=b.status==='paid'; return `<tr><td>${abEsc(v?v.name:'—')}</td><td>${abEsc(b.doc_date||'')}</td><td style="font:12.5px system-ui">${lineTxt(b.invoice_bill_lines)}</td><td class="r">${abBdM(Math.round(Number(b.total_amount||0)*100))}</td><td><span class="tag ok">${paid?'Paid':'In the books'}</span></td></tr>`; }).join('');
+  const rows=posted.map(b=>{ const v=abBdVendor(b.contact_id), paid=b.status==='paid'; return `<tr><td>${abEsc(v?v.name:'—')}</td><td>${abEsc(b.doc_date||'')}</td><td style="font:12.5px system-ui">${lineTxt(b.invoice_bill_lines)}</td><td class="r">${abBdM(Math.round(Number(b.total_amount||0)*100))}</td><td><span class="tag ok">${paid?'Paid':'In the books'}</span>${b.receipt_image_path?` <a href="#" onclick="abBdViewPicture('${b.receipt_image_path}');return false" style="color:var(--gold2)">View picture</a>`:''}</td></tr>`; }).join('');
   const tot=posted.reduce((s,b)=>s+Math.round(Number(b.total_amount||0)*100),0);
   let tm=0; posted.forEach(b=>(b.invoice_bill_lines||[]).forEach(l=>{ if(l.job_id&&l.bill_treatment==='tm') tm+=Math.round(Number(l.amount||0)*100); }));
-  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div><div class="way" onclick="abBdScanBill()"><span class="e">&#128438;</span><b>Scan bill</b><span>Scans your page and reads the receipts on it.</span></div><div class="way" onclick="abBdPhotoBill()"><span class="e">&#128247;</span><b>Photo bill</b><span>Brings in your phone photo and reads it.</span></div></div>'+(localStorage.getItem('ab_scanReminderOff')==='1'?'<div class="mini" style="margin:-6px 0 12px"><button class="link" onclick="localStorage.removeItem(\'ab_scanReminderOff\');abRenderVendorBillsTab()">Show the scanner reminder again</button></div>':'');
+  const ways='<div class="ways"><div class="way" onclick="abBdGoProcess(\'typed\')"><span class="e">&#9000;</span><b>Enter a bill</b><span>Type or say one bill, one at a time.</span></div><div class="way" onclick="abBdScanBill()"><span class="e">&#128438;</span><b>Scan bill</b><span>Scans your page and reads the receipts on it.</span></div><div class="way" onclick="abBdPhotoBill()"><span class="e">&#128247;</span><b>Photo bill</b><span>Brings in your phone photo and reads it.</span></div><div class="way" onclick="abBdFromSaved()"><span class="e">&#128450;</span><b>Saved pictures</b><span>Brings in pictures saved earlier that are not in the books.</span></div></div>'+(localStorage.getItem('ab_scanReminderOff')==='1'?'<div class="mini" style="margin:-6px 0 12px"><button class="link" onclick="localStorage.removeItem(\'ab_scanReminderOff\');abRenderVendorBillsTab()">Show the scanner reminder again</button></div>':'');
   el.innerHTML=(abBdMsg?'<div class="good">'+abEsc(abBdMsg)+'</div>':'')+ways+(drafts||rows?'<table><tr><th>Vendor</th><th>Date</th><th>Charged to</th><th class="r">Amount</th><th>Status</th></tr>'+drafts+rows+'</table>':'<div class="mini" style="padding:10px">No bills yet. Bring one in above.</div>')
    +(posted.length?'<div class="note" style="margin-top:12px">'+posted.length+' bill'+(posted.length===1?'':'s')+' in the books: '+abBdM(tot)+'. Debits equal credits ✓</div>':'')
    +(tm?'<div class="good" style="margin-top:10px"><b>T&amp;M waiting to bill the client: '+abBdM(tm)+'</b><br>T&amp;M costs on jobs, not yet on an invoice. When you bill them and the money arrives, it offsets the expense in the ledger.</div>':'');

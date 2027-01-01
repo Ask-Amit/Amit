@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.38",
+    "helperVersion":  "3.39",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2026-12-31T14:11:15Z",
-    "notes":  "3.38: Change my Aurora stays on the bar at the right and is no longer a choice on the ring.",
+    "generated":  "2027-01-01T11:56:18Z",
+    "notes":  "3.39: Show Amit tips on the top bar appear beside the button, clear of the mouse pointer.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "954d6f4af04cc4e7be8e265aae7a98e3f2c1410eddf5f3ee5a9c7847f5e2e04f",
-                      "bytes":  968139
+                      "sha256":  "298616f8318481e47553a31bbb2a3a06e00369588247680bd0403eac48ed316c",
+                      "bytes":  968946
                   },
                   {
                       "name":  "amit_whisper.html",
