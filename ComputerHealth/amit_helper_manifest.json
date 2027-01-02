@@ -1,9 +1,9 @@
 {
     "manifestFormat":  1,
-    "helperVersion":  "3.40",
+    "helperVersion":  "3.41",
     "baseUrl":  "https://ask-amit.github.io/Amit/ComputerHealth/",
-    "generated":  "2027-01-01T12:14:32Z",
-    "notes":  "3.40: Show Amit - pick several items and save them to a new window; the original picture can be picked, taken off and renamed.",
+    "generated":  "2027-01-02T13:24:00Z",
+    "notes":  "3.41: Show Amit - one large tip per button, opened clear of the pointer.",
     "files":  [
                   {
                       "name":  "amit_bridge_server.ps1",
@@ -57,8 +57,8 @@
                   },
                   {
                       "name":  "amit_whisper.cs",
-                      "sha256":  "d3ebacdff76d3ec5718f1192ba2f50529f6ef25412c002a3c3842f5f9f5f9625",
-                      "bytes":  978776
+                      "sha256":  "984a1102f1bbb56d7082fb64f014d70c56cc37425ae7fcae9a3048f3e39a65c9",
+                      "bytes":  981747
                   },
                   {
                       "name":  "amit_whisper.html",
